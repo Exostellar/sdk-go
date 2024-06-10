@@ -3,13 +3,14 @@ package license_client
 import (
 	"context"
 	"encoding/json"
+	"time"
+
 	"github.com/go-resty/resty/v2"
 	"github.com/google/uuid"
 	"github.com/pkg/errors"
 	"gitlab.com/l3178/sdk-go/core/auth"
 	"gitlab.com/l3178/sdk-go/core/client"
 	. "gitlab.com/l3178/sdk-go/core/models"
-	"time"
 )
 
 const (
@@ -19,11 +20,17 @@ const (
 func (c *LicenseClient) ActivateLicense(ctx context.Context, request ActivationRequest) client.Response[LicenseResponse] {
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId
+
 	body, err := c.c.Post(ctx, "activate_license", nil, request)
-	if c.verifySignature(body) != nil {
+	if err != nil {
 		return client.ErrorResponse[LicenseResponse](err)
 	}
-	return client.NewResponse[LicenseResponse](body, err)
+
+	if err := c.verifySignature(body); err != nil {
+		return client.ErrorResponse[LicenseResponse](err)
+	}
+
+	return client.NewResponse[LicenseResponse](body, nil)
 }
 
 func (c *LicenseClient) DeactivateLicense(ctx context.Context, request LicenseRequest) error {
@@ -173,9 +180,15 @@ func (c *LicenseClient) SSOUrl(ctx context.Context, request SSOUrlRequest) clien
 }
 
 func (c *LicenseClient) verifySignature(resp *resty.Response) error {
+	if !c.VerifySignature {
+		return nil
+	}
+
 	signature := resp.Header().Get(signatureHeader)
-	if c.VerifySignature {
+
+	if c.ServerPublicKey == "" {
 		return auth.VerifySignatureV2(signature, string(resp.Body()))
 	}
-	return nil
+
+	return auth.VerifySignatureV3(c.ServerPublicKey, signature, string(resp.Body()))
 }

@@ -5,9 +5,10 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"fmt"
+	"time"
+
 	"github.com/denisbrodbeck/machineid"
 	"gitlab.com/l3178/sdk-go/core/configuration"
-	"time"
 )
 
 const (
@@ -25,6 +26,8 @@ type LicenseClientConfiguration struct {
 
 	ApiKey    string
 	SharedKey string
+
+	ServerPublicKey string
 
 	ProductCode string
 	HardwareId  string

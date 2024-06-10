@@ -7,6 +7,7 @@ import (
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/pem"
+	"fmt"
 )
 
 const publicKey = `-----BEGIN PUBLIC KEY-----
@@ -25,7 +26,14 @@ SoWpQ5YsygDdQNVYdmMsoQ76UTuNxo3eZ0sQJjbQVBqlkcXrAdtUCpuojPRsl/Xs
 -----END PUBLIC KEY-----`
 
 func VerifySignatureV2(signature, json string) error {
-	key := getKey()
+	return VerifySignatureV3(publicKey, signature, json)
+}
+
+func VerifySignatureV3(publicKey, signature, json string) error {
+	key, err := parsePublicKey(publicKey)
+	if err != nil {
+		return err
+	}
 
 	h := sha256.New()
 	h.Write([]byte(json))
@@ -37,10 +45,15 @@ func VerifySignatureV2(signature, json string) error {
 	}
 
 	return rsa.VerifyPKCS1v15(key, crypto.SHA256, hash[:], signatureDecoded)
+
 }
 
-func getKey() *rsa.PublicKey {
-	decoded, _ := pem.Decode([]byte(publicKey))
-	publicKey, _ := x509.ParsePKIXPublicKey(decoded.Bytes)
-	return publicKey.(*rsa.PublicKey)
+func parsePublicKey(key string) (*rsa.PublicKey, error) {
+	decoded, _ := pem.Decode([]byte(key))
+	publicKey, err := x509.ParsePKIXPublicKey(decoded.Bytes)
+	if err != nil {
+		return nil, fmt.Errorf("parsing the public key: %w", err)
+	}
+
+	return publicKey.(*rsa.PublicKey), nil
 }

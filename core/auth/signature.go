@@ -26,10 +26,10 @@ SoWpQ5YsygDdQNVYdmMsoQ76UTuNxo3eZ0sQJjbQVBqlkcXrAdtUCpuojPRsl/Xs
 -----END PUBLIC KEY-----`
 
 func VerifySignatureV2(signature, json string) error {
-	return VerifySignatureV3(publicKey, signature, json)
+	return VerifySignatureV2WithPubKey(publicKey, signature, json)
 }
 
-func VerifySignatureV3(publicKey, signature, json string) error {
+func VerifySignatureV2WithPubKey(publicKey, signature, json string) error {
 	key, err := parsePublicKey(publicKey)
 	if err != nil {
 		return err

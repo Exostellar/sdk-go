@@ -190,5 +190,5 @@ func (c *LicenseClient) verifySignature(resp *resty.Response) error {
 		return auth.VerifySignatureV2(signature, string(resp.Body()))
 	}
 
-	return auth.VerifySignatureV3(c.ServerPublicKey, signature, string(resp.Body()))
+	return auth.VerifySignatureV2WithPubKey(c.ServerPublicKey, signature, string(resp.Body()))
 }

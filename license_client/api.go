@@ -2,8 +2,10 @@ package license_client
 
 import (
 	"context"
+	"fmt"
 	"encoding/json"
 	"time"
+	"encoding/base64"
 
 	"github.com/go-resty/resty/v2"
 	"github.com/google/uuid"
@@ -50,21 +52,42 @@ func (c *LicenseClient) CheckLicense(ctx context.Context, request ActivationRequ
 	return client.NewResponse[CheckResponse](body, err)
 }
 
+
+// GenerateOfflineLicenseRequest takes ActivationRequest object as input and generates a new OfflineRequest.
+// This function is responsible for setting up the various fields like HardwareId, ApiKey, Date, Request, 
+// Signature, RequestId in an OfflineRequest.
 func (c *LicenseClient) GenerateOfflineLicenseRequest(request ActivationRequest, requestType OfflineRequestType) client.Response[OfflineRequest] {
-	request.Product = c.ProductCode
-	request.HardwareId = c.HardwareId
+
+	providedData := request.LicenseRequest
+
 	date := time.Now()
-	val := OfflineRequest{
-		ActivationRequest: request,
-		Date:              date.Format(time.RFC1123),
-		Request:           requestType,
-		Signature:         c.OfflineLicenseSignature(date, request.LicenseRequest.Key),
-		RequestId:         uuid.New().String(),
+	apiKey := c.ApiKey
+	hardwareId := c.HardwareId
+	providedData.HardwareId = hardwareId
+	signingKey := providedData.Key
+	if providedData.Username != "" {
+		signingKey = providedData.Username
 	}
-	payload, err := json.Marshal(&val)
+
+	activationReq := ActivationRequest{
+		LicenseRequest: providedData,
+	}
+
+	generatedRequest := OfflineRequest{
+		ApiKey:                 apiKey,
+		Date:                   date.Format(time.RFC1123),
+		Request:                requestType,
+		Signature: c.OfflineLicenseSignature(date, signingKey),
+		RequestId:              uuid.New().String(),
+		ActivationRequest: activationReq,
+	}
+
+
+	payload, err := json.Marshal(&generatedRequest)
+
 	return client.Response[OfflineRequest]{
 		Payload: payload,
-		Value:   val,
+		Value:   generatedRequest,
 		Error:   err,
 	}
 }
@@ -76,7 +99,11 @@ func (c *LicenseClient) ActivateOffline(ctx context.Context, request OfflineRequ
 	}
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId
-	body, err := c.c.Post(ctx, "activate_offline", nil, request)
+
+	payload, _ := json.Marshal(&request)
+	encodedPayload := base64.StdEncoding.EncodeToString(payload)
+
+	body, err := c.c.PostPlainText(ctx, "activate_offline", nil, encodedPayload)
 	if c.verifySignature(body) != nil {
 		return client.ErrorResponse[LicenseResponse](err)
 	}
@@ -87,10 +114,16 @@ func (c *LicenseClient) DeactivateOffline(ctx context.Context, request OfflineRe
 	if request.Request != OfflineDeactivationRequest {
 		return errors.New("Deactivate offline request needs to be of deactivate type")
 	}
+
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId
-	_, err := c.c.Post(ctx, "deactivate_offline", nil, request)
+
+	payload, _ := json.Marshal(&request)
+	encodedPayload := base64.StdEncoding.EncodeToString(payload)
+
+	_, err := c.c.PostPlainText(ctx, "deactivate_offline", nil, encodedPayload)
 	return err
+
 }
 
 func (c *LicenseClient) AddConsumption(ctx context.Context, request ConsumptionRequest) client.Response[ConsumptionResponse] {
@@ -180,11 +213,19 @@ func (c *LicenseClient) SSOUrl(ctx context.Context, request SSOUrlRequest) clien
 }
 
 func (c *LicenseClient) verifySignature(resp *resty.Response) error {
+
+	if resp == nil {
+		return fmt.Errorf("response is nil")
+	}
+
 	if !c.VerifySignature {
 		return nil
 	}
 
 	signature := resp.Header().Get(signatureHeader)
+	if signature == "" {
+		return fmt.Errorf("signature header not found")
+	}
 
 	if c.ServerPublicKey == "" {
 		return auth.VerifySignatureV2(signature, string(resp.Body()))

@@ -1,0 +1,10 @@
+apiKey: "your-api-key"
+sharedKey: "your-shared-key"
+verbose: true
+verify_signature: true
+products:
+  productCode1:
+    licenseKey: "license-key"
+  productCode2:
+    username: "username"
+    password: "password"

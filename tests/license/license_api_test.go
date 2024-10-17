@@ -14,7 +14,7 @@ func TestLicenseApi(t *testing.T) {
 
 	ctx := context.Background()
 
-	licenseKey := "GZGL-N7BY-NPJK-2KTE"
+	licenseKey := ""
 
 	t.Run("Activate", func(t *testing.T) {
 		resp := c.ActivateLicense(ctx, license_client.ActivationRequest{

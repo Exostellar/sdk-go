@@ -39,6 +39,15 @@ func (c *Client) Post(ctx context.Context, endpoint string, pathParams map[strin
 	return c.send(endpoint, resty.MethodPost, req)
 }
 
+func (c *Client) PostPlainText(ctx context.Context, endpoint string, pathParams map[string]string, data interface{}) (*resty.Response, error) {
+	req := c.c.R().
+		SetContext(ctx).
+		SetPathParams(pathParams).
+		SetBody(data).
+		SetHeaders(c.buildHeadersPlainText())
+	return c.send(endpoint, resty.MethodPost, req)
+}
+
 func (c *Client) Patch(ctx context.Context, endpoint string, pathParams map[string]string, data interface{}) (*resty.Response, error) {
 	req := c.c.R().
 		SetContext(ctx).

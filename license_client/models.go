@@ -21,10 +21,11 @@ type Auth = auth.Auth
 type OfflineRequest struct {
 	ActivationRequest
 
-	Date      string
-	Request   OfflineRequestType
-	Signature string
-	RequestId string
+	ApiKey string					`json:"api_key"`
+	Date      string 				`json:"date"`
+	Request   OfflineRequestType 	`json:"request"`
+	Signature string 				`json:"signature"`
+	RequestId string 				`json:"request_id"`
 }
 
 func (req *OfflineRequest) Encode() (string, error) {

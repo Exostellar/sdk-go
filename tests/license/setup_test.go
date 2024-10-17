@@ -5,8 +5,8 @@ import (
 )
 
 const (
-	apiKey     = "19cd1ea0-61bf-456e-9837-51330d803c75"
-	sharedKey  = "melShB9ByVAbvbeW3Tk4AWcxPmws42YL6g0FiJH7U_o"
+	apiKey     = ""
+	sharedKey  = ""
 	product    = "test"
 	baseUrl    = "https://api-staging.licensespring.com"
 	hardwareID = "SDK-TEST"

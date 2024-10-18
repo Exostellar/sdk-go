@@ -1,3 +1,10 @@
+v1.0.15. - 18.10.2024.
+- Offline license activation and deactivation corrected
+- Usecase samples added
+
+v1.0.14. - 02.10.2023.
+- Custom unmarshalling of a nillable time in InstallationFileResponse
+
 v1.0.13. - 20.6.2023.
 - General improvements
 - More Management API tests

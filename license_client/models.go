@@ -89,3 +89,7 @@ type SSOUrlRequest struct {
 type SSOUrlResponse struct {
 	Url string `json:"url,omitempty"`
 }
+
+type LocalLicenseCheckRequest struct {
+	Product string `json:"product,omitempty"`
+}

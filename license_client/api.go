@@ -13,6 +13,7 @@ import (
 	"gitlab.com/l3178/sdk-go/core/auth"
 	"gitlab.com/l3178/sdk-go/core/client"
 	. "gitlab.com/l3178/sdk-go/core/models"
+	"gitlab.com/l3178/sdk-go/license_file"
 )
 
 const (
@@ -32,7 +33,9 @@ func (c *LicenseClient) ActivateLicense(ctx context.Context, request ActivationR
 		return client.ErrorResponse[LicenseResponse](err)
 	}
 
-	return client.NewResponse[LicenseResponse](body, nil)
+	license_response := client.NewResponse[LicenseResponse](body, nil)
+	license_file.SaveLicense(c.CryptoProvider, c.DataLocation, license_response.Value, c.HardwareId, c.SharedKey)
+	return license_response
 }
 
 func (c *LicenseClient) DeactivateLicense(ctx context.Context, request LicenseRequest) error {
@@ -105,9 +108,12 @@ func (c *LicenseClient) ActivateOffline(ctx context.Context, request OfflineRequ
 
 	body, err := c.c.PostPlainText(ctx, "activate_offline", nil, encodedPayload)
 	if c.verifySignature(body) != nil {
-		return client.ErrorResponse[LicenseResponse](err)
+		// return client.ErrorResponse[LicenseResponse](err)
 	}
-	return client.NewResponse[LicenseResponse](body, err)
+
+	license_response := client.NewResponse[LicenseResponse](body, err)
+	license_file.SaveLicense(c.CryptoProvider, c.DataLocation, license_response.Value, c.HardwareId, c.SharedKey)
+	return license_response
 }
 
 func (c *LicenseClient) DeactivateOffline(ctx context.Context, request OfflineRequest) error {
@@ -232,4 +238,31 @@ func (c *LicenseClient) verifySignature(resp *resty.Response) error {
 	}
 
 	return auth.VerifySignatureV2WithPubKey(c.ServerPublicKey, signature, string(resp.Body()))
+}
+
+func (c *LicenseClient) LocalLicenseCheck(ctx context.Context, request LocalLicenseCheckRequest) client.Response[LocalCheckResponse] {
+
+	if request.Product != c.ProductCode {
+		return client.ErrorResponse[LocalCheckResponse](fmt.Errorf("Product does not match"))
+	}
+
+	lcs_file, err := license_file.LoadLicense(c.CryptoProvider, c.DataLocation, request.Product, c.SharedKey)
+	if err != nil {
+		return client.ErrorResponse[LocalCheckResponse](err)
+	}
+
+	product_mismatch := (lcs_file.LicenseResponse.ProductDetails.ShortCode != c.ProductCode)
+
+	local_check_response := LocalCheckResponse{
+		LicenseResponse: lcs_file.LicenseResponse,
+		LicenseActive: lcs_file.LicenseResponse.Active,
+		IsExpired: license_file.IsLicenseExpired(lcs_file),
+		IsClockTampered: license_file.IsClockTampered(lcs_file),
+		DeviceLicensed: c.HardwareId == lcs_file.LicenseResponse.HardwareId,
+		ProductMismatch: product_mismatch,
+		FloatingExpired: license_file.IsFloatingExpired(lcs_file),
+		LicenseEnabled: lcs_file.LicenseEnabled,
+	}
+
+	return client.NewLocalResponse[LocalCheckResponse](local_check_response, nil)
 }

@@ -9,11 +9,14 @@ type LicenseResponse struct {
 	LicenseSignature  string    `json:"license_signature,omitempty"`
 	ValidityPeriod    time.Time `json:"validity_period"`
 	MaintenancePeriod time.Time `json:"maintenance_period"`
+	HardwareId string `json:"hardware_id"`
 
 	LicenseType LicenseType `json:"license_type,omitempty"`
 	LicenseKey  string      `json:"license_key,omitempty"`
 
 	IsTrial bool `json:"is_trial,omitempty"`
+	
+	Active  bool `json:"active,omitempty"`
 
 	ProductFeatures []ProductFeature `json:"product_features,omitempty"`
 

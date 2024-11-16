@@ -29,6 +29,21 @@ func NewResponse[T any](res *resty.Response, err error) Response[T] {
 	return resp
 }
 
+func NewLocalResponse[T any](res T, err error) Response[T] {
+	if err != nil {
+		return ErrorResponse[T](err)
+	}
+
+	var resp Response[T]
+	resp.Value = res
+
+	payload, _ := json.Marshal(res)
+
+	resp.Payload = payload
+
+	return resp
+}
+
 func ErrorResponse[T any](err error) Response[T] {
 	return Response[T]{
 		Error: err,

@@ -11,7 +11,7 @@ import (
 
 
 // ExampleOfflineActivation demonstrates the offline activation.
-func ExampleOfflineActivationWithLocalCheck(productCode string) error {
+func ExampleOfflineActivationAndLocalCheck(productCode string) error {
 	config, err := ReadConfig()
 	if err != nil {
 		return err

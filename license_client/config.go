@@ -6,7 +6,7 @@ import (
 	"encoding/base64"
 	"fmt"
 	"time"
-
+	"gitlab.com/l3178/sdk-go/license_file"
 	"github.com/denisbrodbeck/machineid"
 	"gitlab.com/l3178/sdk-go/core/configuration"
 )
@@ -23,6 +23,8 @@ const (
 
 type LicenseClientConfiguration struct {
 	*configuration.CoreConfiguration
+	CryptoProvider license_file.CryptoProvider
+	DataLocation license_file.DataLocation
 
 	ApiKey    string
 	SharedKey string
@@ -70,6 +72,25 @@ func NewLicenseClientConfiguration(apiKey, sharedKey, productCode string) Licens
 	hardwareId, _ := machineid.ProtectedID(configuration.SdkName)
 
 	return LicenseClientConfiguration{
+		CryptoProvider: license_file.DefaultCryptoProvider{},
+		DataLocation: license_file.DefaultDataLocation{},
+		CoreConfiguration: config,
+		ApiKey:            apiKey,
+		SharedKey:         sharedKey,
+		ProductCode:       productCode,
+		HardwareId:        hardwareId,
+		VerifySignature:   true,
+	}
+}
+
+func NewLicenseClientConfigurationCustom(cryptoProvider license_file.CryptoProvider, dataLocation license_file.DataLocation, apiKey, sharedKey, productCode string) LicenseClientConfiguration {
+	config := configuration.NewClientConfig(baseUrl, apiPrefix)
+
+	hardwareId, _ := machineid.ProtectedID(configuration.SdkName)
+
+	return LicenseClientConfiguration{
+		CryptoProvider: cryptoProvider,
+		DataLocation: dataLocation,
 		CoreConfiguration: config,
 		ApiKey:            apiKey,
 		SharedKey:         sharedKey,

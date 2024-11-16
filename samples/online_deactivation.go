@@ -3,7 +3,6 @@ package samples
 import (
 	"context"
 	"fmt"
-
 	"gitlab.com/l3178/sdk-go/core/auth"
 	core_request "gitlab.com/l3178/sdk-go/core/models/request"
 	"gitlab.com/l3178/sdk-go/license_client"

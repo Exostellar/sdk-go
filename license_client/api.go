@@ -107,8 +107,8 @@ func (c *LicenseClient) ActivateOffline(ctx context.Context, request OfflineRequ
 	encodedPayload := base64.StdEncoding.EncodeToString(payload)
 
 	body, err := c.c.PostPlainText(ctx, "activate_offline", nil, encodedPayload)
-	if c.verifySignature(body) != nil {
-		// return client.ErrorResponse[LicenseResponse](err)
+	if c.verifySignatureOffline(body) != nil {
+		return client.ErrorResponse[LicenseResponse](err)
 	}
 
 	license_response := client.NewResponse[LicenseResponse](body, err)
@@ -239,6 +239,30 @@ func (c *LicenseClient) verifySignature(resp *resty.Response) error {
 
 	return auth.VerifySignatureV2WithPubKey(c.ServerPublicKey, signature, string(resp.Body()))
 }
+
+
+func (c *LicenseClient) verifySignatureOffline(resp *resty.Response) error {
+
+	if resp == nil {
+		return fmt.Errorf("response is nil")
+	}
+
+	if !c.VerifySignature {
+		return nil
+	}
+
+	signature := resp.Header().Get(signatureHeader)
+	if signature == "" {
+		return fmt.Errorf("signature header not found")
+	}
+
+	if c.ServerPublicKey == "" {
+		return auth.VerifySignatureOfflineV2(signature, resp.Body())
+	}
+
+	return auth.VerifySignatureOfflineV2WithPubKey(c.ServerPublicKey, signature, resp.Body())
+}
+
 
 func (c *LicenseClient) LocalLicenseCheck(ctx context.Context, request LocalLicenseCheckRequest) client.Response[LocalCheckResponse] {
 

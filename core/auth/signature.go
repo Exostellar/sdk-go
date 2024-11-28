@@ -7,6 +7,8 @@ import (
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/pem"
+	"github.com/fatemebagherii/orderedmap"
+
 	"fmt"
 )
 
@@ -46,6 +48,53 @@ func VerifySignatureV2WithPubKey(publicKey, signature, json string) error {
 
 	return rsa.VerifyPKCS1v15(key, crypto.SHA256, hash[:], signatureDecoded)
 
+}
+
+func VerifySignatureOfflineV2(signature string, json []byte) error {
+	return VerifySignatureOfflineV2WithPubKey(publicKey, signature, json)
+}
+
+func VerifySignatureOfflineV2WithPubKey(publicKey, signature string, json []byte) error {
+	modifiedBody, err := removeBodySignature(json)
+	if err != nil {
+		return fmt.Errorf("failed to process response body: %v", err)
+	}
+	key, err := parsePublicKey(publicKey)
+	if err != nil {
+		return err
+	}
+
+	h := sha256.New()
+	h.Write(modifiedBody)
+	hash := h.Sum(nil)
+
+	signatureDecoded, err := base64.StdEncoding.DecodeString(signature)
+	if err != nil {
+		return err
+	}
+
+	return rsa.VerifyPKCS1v15(key, crypto.SHA256, hash[:], signatureDecoded)
+
+}
+
+func removeBodySignature(body []byte) ([]byte, error) {
+
+	o := orderedmap.New()
+
+	if err := o.UnmarshalJSON(body); err != nil {
+		return []byte{}, fmt.Errorf("failed to parse JSON: %v", err)
+	}
+
+	o.Delete("license_signature")
+	o.Delete("license_signature_v2")
+
+	// Re-serialize the JSON
+	modifiedBody, err := o.MarshalJSON()
+	if err != nil {
+		return []byte{}, fmt.Errorf("failed to marshal JSON: %v", err)
+	}
+
+	return modifiedBody, nil
 }
 
 func parsePublicKey(key string) (*rsa.PublicKey, error) {

@@ -1,4 +1,4 @@
-package core_models
+package core_response
 
 type TrialKeyResponse struct {
 	LicenseType LicenseType `json:"license_type,omitempty"`

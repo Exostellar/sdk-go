@@ -3,10 +3,11 @@ package license_client
 import (
 	"encoding/base64"
 	"encoding/json"
-	"gitlab.com/l3178/sdk-go/core/auth"
-	core_models "gitlab.com/l3178/sdk-go/core/models"
-	core_request "gitlab.com/l3178/sdk-go/core/models/request"
 	"time"
+
+	"gitlab.com/l3178/sdk-go/core/auth"
+	core_request "gitlab.com/l3178/sdk-go/core/models/request"
+	core_response "gitlab.com/l3178/sdk-go/core/models/response"
 )
 
 type ActivationRequest = core_request.ActivationRequest
@@ -21,11 +22,11 @@ type Auth = auth.Auth
 type OfflineRequest struct {
 	ActivationRequest
 
-	ApiKey string					`json:"api_key"`
-	Date      string 				`json:"date"`
-	Request   OfflineRequestType 	`json:"request"`
-	Signature string 				`json:"signature"`
-	RequestId string 				`json:"request_id"`
+	ApiKey    string             `json:"api_key"`
+	Date      string             `json:"date"`
+	Request   OfflineRequestType `json:"request"`
+	Signature string             `json:"signature"`
+	RequestId string             `json:"request_id"`
 }
 
 func (req *OfflineRequest) Encode() (string, error) {
@@ -56,7 +57,7 @@ type DeviceVariable struct {
 type FloatingBorrowRequest struct {
 	LicenseRequest
 
-	BorrowedUntil time.Time `json:"borrowed_until"`
+	BorrowedUntil string `json:"borrowed_until"`
 }
 
 type FloatingBorrowResponse struct {
@@ -77,8 +78,8 @@ type CustomerLicenseUsersRequest struct {
 }
 
 type CustomerLicenseUsersResponse struct {
-	core_models.Customer
-	Users []core_models.User `json:"users,omitempty"`
+	core_response.Customer
+	Users []core_response.User `json:"users,omitempty"`
 }
 
 type SSOUrlRequest struct {

@@ -1,4 +1,4 @@
-package core_models
+package core_response
 
 type VersionsResponse struct {
 	Versions []Version

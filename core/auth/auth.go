@@ -6,12 +6,12 @@ type Auth struct {
 }
 
 type KeyAuth struct {
-	Key string `json:"license_key,omitempty"`
+	Key string `yaml:"licenseKey,omitempty" json:"license_key,omitempty"`
 }
 
 type BasicAuth struct {
-	Username string `json:"username,omitempty"`
-	Password string `json:"password,omitempty"`
+	Username string `yaml:"username,omitempty" json:"username,omitempty"`
+	Password string `yaml:"password,omitempty" json:"password,omitempty"`
 }
 
 func FromKey(licenseKey string) Auth {

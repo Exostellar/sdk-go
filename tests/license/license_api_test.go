@@ -2,11 +2,12 @@ package license
 
 import (
 	"context"
+	"testing"
+
 	"github.com/stretchr/testify/assert"
 	"gitlab.com/l3178/sdk-go/core/auth"
 	core_request "gitlab.com/l3178/sdk-go/core/models/request"
 	"gitlab.com/l3178/sdk-go/license_client"
-	"testing"
 )
 
 func TestLicenseApi(t *testing.T) {
@@ -32,7 +33,7 @@ func TestLicenseApi(t *testing.T) {
 			},
 		})
 		assert.NoError(t, resp.Error)
-		assert.True(t, resp.Value.LicenseActive)
+		assert.True(t, resp.Value.Active)
 	})
 
 	t.Run("Add consumption", func(t *testing.T) {

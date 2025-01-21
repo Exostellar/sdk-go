@@ -7,7 +7,8 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"fmt"
-	. "gitlab.com/l3178/sdk-go/core/models"
+
+	core_models "gitlab.com/l3178/sdk-go/core/models/response"
 	"gitlab.com/l3178/sdk-go/license_client/airgap"
 )
 
@@ -24,27 +25,27 @@ func (c *AirgapClient) AirgapInitialization(licenseKey, signingKey string) (stri
 	return airgap.GenerateSignature(privateKey, signingString)
 }
 
-func (c *AirgapClient) AirgapActivation(licensePolicy, confirmationCode string, policyId int64) (LicenseResponse, error) {
+func (c *AirgapClient) AirgapActivation(licensePolicy, confirmationCode string, policyId int64) (core_models.LicenseResponse, error) {
 	lcsJson, err := base64.StdEncoding.DecodeString(licensePolicy)
 	if err != nil {
-		return LicenseResponse{}, fmt.Errorf("invalid license policy: %w", err)
+		return core_models.LicenseResponse{}, fmt.Errorf("invalid license policy: %w", err)
 	}
 
 	if confirmationCode == "" {
-		return LicenseResponse{}, fmt.Errorf("invalid confirmation code")
+		return core_models.LicenseResponse{}, fmt.Errorf("invalid confirmation code")
 	}
 
 	c.verifyConfirmationCode(confirmationCode)
 
-	var license LicenseResponse
+	var license core_models.LicenseResponse
 
 	err = json.Unmarshal(lcsJson, &license)
 	if err != nil {
-		return LicenseResponse{}, fmt.Errorf("invalid license policy: %w", err)
+		return core_models.LicenseResponse{}, fmt.Errorf("invalid license policy: %w", err)
 	}
 
 	if license.Id != policyId {
-		return LicenseResponse{}, fmt.Errorf("invalid policy ID: %w", err)
+		return core_models.LicenseResponse{}, fmt.Errorf("invalid policy ID: %w", err)
 	}
 
 	return license, nil

@@ -7,19 +7,19 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"io"
-	"encoding/json"
 
-	"gitlab.com/l3178/sdk-go/core/models"
+	"gitlab.com/l3178/sdk-go/core/models/objects"
 	"golang.org/x/crypto/pbkdf2"
 )
 
 // Constants for PBKDF2
 const (
-	iterationCount = 100000 // Number of PBKDF2 iterations
-	keyLength      = 32     // AES-256 requires a 32-byte key
-	saltSize       = 16     // Salt size in bytes
+	iterationCount = 100000        // Number of PBKDF2 iterations
+	keyLength      = 32            // AES-256 requires a 32-byte key
+	saltSize       = 16            // Salt size in bytes
 	ivSize         = aes.BlockSize // IV size in bytes (AES block size is 16 bytes)
 )
 
@@ -32,7 +32,12 @@ type EncryptedData struct {
 type DefaultCryptoProvider struct{}
 
 // Encrypt method for AES-256-CBC encryption
-func (d DefaultCryptoProvider) Encrypt(license_file core_models.LicenseFile, password string) (interface{}, error) {
+func (d DefaultCryptoProvider) Encrypt(license_file interface{}, password string) (interface{}, error) {
+
+	if _, ok := license_file.(objects.LicenseFile); ok {
+	} else if _, ok := license_file.(objects.LicenseFileOld); !ok {
+		return nil, fmt.Errorf("license file of invalid type")
+	}
 
 	// generate the string plaintext
 	license_json, err := json.Marshal(license_file)
@@ -149,4 +154,3 @@ func unpad(data []byte, blockSize int) ([]byte, error) {
 	}
 	return data[:length-padding], nil
 }
-

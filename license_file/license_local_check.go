@@ -2,32 +2,30 @@ package license_file
 
 import (
 	"time"
-	"gitlab.com/l3178/sdk-go/core/models"
+
+	"gitlab.com/l3178/sdk-go/core/models/objects"
 )
 
-func IsClockTampered(lcs_file core_models.LicenseFile) bool {
+func IsClockTampered(lcs_file objects.LicenseFileOld) bool {
 
-	if time.Now().UTC().Before(lcs_file.LastUpdatedTime) {
-		return true
-	}
-	return false
+	return time.Now().UTC().Before(lcs_file.LastUpdatedTime)
 }
 
-func IsLicenseExpired(lcs_file core_models.LicenseFile) bool {
-	
-	license_expiry_date := lcs_file.LicenseResponse.ValidityPeriod 
+func IsLicenseExpired(lcs_file objects.LicenseFileOld) bool {
+
+	license_expiry_date := lcs_file.LicenseResponse.ValidityPeriod
 
 	if license_expiry_date.IsZero() {
 		return false
 	}
 
-	if time.Now().UTC().After(lcs_file.LicenseResponse.ValidityPeriod) {
+	if time.Now().UTC().After(*lcs_file.LicenseResponse.ValidityPeriod) {
 		return true
 	}
 	return false
 }
 
-func IsFloatingExpired(lcs_file core_models.LicenseFile) bool {
+func IsFloatingExpired(lcs_file objects.LicenseFileOld) bool {
 
 	license_response := lcs_file.LicenseResponse
 	lastUpdatedUTC := lcs_file.LastUpdatedTime.UTC()
@@ -38,8 +36,5 @@ func IsFloatingExpired(lcs_file core_models.LicenseFile) bool {
 
 	floating_expiry := lastUpdatedUTC.Add(time.Duration(license_response.FloatingTimeout) * time.Minute)
 
-	if time.Now().UTC().After(floating_expiry) {
-		return true
-	}
-	return false
+	return time.Now().UTC().After(floating_expiry)
 }

@@ -3,11 +3,12 @@ package client
 import (
 	"context"
 	"encoding/json"
+	"time"
+
 	"github.com/go-resty/resty/v2"
 	"github.com/pkg/errors"
 	"gitlab.com/l3178/sdk-go/core/configuration"
 	"gitlab.com/l3178/sdk-go/core/helpers"
-	"time"
 )
 
 type Client struct {

@@ -2,17 +2,17 @@ package license_client
 
 import (
 	"context"
-	"fmt"
-	"encoding/json"
-	"time"
 	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"time"
 
 	"github.com/go-resty/resty/v2"
 	"github.com/google/uuid"
 	"github.com/pkg/errors"
 	"gitlab.com/l3178/sdk-go/core/auth"
 	"gitlab.com/l3178/sdk-go/core/client"
-	. "gitlab.com/l3178/sdk-go/core/models"
+	core_response "gitlab.com/l3178/sdk-go/core/models/response"
 	"gitlab.com/l3178/sdk-go/license_file"
 )
 
@@ -20,21 +20,25 @@ const (
 	signatureHeader = "LicenseSignature"
 )
 
-func (c *LicenseClient) ActivateLicense(ctx context.Context, request ActivationRequest) client.Response[LicenseResponse] {
+func (c *LicenseClient) ActivateLicense(ctx context.Context, request ActivationRequest) client.Response[core_response.LicenseResponse] {
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId
 
 	body, err := c.c.Post(ctx, "activate_license", nil, request)
 	if err != nil {
-		return client.ErrorResponse[LicenseResponse](err)
+		return client.ErrorResponse[core_response.LicenseResponse](err)
 	}
 
 	if err := c.verifySignature(body); err != nil {
-		return client.ErrorResponse[LicenseResponse](err)
+		return client.ErrorResponse[core_response.LicenseResponse](err)
 	}
 
-	license_response := client.NewResponse[LicenseResponse](body, nil)
-	license_file.SaveLicense(c.CryptoProvider, c.DataLocation, license_response.Value, c.HardwareId, c.SharedKey)
+	license_response := client.NewResponse[core_response.LicenseResponse](body, nil)
+	// ds := license_file.DataStorage{
+	// 	CryptoProvider: license_file.DefaultCryptoProvider{},
+	// 	DataLocation:   license_file.DefaultDataLocation{},
+	// }
+	// ds.SaveLicense(license_response.Value, c.HardwareId, c.SharedKey)
 	return license_response
 }
 
@@ -45,19 +49,18 @@ func (c *LicenseClient) DeactivateLicense(ctx context.Context, request LicenseRe
 	return err
 }
 
-func (c *LicenseClient) CheckLicense(ctx context.Context, request ActivationRequest) client.Response[CheckResponse] {
+func (c *LicenseClient) CheckLicense(ctx context.Context, request ActivationRequest) client.Response[core_response.CheckResponse] {
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId
 	body, err := c.c.Get(ctx, "check_license", nil, request)
 	if c.verifySignature(body) != nil {
-		return client.ErrorResponse[CheckResponse](err)
+		return client.ErrorResponse[core_response.CheckResponse](err)
 	}
-	return client.NewResponse[CheckResponse](body, err)
+	return client.NewResponse[core_response.CheckResponse](body, err)
 }
 
-
 // GenerateOfflineLicenseRequest takes ActivationRequest object as input and generates a new OfflineRequest.
-// This function is responsible for setting up the various fields like HardwareId, ApiKey, Date, Request, 
+// This function is responsible for setting up the various fields like HardwareId, ApiKey, Date, Request,
 // Signature, RequestId in an OfflineRequest.
 func (c *LicenseClient) GenerateOfflineLicenseRequest(request ActivationRequest, requestType OfflineRequestType) client.Response[OfflineRequest] {
 
@@ -77,14 +80,13 @@ func (c *LicenseClient) GenerateOfflineLicenseRequest(request ActivationRequest,
 	}
 
 	generatedRequest := OfflineRequest{
-		ApiKey:                 apiKey,
-		Date:                   date.Format(time.RFC1123),
-		Request:                requestType,
-		Signature: c.OfflineLicenseSignature(date, signingKey),
-		RequestId:              uuid.New().String(),
+		ApiKey:            apiKey,
+		Date:              date.Format(time.RFC1123),
+		Request:           requestType,
+		Signature:         c.OfflineLicenseSignature(date, signingKey),
+		RequestId:         uuid.New().String(),
 		ActivationRequest: activationReq,
 	}
-
 
 	payload, err := json.Marshal(&generatedRequest)
 
@@ -95,10 +97,10 @@ func (c *LicenseClient) GenerateOfflineLicenseRequest(request ActivationRequest,
 	}
 }
 
-func (c *LicenseClient) ActivateOffline(ctx context.Context, request OfflineRequest) client.Response[LicenseResponse] {
+func (c *LicenseClient) ActivateOffline(ctx context.Context, request OfflineRequest) client.Response[core_response.LicenseResponse] {
 	if request.Request != OfflineActivationRequest {
 		err := errors.New("Activate offline request needs to be of activate type")
-		return client.ErrorResponse[LicenseResponse](err)
+		return client.ErrorResponse[core_response.LicenseResponse](err)
 	}
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId
@@ -108,11 +110,16 @@ func (c *LicenseClient) ActivateOffline(ctx context.Context, request OfflineRequ
 
 	body, err := c.c.PostPlainText(ctx, "activate_offline", nil, encodedPayload)
 	if c.verifySignatureOffline(body) != nil {
-		return client.ErrorResponse[LicenseResponse](err)
+		return client.ErrorResponse[core_response.LicenseResponse](err)
 	}
 
-	license_response := client.NewResponse[LicenseResponse](body, err)
-	license_file.SaveLicense(c.CryptoProvider, c.DataLocation, license_response.Value, c.HardwareId, c.SharedKey)
+	license_response := client.NewResponse[core_response.LicenseResponse](body, err)
+	ds := license_file.DataStorage{
+		CryptoProvider: license_file.DefaultCryptoProvider{},
+		DataLocation:   license_file.DefaultDataLocation{},
+	}
+	ds.SaveLicense(license_response.Value, c.HardwareId, c.SharedKey)
+
 	return license_response
 }
 
@@ -132,31 +139,31 @@ func (c *LicenseClient) DeactivateOffline(ctx context.Context, request OfflineRe
 
 }
 
-func (c *LicenseClient) AddConsumption(ctx context.Context, request ConsumptionRequest) client.Response[ConsumptionResponse] {
+func (c *LicenseClient) AddConsumption(ctx context.Context, request ConsumptionRequest) client.Response[core_response.ConsumptionResponse] {
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId
 	body, err := c.c.Post(ctx, "add_consumption", nil, request)
-	return client.NewResponse[ConsumptionResponse](body, err)
+	return client.NewResponse[core_response.ConsumptionResponse](body, err)
 }
 
-func (c *LicenseClient) AddFeatureConsumption(ctx context.Context, request FeatureConsumptionRequest) client.Response[FeatureConsumptionResponse] {
+func (c *LicenseClient) AddFeatureConsumption(ctx context.Context, request FeatureConsumptionRequest) client.Response[core_response.FeatureConsumptionResponse] {
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId
 	body, err := c.c.Post(ctx, "add_feature_consumption", nil, request)
-	return client.NewResponse[FeatureConsumptionResponse](body, err)
+	return client.NewResponse[core_response.FeatureConsumptionResponse](body, err)
 }
 
-func (c *LicenseClient) TrialKey(ctx context.Context, request TrialLicenseRequest) client.Response[TrialKeyResponse] {
+func (c *LicenseClient) TrialKey(ctx context.Context, request TrialLicenseRequest) client.Response[core_response.TrialKeyResponse] {
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId
 	body, err := c.c.Get(ctx, "trial_key", nil, request)
-	return client.NewResponse[TrialKeyResponse](body, err)
+	return client.NewResponse[core_response.TrialKeyResponse](body, err)
 }
 
-func (c *LicenseClient) ProductDetails(ctx context.Context) client.Response[ProductDetails] {
+func (c *LicenseClient) ProductDetails(ctx context.Context) client.Response[core_response.ProductDetails] {
 	request := ProductDetailsRequest{Product: c.ProductCode}
 	body, err := c.c.Get(ctx, "product_details", nil, request)
-	return client.NewResponse[ProductDetails](body, err)
+	return client.NewResponse[core_response.ProductDetails](body, err)
 }
 
 func (c *LicenseClient) TrackDeviceVariables(ctx context.Context, request DeviceVariablesRequest) error {
@@ -192,18 +199,18 @@ func (c *LicenseClient) ChangePassword(ctx context.Context, request ChangePasswo
 	return err
 }
 
-func (c *LicenseClient) Versions(ctx context.Context, request LicenseRequest) client.Response[[]Version] {
+func (c *LicenseClient) Versions(ctx context.Context, request LicenseRequest) client.Response[[]core_response.Version] {
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId
 	body, err := c.c.Get(ctx, "versions", nil, request)
-	return client.NewResponse[[]Version](body, err)
+	return client.NewResponse[[]core_response.Version](body, err)
 }
 
-func (c *LicenseClient) InstallationFile(ctx context.Context, request LicenseRequest) client.Response[InstallationFileResponse] {
+func (c *LicenseClient) InstallationFile(ctx context.Context, request LicenseRequest) client.Response[core_response.InstallationFileResponse] {
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId
 	body, err := c.c.Get(ctx, "installation_file", nil, request)
-	return client.NewResponse[InstallationFileResponse](body, err)
+	return client.NewResponse[core_response.InstallationFileResponse](body, err)
 }
 
 func (c *LicenseClient) CustomerLicenseUsers(ctx context.Context, request CustomerLicenseUsersRequest) client.Response[CustomerLicenseUsersResponse] {
@@ -240,7 +247,6 @@ func (c *LicenseClient) verifySignature(resp *resty.Response) error {
 	return auth.VerifySignatureV2WithPubKey(c.ServerPublicKey, signature, string(resp.Body()))
 }
 
-
 func (c *LicenseClient) verifySignatureOffline(resp *resty.Response) error {
 
 	if resp == nil {
@@ -263,30 +269,32 @@ func (c *LicenseClient) verifySignatureOffline(resp *resty.Response) error {
 	return auth.VerifySignatureOfflineV2WithPubKey(c.ServerPublicKey, signature, resp.Body())
 }
 
-
-func (c *LicenseClient) LocalLicenseCheck(ctx context.Context, request LocalLicenseCheckRequest) client.Response[LocalCheckResponse] {
+// deprecated
+func (c *LicenseClient) LocalLicenseCheck(ctx context.Context, request LocalLicenseCheckRequest) client.Response[core_response.LocalCheckResponse] {
 
 	if request.Product != c.ProductCode {
-		return client.ErrorResponse[LocalCheckResponse](fmt.Errorf("Product does not match"))
+		return client.ErrorResponse[core_response.LocalCheckResponse](fmt.Errorf("product does not match"))
 	}
 
-	lcs_file, err := license_file.LoadLicense(c.CryptoProvider, c.DataLocation, request.Product, c.SharedKey)
+	ds := license_file.DataStorage{CryptoProvider: c.CryptoProvider, DataLocation: c.DataLocation}
+
+	lcs_file, err := ds.LoadLicenseOld(request.Product, c.SharedKey)
 	if err != nil {
-		return client.ErrorResponse[LocalCheckResponse](err)
+		return client.ErrorResponse[core_response.LocalCheckResponse](err)
 	}
 
 	product_mismatch := (lcs_file.LicenseResponse.ProductDetails.ShortCode != c.ProductCode)
 
-	local_check_response := LocalCheckResponse{
+	local_check_response := core_response.LocalCheckResponse{
 		LicenseResponse: lcs_file.LicenseResponse,
-		LicenseActive: lcs_file.LicenseResponse.Active,
-		IsExpired: license_file.IsLicenseExpired(lcs_file),
+		LicenseActive:   lcs_file.LicenseResponse.Active,
+		IsExpired:       license_file.IsLicenseExpired(lcs_file),
 		IsClockTampered: license_file.IsClockTampered(lcs_file),
-		DeviceLicensed: c.HardwareId == lcs_file.LicenseResponse.HardwareId,
+		DeviceLicensed:  c.HardwareId == lcs_file.LicenseResponse.HardwareId,
 		ProductMismatch: product_mismatch,
 		FloatingExpired: license_file.IsFloatingExpired(lcs_file),
-		LicenseEnabled: lcs_file.LicenseEnabled,
+		LicenseEnabled:  lcs_file.LicenseEnabled,
 	}
 
-	return client.NewLocalResponse[LocalCheckResponse](local_check_response, nil)
+	return client.NewLocalResponse[core_response.LocalCheckResponse](local_check_response, nil)
 }

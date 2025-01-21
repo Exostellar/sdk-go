@@ -6,9 +6,10 @@ import (
 	"encoding/base64"
 	"fmt"
 	"time"
-	"gitlab.com/l3178/sdk-go/license_file"
+
 	"github.com/denisbrodbeck/machineid"
 	"gitlab.com/l3178/sdk-go/core/configuration"
+	"gitlab.com/l3178/sdk-go/license_file"
 )
 
 const (
@@ -24,7 +25,7 @@ const (
 type LicenseClientConfiguration struct {
 	*configuration.CoreConfiguration
 	CryptoProvider license_file.CryptoProvider
-	DataLocation license_file.DataLocation
+	DataLocation   license_file.DataLocation
 
 	ApiKey    string
 	SharedKey string
@@ -38,6 +39,9 @@ type LicenseClientConfiguration struct {
 	AppVersion string
 
 	VerifySignature bool
+
+	GracePeriod int
+	SyncPeriod  int
 }
 
 func (config LicenseClientConfiguration) AuthHeader(date time.Time) string {
@@ -72,30 +76,33 @@ func NewLicenseClientConfiguration(apiKey, sharedKey, productCode string) Licens
 	hardwareId, _ := machineid.ProtectedID(configuration.SdkName)
 
 	return LicenseClientConfiguration{
-		CryptoProvider: license_file.DefaultCryptoProvider{},
-		DataLocation: license_file.DefaultDataLocation{},
+		CryptoProvider:    license_file.DefaultCryptoProvider{},
+		DataLocation:      license_file.DefaultDataLocation{},
 		CoreConfiguration: config,
 		ApiKey:            apiKey,
 		SharedKey:         sharedKey,
 		ProductCode:       productCode,
 		HardwareId:        hardwareId,
 		VerifySignature:   true,
+		GracePeriod:       48,
 	}
 }
 
-func NewLicenseClientConfigurationCustom(cryptoProvider license_file.CryptoProvider, dataLocation license_file.DataLocation, apiKey, sharedKey, productCode string) LicenseClientConfiguration {
+func NewLicenseClientConfigurationCustom(cryptoProvider license_file.CryptoProvider, dataLocation license_file.DataLocation, apiKey, sharedKey, productCode string, gracePeriod, syncPeriond int) LicenseClientConfiguration {
 	config := configuration.NewClientConfig(baseUrl, apiPrefix)
 
 	hardwareId, _ := machineid.ProtectedID(configuration.SdkName)
 
 	return LicenseClientConfiguration{
-		CryptoProvider: cryptoProvider,
-		DataLocation: dataLocation,
+		CryptoProvider:    cryptoProvider,
+		DataLocation:      dataLocation,
 		CoreConfiguration: config,
 		ApiKey:            apiKey,
 		SharedKey:         sharedKey,
 		ProductCode:       productCode,
 		HardwareId:        hardwareId,
 		VerifySignature:   true,
+		GracePeriod:       gracePeriod,
+		SyncPeriod:        syncPeriond,
 	}
 }

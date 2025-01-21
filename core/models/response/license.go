@@ -1,22 +1,22 @@
-package core_models
+package core_response
 
 import (
 	"time"
 )
 
 type LicenseResponse struct {
-	Id                int64     `json:"id,omitempty"`
-	LicenseSignature  string    `json:"license_signature,omitempty"`
-	ValidityPeriod    time.Time `json:"validity_period"`
-	MaintenancePeriod time.Time `json:"maintenance_period"`
-	HardwareId string `json:"hardware_id"`
+	Id                int64      `json:"id,omitempty"`
+	LicenseSignature  string     `json:"license_signature,omitempty"`
+	ValidityPeriod    *time.Time `json:"validity_period"`
+	MaintenancePeriod *time.Time `json:"maintenance_period"`
+	HardwareId        string     `json:"hardware_id"`
 
 	LicenseType LicenseType `json:"license_type,omitempty"`
 	LicenseKey  string      `json:"license_key,omitempty"`
 
 	IsTrial bool `json:"is_trial,omitempty"`
-	
-	Active  bool `json:"active,omitempty"`
+
+	Active bool `json:"active,omitempty"`
 
 	ProductFeatures []ProductFeature `json:"product_features,omitempty"`
 
@@ -27,24 +27,47 @@ type LicenseResponse struct {
 
 	Customer Customer `json:"customer"`
 
-	MaxConsumptions   int    `json:"max_consumptions,omitempty"`
-	TotalConsumptions int    `json:"total_consumptions,omitempty"`
-	AllowOverages     bool   `json:"allow_overages,omitempty"`
-	MaxOverages       int    `json:"max_overages,omitempty"`
-	ResetConsumption  bool   `json:"reset_consumption,omitempty"`
-	ConsumptionPeriod string `json:"consumption_period,omitempty"`
+	MaxConsumptions           int    `json:"max_consumptions,omitempty"`
+	TotalConsumptions         int    `json:"total_consumptions,omitempty"`
+	AllowOverages             bool   `json:"allow_overages,omitempty"`
+	MaxOverages               int    `json:"max_overages,omitempty"`
+	ResetConsumption          bool   `json:"reset_consumption,omitempty"`
+	ConsumptionPeriod         string `json:"consumption_period,omitempty"`
+	AllowNegativeConsumptions bool   `json:"allow_negative_consumptions"`
 
 	PreventVm            bool `json:"prevent_vm,omitempty"`
 	IsFloatingCloud      bool `json:"is_floating_cloud,omitempty"`
 	IsFloating           bool `json:"is_floating,omitempty"`
 	FloatingTimeout      int  `json:"floating_timeout,omitempty"`
-	FloatingUsers        int  `json:"floating_users,omitempty"`
 	FloatingInUseDevices int  `json:"floating_in_use_devices,omitempty"`
 	FloatingInUse        bool `json:"floating_in_use,omitempty"`
 
 	User User `json:"user"`
 
 	ProductDetails ProductDetails `json:"product_details"`
+
+	OrderStoreID               string    `json:"order_store_id"`
+	LicenseEnabled             bool      `json:"enabled"`
+	TrialPeriod                int       `json:"trial_period"`
+	AllowGracePeriod           bool      `json:"allow_grace_period"`
+	GracePeriod                int       `json:"grace_period"`
+	AllowUnlimitedActivations  bool      `json:"allow_unlimited_activations"`
+	StartDate                  time.Time `json:"start_date"`
+	TransferCount              int       `json:"transfer_count"`
+	MaxTransfers               int       `json:"max_transfers"`
+	AllowUnlimitedConsumptions bool      `jsond:"allow_unlimited_consumptions"`
+
+	MaxFloatingUsers int `json:"floating_users"`
+
+	CanBorrow     bool `json:"can_borrow"`
+	MaxBorrowTime int  `json:"max_borrow_time"`
+
+	Metadata           map[string]string `json:"metadata"`
+	DeviceID           int64             `json:"device_id"`
+	IsBorrowed         bool              `json:"is_borrowed"`
+	BorrowedUntil      *time.Time        `json:"borrowed_until"`
+	IsOfflineActivated bool              `json:"offline_activated"`
+	IsAirGapped        bool              `json:"is_air_gapped"`
 }
 
 type ProductFeature struct {

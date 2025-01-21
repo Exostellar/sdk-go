@@ -2,24 +2,23 @@ package floating_client
 
 import (
 	"context"
+
 	"gitlab.com/l3178/sdk-go/core/client"
-	"gitlab.com/l3178/sdk-go/license_file"
-	"gitlab.com/l3178/sdk-go/core/models"
+	core_response "gitlab.com/l3178/sdk-go/core/models/response"
 )
 
-func (c *FloatingClient) Register(ctx context.Context, request FloatingRegistrationRequest) client.Response[core_models.LicenseResponse] {
+func (c *FloatingClient) Register(ctx context.Context, request FloatingRegistrationRequest) client.Response[core_response.LicenseResponse] {
 
 	body, err := c.c.Post(ctx, "register", nil, request)
 	if err != nil {
-		return client.ErrorResponse[LicenseResponse](err)
+		return client.ErrorResponse[core_response.LicenseResponse](err)
 	}
 
-	if err := c.verifySignature(body); err != nil {
-		return client.ErrorResponse[LicenseResponse](err)
-	}
+	// if err := c.verifySignature(body); err != nil {
+	// 	return client.ErrorResponse[core_response.LicenseResponse](err)
+	// }
 
-	license_response := client.NewResponse[LicenseResponse](body, nil)
-	license_file.SaveLicense(c.CryptoProvider, c.DataLocation, license_response.Value, c.HardwareId, c.SharedKey)
+	license_response := client.NewResponse[core_response.LicenseResponse](body, nil)
 	return license_response
 }
 
@@ -38,9 +37,9 @@ func (c *FloatingClient) AddConsumption(ctx context.Context, request ProductRequ
 	return err
 }
 
-func (c *FloatingClient) GetLicense(ctx context.Context, request ProductRequest) client.Response[core_models.LicenseResponse] {
+func (c *FloatingClient) GetLicense(ctx context.Context, request ProductRequest) client.Response[core_response.LicenseResponse] {
 	body, err := c.c.Get(ctx, "license", nil, request)
-	return client.NewResponse[core_models.LicenseResponse](body, err)
+	return client.NewResponse[core_response.LicenseResponse](body, err)
 }
 
 func (c *FloatingClient) Ping(ctx context.Context) error {

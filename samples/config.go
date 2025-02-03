@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+
 	"gopkg.in/yaml.v2"
 )
 
@@ -14,13 +15,12 @@ type ProductAuth struct {
 }
 
 type Config struct {
-	ApiKey       string            				`yaml:"apiKey,omitempty"`
-	SharedKey   string           				`yaml:"sharedKey,omitempty"`
-	Verbose        bool            			  	`yaml:"verbose,omitempty"`
-	VerifySignature bool             			`yaml:"verify_signature,omitempty"`
-	Products            map[string]ProductAuth 	`yaml:"products,omitempty"`
+	ApiKey          string                 `yaml:"apiKey,omitempty"`
+	SharedKey       string                 `yaml:"sharedKey,omitempty"`
+	Verbose         bool                   `yaml:"verbose,omitempty"`
+	VerifySignature bool                   `yaml:"verify_signature,omitempty"`
+	Products        map[string]ProductAuth `yaml:"products,omitempty"`
 }
-
 
 func ReadConfig() (*Config, error) {
 	wd, err := os.Getwd()
@@ -41,4 +41,3 @@ func ReadConfig() (*Config, error) {
 
 	return &config, nil
 }
-

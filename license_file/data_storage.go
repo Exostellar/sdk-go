@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/ioutil"
+	"os"
 )
 
 // StoreEncryptedData writes any data to a file in JSON format
@@ -38,4 +39,32 @@ func LoadEncryptedData(filePath string, output interface{}) error {
 	}
 
 	return nil
+}
+
+// StoreStringData writes the given string data to the specified file path.
+func StoreStringData(filePath string, data string) error {
+	// Open the file with write and create permissions, truncating if it exists
+	file, err := os.OpenFile(filePath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+
+	// Write the data to the file
+	_, err = file.WriteString(data)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+// ReadStringData reads the content of the specified file and returns it as a string.
+func ReadStringData(filePath string) (string, error) {
+	// Read the entire file content
+	data, err := ioutil.ReadFile(filePath)
+	if err != nil {
+		return "", err
+	}
+	return string(data), nil
 }

@@ -2,10 +2,13 @@ package license_service
 
 import (
 	"context"
+	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	"gitlab.com/l3178/sdk-go/core/models/objects"
 	core_request "gitlab.com/l3178/sdk-go/core/models/request"
 	core_response "gitlab.com/l3178/sdk-go/core/models/response"
@@ -18,6 +21,7 @@ type LicenseService struct {
 	LicenseClient license_client.LicenseClient
 	LicenseData   *objects.LicenseData
 	DataStorage   license_file.DataStorage
+	OfflineActivationGuard
 }
 
 // Configure function is called to set the configuration data of the license service object.
@@ -459,4 +463,109 @@ func (ls *LicenseService) LocalCheck(verifySignature bool) core_response.LocalCh
 func (ls *LicenseService) IsFloatingPeriodExpired() bool {
 	ld := ls.LicenseData
 	return time.Now().After(*ld.FloatingPeriod)
+}
+
+func (ls *LicenseService) GetOfflineActivateData() (OfflineActivationData, error) {
+	conf := ls.LicenseClient.LicenseClientConfiguration
+	hardwareId := conf.HardwareId
+	currentDate := time.Now().UTC()
+	authData := ls.LicenseData.AuthenticationData
+	apiKey := conf.ApiKey
+
+	productCode := conf.ProductCode
+
+	activationReq := core_request.ActivationRequest{
+		LicenseRequest: core_request.LicenseRequest{
+			HardwareId: hardwareId,
+			Product:    productCode,
+			Auth:       authData,
+		},
+	}
+
+	signingKey := authData.Key
+	if authData.Username != "" {
+		signingKey = authData.Username
+	}
+
+	generatedRequest := license_client.OfflineRequest{
+		ApiKey:            apiKey,
+		Date:              currentDate.Format(time.RFC1123),
+		Request:           "activation",
+		Signature:         ls.LicenseClient.OfflineLicenseSignature(currentDate, signingKey),
+		RequestId:         uuid.New().String(),
+		ActivationRequest: activationReq,
+	}
+
+	dataJSON, err := json.Marshal(generatedRequest)
+	if err != nil {
+		return OfflineActivationData{}, err
+	}
+
+	dataStr := base64.StdEncoding.EncodeToString(dataJSON)
+
+	var ret OfflineActivationData
+	ret.Data = dataStr
+	ret.IsActivation = true
+	ret.OfflineActivationGuard = ls.CreateActivationGuard(generatedRequest.RequestId)
+	return ret, nil
+
+}
+
+func (ls *LicenseService) CreateActivationGuard(id string) OfflineActivationGuard {
+	hardwareId := ls.LicenseClient.LicenseClientConfiguration.HardwareId
+	return OfflineActivationGuard{
+		Id:          id,
+		DeviceId:    hardwareId,
+		DateCreated: time.Now().UTC(),
+	}
+}
+
+func (ls *LicenseService) CreateOfflineActivationFile(customFilePath string) (string, error) {
+	offlineActivationData, err := ls.GetOfflineActivateData()
+	if err != nil {
+		return "", err
+	}
+	ds := ls.DataStorage
+	path, err := ds.SaveOfflineRequest(offlineActivationData.Data, customFilePath, offlineActivationData.IsActivation)
+	if err != nil {
+		fmt.Printf("created offline activation request file, id %s at address %s", offlineActivationData.OfflineActivationGuard.Id, path)
+	}
+	return path, err
+}
+
+func (ls *LicenseService) ActivateLicenseOffline(offlineLicenseFilePath string) error {
+
+	dataStr, err := ls.DataStorage.ReadOfflineRequestFile(offlineLicenseFilePath)
+
+	if err != nil {
+		return err
+	}
+
+	dataJSON, err := base64.StdEncoding.DecodeString(dataStr)
+	if err != nil {
+		return err
+	}
+
+	var license_response core_response.LicenseResponse
+	err = json.Unmarshal(dataJSON, &license_response)
+	if err != nil {
+		return err
+	}
+
+	ld, err := ls.UpdateDataFromOnlineLicenseResponse(license_response)
+	if err != nil {
+		return err
+	}
+
+	config := ls.LicenseClient.LicenseClientConfiguration
+
+	// Reaching this point means that the license was activated from the platform without error.
+	// So, we can assume certian fields are at their default value.
+	ld.SetDefaultValues()
+	ld.SetProductCodeHardwareId(config.ProductCode, config.HardwareId)
+
+	ls.DataStorage.SaveLicense(ld, config.HardwareId, config.SharedKey)
+
+	return nil
+
 }

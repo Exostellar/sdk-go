@@ -11,7 +11,6 @@ import (
 	"fmt"
 	"io"
 
-	"gitlab.com/l3178/sdk-go/core/models/objects"
 	"golang.org/x/crypto/pbkdf2"
 )
 
@@ -34,10 +33,10 @@ type DefaultCryptoProvider struct{}
 // Encrypt method for AES-256-CBC encryption
 func (d DefaultCryptoProvider) Encrypt(license_file interface{}, password string) (interface{}, error) {
 
-	if _, ok := license_file.(objects.LicenseFile); ok {
-	} else if _, ok := license_file.(objects.LicenseFileOld); !ok {
-		return nil, fmt.Errorf("license file of invalid type")
-	}
+	// if _, ok := license_file.(objects.LicenseFile); ok {
+	// } else if _, ok := license_file.(objects.LicenseFileOld); !ok {
+	// 	return nil, fmt.Errorf("license file of invalid type")
+	// }
 
 	// generate the string plaintext
 	license_json, err := json.Marshal(license_file)

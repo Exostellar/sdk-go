@@ -40,8 +40,9 @@ type LicenseClientConfiguration struct {
 
 	VerifySignature bool
 
-	GracePeriod int
-	SyncPeriod  int
+	GracePeriod     int
+	SyncPeriod      int
+	EnableGuardFile bool
 }
 
 func (config LicenseClientConfiguration) AuthHeader(date time.Time) string {

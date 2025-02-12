@@ -2,14 +2,16 @@ package license_file
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"runtime"
-	"os"
 )
 
 type DataLocation interface {
 	DataDirectory() (string, error)
 	LicenseFileName(string) string
+	OfflineGuardPath() (string, error)
+	GetDesktopFolder() (string, error)
 }
 
 type DefaultDataLocation struct{}
@@ -48,4 +50,36 @@ func (d DefaultDataLocation) DataDirectory() (string, error) {
 
 func (d DefaultDataLocation) LicenseFileName(productCode string) string {
 	return productCode + ".json"
+}
+
+func (d DefaultDataLocation) OfflineGuardPath() (string, error) {
+	data_dir, err := d.DataDirectory()
+	if err != nil {
+		return "", err
+	}
+	offline_guard_name := "OfflineActivation.guard"
+	file_path := filepath.Join(data_dir, offline_guard_name)
+	return file_path, nil
+}
+
+// GetDesktopFolder returns the path to the Desktop folder based on the OS.
+func (d DefaultDataLocation) GetDesktopFolder() (string, error) {
+	switch runtime.GOOS {
+	case "windows":
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return "", fmt.Errorf("failed to get user home directory: %v", err)
+		}
+		return filepath.Join(home, "Desktop"), nil
+
+	case "linux", "darwin": // Linux & macOS
+		home, exists := os.LookupEnv("HOME")
+		if !exists {
+			return "", fmt.Errorf("HOME environment variable not found")
+		}
+		return filepath.Join(home, "Desktop"), nil
+
+	default:
+		return "", fmt.Errorf("unsupported operating system: %s", runtime.GOOS)
+	}
 }

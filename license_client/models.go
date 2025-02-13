@@ -18,6 +18,7 @@ type TrialLicenseRequest = core_request.TrialLicenseRequest
 type ProductDetailsRequest = core_request.ProductDetailsRequest
 type DeviceVariablesRequest = core_request.DeviceVariablesRequest
 type Auth = auth.Auth
+type OAuthTokenRequest = core_request.OAuthTokenRequest
 
 type OfflineRequest struct {
 	ActivationRequest

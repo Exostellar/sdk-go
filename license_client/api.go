@@ -20,6 +20,41 @@ const (
 	signatureHeader = "LicenseSignature"
 )
 
+func (c *LicenseClient) FetchOAuthToken(ctx context.Context) (string, error) {
+	if c.LicenseClientConfiguration.OauthToken != "" && time.Now().UTC().After(*c.LicenseClientConfiguration.OauthTokenExpiry) {
+		return c.LicenseClientConfiguration.OauthToken, nil
+	}
+
+	// todo: the content type of these requests have to change!
+
+	body, err := c.c.Get(ctx, "oauth_url", nil, struct {
+		LoginType string `json:"login_type"`
+	}{LoginType: "client_credentials"})
+	if err != nil {
+		return "", err
+	}
+	oauth_url_response := client.NewResponse[core_response.OauthUrlResponse](body, nil)
+
+	request := OAuthTokenRequest{
+		GrantType:    oauth_url_response.Value.LoginType,
+		ClientId:     c.LicenseClientConfiguration.OauthClientID,
+		ClientSecret: c.LicenseClientConfiguration.OauthClientSecret,
+	}
+
+	body, err = c.c.PostToOauthURL(ctx, oauth_url_response.Value.Url, nil, request)
+	if err != nil {
+		return "", err
+	}
+	oauth_token_response := client.NewResponse[core_response.OauthTokenResponse](body, nil)
+
+	oauthToken := oauth_token_response.Value.AccessToken
+	oauthTokenExpiry := time.Now().UTC().Add(time.Duration(oauth_token_response.Value.ExpiresIn) * time.Second)
+
+	c.LicenseClientConfiguration.OauthToken = oauthToken
+	c.LicenseClientConfiguration.OauthTokenExpiry = &oauthTokenExpiry
+	return oauthToken, nil
+}
+
 func (c *LicenseClient) ActivateLicense(ctx context.Context, request ActivationRequest) client.Response[core_response.LicenseResponse] {
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId

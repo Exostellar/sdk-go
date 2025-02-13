@@ -30,6 +30,12 @@ type LicenseClientConfiguration struct {
 	ApiKey    string
 	SharedKey string
 
+	IsOauth           bool
+	OauthClientID     string
+	OauthClientSecret string
+	OauthToken        string
+	OauthTokenExpiry  *time.Time
+
 	ServerPublicKey string
 
 	ProductCode string
@@ -46,6 +52,11 @@ type LicenseClientConfiguration struct {
 }
 
 func (config LicenseClientConfiguration) AuthHeader(date time.Time) string {
+
+	if config.IsOauth {
+		// todo: licenseClient.FetchOAuthToken should be used here. move it accordingly
+	}
+
 	dateStr := date.Format(dateFormat)
 	signatureString := fmt.Sprintf("%s\ndate: %s", signaturePrefix, dateStr)
 

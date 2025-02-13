@@ -40,6 +40,15 @@ func (c *Client) Post(ctx context.Context, endpoint string, pathParams map[strin
 	return c.send(endpoint, resty.MethodPost, req)
 }
 
+func (c *Client) PostToOauthURL(ctx context.Context, url string, pathParams map[string]string, data interface{}) (*resty.Response, error) {
+	req := c.c.R().
+		SetContext(ctx).
+		SetPathParams(pathParams).
+		SetBody(data).
+		SetHeaders(c.buildHeaders())
+	return c.sendOauthURL(url, resty.MethodPost, req)
+}
+
 func (c *Client) PostPlainText(ctx context.Context, endpoint string, pathParams map[string]string, data interface{}) (*resty.Response, error) {
 	req := c.c.R().
 		SetContext(ctx).
@@ -68,6 +77,26 @@ func (c *Client) Delete(ctx context.Context, endpoint string, pathParams map[str
 
 func (c *Client) send(endpoint, method string, req *resty.Request) (*resty.Response, error) {
 	req.URL = c.buildUrl(endpoint)
+	req.Method = method
+	resp, err := req.Send()
+	if err != nil {
+		return nil, errors.New(err.Error())
+	}
+
+	if resp.StatusCode() > 299 {
+		m := make(map[string]interface{})
+		jsonErr := json.Unmarshal(resp.Body(), &m)
+		if jsonErr != nil {
+			return nil, errors.New("unable to unmarshal JSON")
+		}
+		return nil, errors.New(m["message"].(string))
+	}
+
+	return resp, nil
+}
+
+func (c *Client) sendOauthURL(url, method string, req *resty.Request) (*resty.Response, error) {
+	req.URL = url
 	req.Method = method
 	resp, err := req.Send()
 	if err != nil {

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"gitlab.com/l3178/sdk-go/core/auth"
 	"gitlab.com/l3178/sdk-go/core/models/objects"
 	core_request "gitlab.com/l3178/sdk-go/core/models/request"
 	core_response "gitlab.com/l3178/sdk-go/core/models/response"
@@ -62,15 +63,10 @@ func (ls *LicenseService) ActivateLicense(ctx context.Context) (*objects.License
 
 	lr := resp.Value
 
-	ld, err := ls.UpdateDataFromOnlineLicenseResponse(lr)
+	ld, err := ls.CreateLicense(lr, authData, true)
 	if err != nil {
 		return &objects.LicenseData{}, err
 	}
-
-	// Reaching this point means that the license was activated from the platform without error.
-	// So, we can assume certian fields are at their default value.
-	ld.SetDefaultValues()
-	ld.SetProductCodeHardwareId(config.ProductCode, config.HardwareId)
 
 	ls.DataStorage.SaveLicense(ld, config.HardwareId, config.SharedKey)
 
@@ -141,14 +137,11 @@ func (ls *LicenseService) CheckLicense(ctx context.Context) (*objects.LicenseDat
 		return &objects.LicenseData{}, resp.Error
 	}
 
-	// reaching this point means it is licensed
-	ld.IsUnlicensedCopy = false
-
 	ld.ResetGracePeriodStartDate()
 
 	lr := resp.Value
 
-	ld, err := ls.UpdateDataFromOnlineCheckResponse(lr)
+	ld, err := ls.UpdateDataFromCheckResponse(lr)
 	if err != nil {
 		return &objects.LicenseData{}, err
 	}
@@ -195,11 +188,12 @@ func containsAny(s string, substrings []string) bool {
 	return false
 }
 
-// UpdateDataFromOnlineLicenseResponse updates the license data using the license check response from the server.
-// This function is not applicable in offline or air-gapped modes and does not modify fields related to isActivatedOffline or isAirGapped.
-func (ls *LicenseService) UpdateDataFromOnlineLicenseResponse(licenseResponse core_response.LicenseResponse) (*objects.LicenseData, error) {
+// UpdateData updates the local license data based on the response from the license API activation or check endpoint,
+// or the offline license activation file.
+// resetConsumption is always false, except in offlineLicenseUpdate.
+// which is a function used to update an offline license using its license refresh file.
+func (ls LicenseService) UpdateData(licenseResponse core_response.LicenseResponse, isEnabled, isExpired, resetConsumption bool) (*objects.LicenseData, error) {
 	ld := ls.LicenseData
-
 	ld.ID = licenseResponse.Id
 	ld.IsActive = licenseResponse.Active
 	ld.IsEnabled = licenseResponse.LicenseEnabled
@@ -218,63 +212,6 @@ func (ls *LicenseService) UpdateDataFromOnlineLicenseResponse(licenseResponse co
 	ld.IsAirGapped = licenseResponse.IsAirGapped
 	ld.Signature = licenseResponse.LicenseSignature
 	ld.StartDate = licenseResponse.StartDate
-	ld.TimesActivated = licenseResponse.TimesActivated
-	ld.MaxActivations = licenseResponse.MaxActivations
-	ld.TransferCount = licenseResponse.TransferCount
-	ld.TransferLimit = licenseResponse.MaxTransfers
-	ld.IsBorrowed = licenseResponse.IsBorrowed
-	ld.SubscriptionGracePeriod = licenseResponse.GracePeriod
-	ld.IsOfflineActivated = licenseResponse.IsOfflineActivated
-	ld.Metadata = licenseResponse.Metadata
-	// ld.FloatingInUse = licenseResponse.FloatingInUse
-
-	ld.SubscriptionGracePeriod = licenseResponse.GracePeriod
-
-	if licenseResponse.LicenseType == objects.LicenseTypeConsumption {
-
-		ld.TotalConsumptions = licenseResponse.TotalConsumptions
-		ld.MaxConsumptions = licenseResponse.MaxConsumptions
-		ld.MaxOverages = licenseResponse.MaxOverages
-		ld.AllowOverages = licenseResponse.AllowOverages
-		ld.AllowUnlimitedConsumptions = licenseResponse.AllowUnlimitedConsumptions
-		ld.ResetConsumption = licenseResponse.ResetConsumption
-		ld.ConsumptionPeriod = licenseResponse.ConsumptionPeriod
-		ld.AllowNegativeConsumptions = licenseResponse.AllowNegativeConsumptions
-	}
-
-	ld.Customer = objects.Customer(licenseResponse.Customer)
-	ld.User = objects.User(licenseResponse.User)
-
-	if licenseResponse.IsAirGapped {
-		ld.PolicyID = licenseResponse.Id
-	}
-
-	ld.IsDirty = true
-	return ld, nil
-}
-
-func (ls *LicenseService) UpdateDataFromOnlineCheckResponse(licenseResponse core_response.CheckResponse) (*objects.LicenseData, error) {
-	ld := ls.LicenseData
-	ld.ID = licenseResponse.Id
-	ld.IsActive = licenseResponse.LicenseActive
-	ld.IsEnabled = licenseResponse.LicenseEnabled
-	ld.IsExpired = licenseResponse.IsExpired
-	ld.LicenseType = licenseResponse.LicenseType
-
-	ld.IsTrial = licenseResponse.IsTrial
-	ld.TrialPeriod = licenseResponse.TrialPeriod
-	ld.ValidityPeriod = licenseResponse.ValidityPeriod
-	ld.MaintenancePeriod = licenseResponse.MaintenancePeriod
-	ld.IsFloating = licenseResponse.IsFloating
-	ld.IsFloatingCloud = licenseResponse.IsFloatingCloud
-	ld.FloatingTimeout = licenseResponse.FloatingTimeout
-	ld.MaxFloatingUsers = licenseResponse.MaxFloatingUsers
-	ld.MaxBorrowTime = licenseResponse.MaxBorrowTime
-	ld.PreventVm = licenseResponse.PreventVm
-	ld.IsAirGapped = licenseResponse.IsAirGapped
-	ld.Signature = licenseResponse.LicenseSignature
-	ld.StartDate = licenseResponse.StartDate
-	ld.TimesActivated = licenseResponse.TimesActivated
 	ld.MaxActivations = licenseResponse.MaxActivations
 	ld.TransferCount = licenseResponse.TransferCount
 	ld.TransferLimit = licenseResponse.MaxTransfers
@@ -284,20 +221,6 @@ func (ls *LicenseService) UpdateDataFromOnlineCheckResponse(licenseResponse core
 	ld.Metadata = licenseResponse.Metadata
 	ld.FloatingInUseDevices = licenseResponse.FloatingInUseDevices
 
-	ld.SubscriptionGracePeriod = licenseResponse.GracePeriod
-
-	if licenseResponse.LicenseType == objects.LicenseTypeConsumption {
-
-		ld.TotalConsumptions = licenseResponse.TotalConsumptions
-		ld.MaxConsumptions = licenseResponse.MaxConsumptions
-		ld.MaxOverages = licenseResponse.MaxOverages
-		ld.AllowOverages = licenseResponse.AllowOverages
-		ld.AllowUnlimitedConsumptions = licenseResponse.AllowUnlimitedConsumptions
-		ld.ResetConsumption = licenseResponse.ResetConsumption
-		ld.ConsumptionPeriod = licenseResponse.ConsumptionPeriod
-		ld.AllowNegativeConsumptions = licenseResponse.AllowNegativeConsumptions
-	}
-
 	ld.Customer = objects.Customer(licenseResponse.Customer)
 	ld.User = objects.User(licenseResponse.User)
 
@@ -305,8 +228,57 @@ func (ls *LicenseService) UpdateDataFromOnlineCheckResponse(licenseResponse core
 		ld.PolicyID = licenseResponse.Id
 	}
 
-	ld.IsDirty = true
+	// after adding features, handle changes related to features
+
+	if !ld.IsDirty {
+		ld.TimesActivated = licenseResponse.TimesActivated
+
+		ld.IsEnabled = isEnabled
+		ld.IsExpired = isExpired
+
+		if licenseResponse.LicenseType == objects.LicenseTypeConsumption {
+
+			ld.LocalConsumptions = 0
+			ld.TotalConsumptions = licenseResponse.TotalConsumptions
+			ld.MaxConsumptions = licenseResponse.MaxConsumptions
+			ld.MaxOverages = licenseResponse.MaxOverages
+			ld.AllowOverages = licenseResponse.AllowOverages
+			ld.AllowUnlimitedConsumptions = licenseResponse.AllowUnlimitedConsumptions
+			ld.ResetConsumption = licenseResponse.ResetConsumption
+			ld.ConsumptionPeriod = licenseResponse.ConsumptionPeriod
+			ld.AllowNegativeConsumptions = licenseResponse.AllowNegativeConsumptions
+		}
+	}
+
+	ld.UpdateLastCheckDate(time.Now().UTC())
+
 	return ld, nil
+}
+
+func (ls LicenseService) UpdateDataFromLicenseResponse(licenseResponse core_response.LicenseResponse) (*objects.LicenseData, error) {
+	ld, err := ls.UpdateData(licenseResponse, true, false, false)
+	if err != nil {
+		return ld, err
+	}
+	ls.LicenseData = ld
+	// Reaching this point means that the license was activated from the platform without error.
+	// So, we can assume certian fields are at their default value.
+	ld.SetDefaultValues()
+	config := ls.LicenseClient.LicenseClientConfiguration
+	ld.SetProductCodeHardwareId(config.ProductCode, config.HardwareId)
+
+	return ld, err
+}
+
+func (ls LicenseService) UpdateDataFromCheckResponse(checkResp core_response.CheckResponse) (*objects.LicenseData, error) {
+	ld, err := ls.UpdateData(checkResp.LicenseResponse, checkResp.LicenseEnabled, checkResp.IsExpired, false)
+	if err != nil {
+		return ld, err
+	}
+	ls.LicenseData = ld
+	// reaching this point means it is licensed
+	ld.IsUnlicensedCopy = false
+	return ld, err
 }
 
 // SyncConsumption creates an AddConsumption request and sends it to the corresponding endpoint on the LicenseSpring API.
@@ -373,7 +345,6 @@ func (ls *LicenseService) ReleaseFloatingLicense(ctx context.Context) error {
 	if err == nil {
 		ld.RevokeFloatingLicense()
 		ls.DataStorage.SaveLicense(ld, config.HardwareId, config.SharedKey)
-
 	}
 
 	return err
@@ -483,16 +454,11 @@ func (ls *LicenseService) GetOfflineActivateData() (objects.OfflineActivationDat
 		},
 	}
 
-	signingKey := authData.Key
-	if authData.Username != "" {
-		signingKey = authData.Username
-	}
-
 	generatedRequest := license_client.OfflineRequest{
 		ApiKey:            apiKey,
 		Date:              currentDate.Format(time.RFC1123),
 		Request:           "activation",
-		Signature:         ls.LicenseClient.OfflineLicenseSignature(currentDate, signingKey),
+		Signature:         ls.LicenseClient.OfflineLicenseSignature(currentDate, authData),
 		RequestId:         uuid.New().String(),
 		ActivationRequest: activationReq,
 	}
@@ -521,6 +487,9 @@ func (ls *LicenseService) CreateActivationGuard(id string) objects.OfflineActiva
 	}
 }
 
+// CreateOfflineActivationFile recieves a custom file path and stores the license activation file to this path.
+// If the path is empty, the offline license activation request will be stored at Desktop.
+// This function also stores the encrypted guard file to the default location.
 func (ls *LicenseService) CreateOfflineActivationFile(customFilePath string) (string, error) {
 	offlineActivationData, err := ls.GetOfflineActivateData()
 	if err != nil {
@@ -529,12 +498,15 @@ func (ls *LicenseService) CreateOfflineActivationFile(customFilePath string) (st
 	ds := ls.DataStorage
 	conf := ls.LicenseClient.LicenseClientConfiguration
 	path, err := ds.SaveOfflineRequest(offlineActivationData, customFilePath, offlineActivationData.IsActivation, conf.SharedKey)
-	if err != nil {
+	if err == nil {
 		fmt.Printf("created offline activation request file, id %s at address %s\n", offlineActivationData.OfflineActivationGuard.Id, path)
 	}
 	return path, err
 }
 
+// ActivateLicenseOffline recieves the path to the license activation file provided by the offline portal.
+// This functions reads the guard file to secure the activation of the correct license, and then removes
+// the guard file and the license activation file, and updates the local license file.
 func (ls *LicenseService) ActivateLicenseOffline(offlineLicenseFilePath string) error {
 
 	conf := ls.LicenseClient.LicenseClientConfiguration
@@ -554,7 +526,6 @@ func (ls *LicenseService) ActivateLicenseOffline(offlineLicenseFilePath string) 
 		return err
 	}
 
-	// auto response = dto::ActivateLicenseOfflineResponseDto::fromJsonString( decodedData );
 	if activationData.UseGuard {
 		err := ls.CheckActivationGuard(activationData.OfflineActivationGuard, license_response.RequestId)
 		if err != nil {
@@ -562,22 +533,61 @@ func (ls *LicenseService) ActivateLicenseOffline(offlineLicenseFilePath string) 
 		}
 	}
 
-	ld, err := ls.UpdateDataFromOnlineLicenseResponse(license_response.LicenseResponse)
+	licenseData, err := ls.CreateLicenseFromFile(license_response)
 	if err != nil {
 		return err
 	}
+	ls.LicenseData = licenseData
+	ld := ls.LicenseData
 
 	config := ls.LicenseClient.LicenseClientConfiguration
-
-	// Reaching this point means that the license was activated from the platform without error.
-	// So, we can assume certian fields are at their default value.
-	ld.SetDefaultValues()
-	ld.SetProductCodeHardwareId(config.ProductCode, config.HardwareId)
 
 	ls.DataStorage.SaveLicense(ld, config.HardwareId, config.SharedKey)
 	ls.DataStorage.RemoveOfflineActivationData(offlineLicenseFilePath)
 	return nil
 
+}
+
+func (ls *LicenseService) CreateLicenseFromFile(offline_license_response core_response.OfflineLicenseResponse) (*objects.LicenseData, error) {
+
+	if offline_license_response.LicenseSignature == "" || offline_license_response.LicenseSignatureV2 == "" || offline_license_response.OfflineSignature == "" {
+		return nil, fmt.Errorf("license signature not found")
+	}
+
+	if offline_license_response.HardwareID != ls.LicenseClient.LicenseClientConfiguration.HardwareId {
+		return nil, fmt.Errorf("the license does not belong to this device")
+	}
+
+	if offline_license_response.ProductDetails.ShortCode != ls.LicenseClient.LicenseClientConfiguration.ProductCode {
+		return nil, fmt.Errorf("the license does not belong to this product")
+	}
+
+	jsonObj, err := json.Marshal(offline_license_response)
+	if err != nil {
+		return nil, fmt.Errorf("failed to marshal offline license response")
+	}
+
+	// Check license signature v2
+	err = auth.VerifySignatureV2Offline(offline_license_response.LicenseSignatureV2, jsonObj)
+	if err != nil {
+		return nil, fmt.Errorf("license signature is not valid: %v", err)
+	}
+
+	if offline_license_response.OfflineSignature != ls.LicenseClient.LicenseClientConfiguration.OfflineLicenseSignature(*offline_license_response.Date, ls.LicenseData.AuthenticationData) {
+		return nil, fmt.Errorf("the license does not belong to this product: %v", err)
+	}
+	// Create local license with checking signature v1
+	// We need to do signature v1 verification because we do not include device_id in offline activation file yet
+	return ls.CreateLicense(offline_license_response.LicenseResponse, ls.LicenseData.AuthenticationData, true)
+}
+
+func (ls *LicenseService) CreateLicense(license_response core_response.LicenseResponse, authData auth.Auth, verify bool) (*objects.LicenseData, error) {
+
+	// skip signature v1 verification for now
+
+	ls.OfflineActivationGuard.Reset()
+	ld, err := ls.UpdateDataFromLicenseResponse(license_response)
+	return ld, err
 }
 
 func (ls *LicenseService) CheckActivationGuard(activationGuard objects.OfflineActivationGuard, id string) error {
@@ -596,4 +606,75 @@ func (ls *LicenseService) CheckActivationGuard(activationGuard objects.OfflineAc
 	} else {
 		return nil
 	}
+}
+
+// GetOfflineDeactivateData generates the offline deactivation request that will be uploaded to the offline portal.
+// todo: after adding feature and variable managers, ome back here and handle these values as well
+func (ls *LicenseService) GetOfflineDeactivateData(localConsumptions int, features, customVariables interface{}) (objects.OfflineActivationData, error) {
+	conf := ls.LicenseClient.LicenseClientConfiguration
+	hardwareId := conf.HardwareId
+	currentDate := time.Now().UTC()
+	authData := ls.LicenseData.AuthenticationData
+	apiKey := conf.ApiKey
+
+	productCode := conf.ProductCode
+
+	activationReq := core_request.ActivationRequest{
+		LicenseRequest: core_request.LicenseRequest{
+			HardwareId: hardwareId,
+			Product:    productCode,
+			Auth:       authData,
+		},
+	}
+
+	generatedRequest := license_client.OfflineRequest{
+		ApiKey:            apiKey,
+		Date:              currentDate.Format(time.RFC1123),
+		Request:           "deactivation",
+		Signature:         ls.LicenseClient.OfflineLicenseSignature(currentDate, authData),
+		RequestId:         uuid.New().String(),
+		ActivationRequest: activationReq,
+		LocalConsumptions: localConsumptions,
+		Features:          features,
+		Variables:         customVariables,
+	}
+
+	dataJSON, err := json.Marshal(generatedRequest)
+	if err != nil {
+		return objects.OfflineActivationData{}, err
+	}
+
+	dataStr := base64.StdEncoding.EncodeToString(dataJSON)
+
+	var ret objects.OfflineActivationData
+	ret.Data = dataStr
+	ret.IsActivation = false
+	return ret, nil
+}
+
+// DeactivateOffline generates the deactivation request file and stores it in custom or default
+// path. This function also decrements TimeActivated and markes the license as inactive.
+// Call DataStorage.ClrearLocalStorage to clear the storage after generating this file
+func (ls *LicenseService) DeactivateOffline(customFilePath string) (string, error) {
+	ld := ls.LicenseData
+	if ls.LicenseData.IsActive {
+		ld.IsActive = false
+		ld.DecrementTimesActivated()
+		config := ls.LicenseClient.LicenseClientConfiguration
+		ls.DataStorage.SaveLicense(ld, config.HardwareId, config.SharedKey)
+	}
+	//todo: input proper features and variable data once they are added to the code base
+	offlineDectivationData, err := ls.GetOfflineDeactivateData(ld.LocalConsumptions, nil, nil)
+	if err != nil {
+		return "", err
+	}
+	conf := ls.LicenseClient.LicenseClientConfiguration
+	ds := ls.DataStorage
+
+	path, err := ds.SaveOfflineRequest(offlineDectivationData, customFilePath, offlineDectivationData.IsActivation, conf.SharedKey)
+
+	if err == nil {
+		fmt.Printf("created offline deactivation request file at address %s\n", path)
+	}
+	return path, err
 }

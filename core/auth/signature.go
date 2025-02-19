@@ -7,9 +7,9 @@ import (
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/pem"
-	"github.com/fatemebagherii/orderedmap"
-
 	"fmt"
+
+	"github.com/fatemebagherii/orderedmap"
 )
 
 const publicKey = `-----BEGIN PUBLIC KEY-----
@@ -50,12 +50,12 @@ func VerifySignatureV2WithPubKey(publicKey, signature, json string) error {
 
 }
 
-func VerifySignatureOfflineV2(signature string, json []byte) error {
-	return VerifySignatureOfflineV2WithPubKey(publicKey, signature, json)
+func VerifySignatureV2Offline(signature string, json []byte) error {
+	return VerifySignatureV2OfflineWithPubKey(publicKey, signature, json)
 }
 
-func VerifySignatureOfflineV2WithPubKey(publicKey, signature string, json []byte) error {
-	modifiedBody, err := removeBodySignature(json)
+func VerifySignatureV2OfflineWithPubKey(publicKey, signature string, json []byte) error {
+	modifiedBody, err := RemoveBodySignature(json)
 	if err != nil {
 		return fmt.Errorf("failed to process response body: %v", err)
 	}
@@ -77,7 +77,7 @@ func VerifySignatureOfflineV2WithPubKey(publicKey, signature string, json []byte
 
 }
 
-func removeBodySignature(body []byte) ([]byte, error) {
+func RemoveBodySignature(body []byte) ([]byte, error) {
 
 	o := orderedmap.New()
 

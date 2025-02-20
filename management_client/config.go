@@ -2,8 +2,9 @@ package management_client
 
 import (
 	"fmt"
-	"gitlab.com/l3178/sdk-go/core/configuration"
 	"time"
+
+	"gitlab.com/l3178/sdk-go/core/configuration"
 )
 
 const (
@@ -16,7 +17,7 @@ type ManagementClientConfiguration struct {
 	ManagementKey string
 }
 
-func (config ManagementClientConfiguration) AuthHeader(_ time.Time) string {
+func (config ManagementClientConfiguration) AuthHeader(authMode string, _ time.Time) string {
 	return fmt.Sprintf("Api-Key %s", config.ManagementKey)
 }
 

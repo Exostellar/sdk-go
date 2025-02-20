@@ -1,9 +1,10 @@
 package floating_client
 
 import (
+	"time"
+
 	"gitlab.com/l3178/sdk-go/core/configuration"
 	"gitlab.com/l3178/sdk-go/license_file"
-	"time"
 )
 
 const (
@@ -13,10 +14,10 @@ const (
 type FloatingClientConfiguration struct {
 	*configuration.CoreConfiguration
 	CryptoProvider license_file.CryptoProvider
-	DataLocation license_file.DataLocation
+	DataLocation   license_file.DataLocation
 }
 
-func (config FloatingClientConfiguration) AuthHeader(date time.Time) string {
+func (config FloatingClientConfiguration) AuthHeader(authMode string, date time.Time) string {
 	return ""
 }
 
@@ -29,8 +30,8 @@ func NewFloatingClientConfiguration(url string) FloatingClientConfiguration {
 
 	return FloatingClientConfiguration{
 		CoreConfiguration: config,
-		CryptoProvider: license_file.DefaultCryptoProvider{},
-		DataLocation: license_file.DefaultDataLocation{},
+		CryptoProvider:    license_file.DefaultCryptoProvider{},
+		DataLocation:      license_file.DefaultDataLocation{},
 	}
 }
 
@@ -39,7 +40,7 @@ func NewFloatingClientConfigurationCustom(cryptoProvider license_file.CryptoProv
 
 	return FloatingClientConfiguration{
 		CoreConfiguration: config,
-		CryptoProvider: cryptoProvider,
-		DataLocation: dataLocation,
+		CryptoProvider:    cryptoProvider,
+		DataLocation:      dataLocation,
 	}
 }

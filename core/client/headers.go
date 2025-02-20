@@ -10,48 +10,47 @@ const dateFormat = time.RFC1123
 const (
 	DateHeader = "Date"
 	AuthHeader = "Authorization"
+
+	OauthAuthMode  = "oauth"
+	APIKeyAuthMode = "APIKey"
+	NoAuthMode     = "None"
+
+	JSONContentType           = "application/json"
+	URLFormEncodedContentType = "application/x-www-form-urlencoded"
+	PlainTextContentType      = "text/plain"
 )
 
-func (c *Client) buildHeaders() map[string]string {
-	date := time.Now()
-	fmt.Println("date", date.String())
-	headers := map[string]string{
-		DateHeader:     date.Format(dateFormat),
-		AuthHeader:     c.config.AuthHeader(date),
-		"Content-Type": "application/json",
-	}
-	return headers
+type HeaderOptions struct {
+	AuthMode    string
+	ContentType string
 }
 
-func (c *Client) buildHeadersOauthURL() map[string]string {
+func (c *Client) buildHeaders(headerOptions *HeaderOptions) map[string]string {
 	date := time.Now()
 	fmt.Println("date", date.String())
-	headers := map[string]string{
-		DateHeader:     date.Format(dateFormat),
-		AuthHeader:     c.config.AuthHeader(date),
-		"Content-Type": "application/json",
-	}
-	return headers
-}
+	var headers map[string]string
 
-func (c *Client) buildHeadersOauthToken() map[string]string {
-	date := time.Now()
-	fmt.Println("date", date.String())
-	headers := map[string]string{
-		DateHeader:     date.Format(dateFormat),
-		AuthHeader:     c.config.AuthHeader(date),
-		"Content-Type": "application/x-www-form-urlencoded",
-	}
-	return headers
-}
+	//default
+	contentType := JSONContentType
+	authMode := APIKeyAuthMode
 
-func (c *Client) buildHeadersPlainText() map[string]string {
-	date := time.Now()
-	fmt.Println("date", date.String())
-	headers := map[string]string{
+	if headerOptions != nil {
+		if headerOptions.ContentType != "" {
+			contentType = headerOptions.ContentType
+		}
+		if headerOptions.AuthMode != "" {
+			authMode = headerOptions.AuthMode
+		}
+
+		if headerOptions.AuthMode != "" && headerOptions.AuthMode != NoAuthMode {
+			authMode = c.config.AuthHeader(headerOptions.AuthMode, date)
+		}
+	}
+
+	headers = map[string]string{
 		DateHeader:     date.Format(dateFormat),
-		AuthHeader:     c.config.AuthHeader(date),
-		"Content-Type": "text/plain",
+		AuthHeader:     authMode,
+		"Content-Type": contentType,
 	}
 	return headers
 }

@@ -16,7 +16,7 @@ type Client struct {
 	config configuration.Config
 }
 
-func (c *Client) Get(ctx context.Context, endpoint string, pathParams map[string]string, data interface{}) (*resty.Response, error) {
+func (c *Client) Get(ctx context.Context, endpoint string, pathParams map[string]string, data interface{}, headerOptions *HeaderOptions) (*resty.Response, error) {
 	values, err := helpers.Values(data)
 	if err != nil {
 		return nil, err
@@ -26,36 +26,27 @@ func (c *Client) Get(ctx context.Context, endpoint string, pathParams map[string
 		SetContext(ctx).
 		SetPathParams(pathParams).
 		SetQueryParamsFromValues(values).
-		SetHeaders(c.buildHeaders())
+		SetHeaders(c.buildHeaders(nil))
 
-	return c.send(endpoint, resty.MethodGet, req)
+	return c.send(endpoint, false, resty.MethodGet, req)
 }
 
-func (c *Client) Post(ctx context.Context, endpoint string, pathParams map[string]string, data interface{}) (*resty.Response, error) {
+func (c *Client) Post(ctx context.Context, endpoint string, pathParams map[string]string, data interface{}, headerOptions *HeaderOptions) (*resty.Response, error) {
 	req := c.c.R().
 		SetContext(ctx).
 		SetPathParams(pathParams).
 		SetBody(data).
-		SetHeaders(c.buildHeaders())
-	return c.send(endpoint, resty.MethodPost, req)
+		SetHeaders(c.buildHeaders(headerOptions))
+	return c.send(endpoint, false, resty.MethodPost, req)
 }
 
-func (c *Client) PostToOauthURL(ctx context.Context, url string, pathParams map[string]string, data interface{}) (*resty.Response, error) {
+func (c *Client) PostFullURL(ctx context.Context, url string, pathParams map[string]string, data map[string]string, headerOptions *HeaderOptions) (*resty.Response, error) {
 	req := c.c.R().
 		SetContext(ctx).
 		SetPathParams(pathParams).
-		SetBody(data).
-		SetHeaders(c.buildHeaders())
-	return c.sendOauthURL(url, resty.MethodPost, req)
-}
-
-func (c *Client) PostPlainText(ctx context.Context, endpoint string, pathParams map[string]string, data interface{}) (*resty.Response, error) {
-	req := c.c.R().
-		SetContext(ctx).
-		SetPathParams(pathParams).
-		SetBody(data).
-		SetHeaders(c.buildHeadersPlainText())
-	return c.send(endpoint, resty.MethodPost, req)
+		SetFormData(data).
+		SetHeaders(c.buildHeaders(headerOptions))
+	return c.send(url, true, resty.MethodPost, req)
 }
 
 func (c *Client) Patch(ctx context.Context, endpoint string, pathParams map[string]string, data interface{}) (*resty.Response, error) {
@@ -63,40 +54,24 @@ func (c *Client) Patch(ctx context.Context, endpoint string, pathParams map[stri
 		SetContext(ctx).
 		SetPathParams(pathParams).
 		SetBody(data).
-		SetHeaders(c.buildHeaders())
-	return c.send(endpoint, resty.MethodPatch, req)
+		SetHeaders(c.buildHeaders(nil))
+	return c.send(endpoint, false, resty.MethodPatch, req)
 }
 
 func (c *Client) Delete(ctx context.Context, endpoint string, pathParams map[string]string) (*resty.Response, error) {
 	req := c.c.R().
 		SetContext(ctx).
 		SetPathParams(pathParams).
-		SetHeaders(c.buildHeaders())
-	return c.send(endpoint, resty.MethodDelete, req)
+		SetHeaders(c.buildHeaders(nil))
+	return c.send(endpoint, false, resty.MethodDelete, req)
 }
 
-func (c *Client) send(endpoint, method string, req *resty.Request) (*resty.Response, error) {
-	req.URL = c.buildUrl(endpoint)
-	req.Method = method
-	resp, err := req.Send()
-	if err != nil {
-		return nil, errors.New(err.Error())
+func (c *Client) send(endpoint string, fullURL bool, method string, req *resty.Request) (*resty.Response, error) {
+	if fullURL {
+		req.URL = endpoint
+	} else {
+		req.URL = c.buildUrl(endpoint)
 	}
-
-	if resp.StatusCode() > 299 {
-		m := make(map[string]interface{})
-		jsonErr := json.Unmarshal(resp.Body(), &m)
-		if jsonErr != nil {
-			return nil, errors.New("unable to unmarshal JSON")
-		}
-		return nil, errors.New(m["message"].(string))
-	}
-
-	return resp, nil
-}
-
-func (c *Client) sendOauthURL(url, method string, req *resty.Request) (*resty.Response, error) {
-	req.URL = url
 	req.Method = method
 	resp, err := req.Send()
 	if err != nil {

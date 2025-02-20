@@ -25,23 +25,24 @@ func (c *LicenseClient) FetchOAuthToken(ctx context.Context) (string, error) {
 		return c.LicenseClientConfiguration.OauthToken, nil
 	}
 
-	// todo: the content type of these requests have to change!
-
-	body, err := c.c.Get(ctx, "oauth_url", nil, struct {
+	loginType := struct {
 		LoginType string `json:"login_type"`
-	}{LoginType: "client_credentials"})
+	}{LoginType: "client_credentials"}
+
+	body, err := c.c.Get(ctx, "oauth_url", nil, loginType, &client.HeaderOptions{AuthMode: client.NoAuthMode, ContentType: client.JSONContentType})
+
 	if err != nil {
 		return "", err
 	}
 	oauth_url_response := client.NewResponse[core_response.OauthUrlResponse](body, nil)
 
-	request := OAuthTokenRequest{
-		GrantType:    oauth_url_response.Value.LoginType,
-		ClientId:     c.LicenseClientConfiguration.OauthClientID,
-		ClientSecret: c.LicenseClientConfiguration.OauthClientSecret,
+	requestMap := map[string]string{
+		"grant_type":    oauth_url_response.Value.LoginType,
+		"client_id":     c.LicenseClientConfiguration.OauthClientID,
+		"client_secret": c.LicenseClientConfiguration.OauthClientSecret,
 	}
 
-	body, err = c.c.PostToOauthURL(ctx, oauth_url_response.Value.Url, nil, request)
+	body, err = c.c.PostFullURL(ctx, oauth_url_response.Value.Url, nil, requestMap, &client.HeaderOptions{AuthMode: client.NoAuthMode, ContentType: client.URLFormEncodedContentType})
 	if err != nil {
 		return "", err
 	}
@@ -59,7 +60,7 @@ func (c *LicenseClient) ActivateLicense(ctx context.Context, request ActivationR
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId
 
-	body, err := c.c.Post(ctx, "activate_license", nil, request)
+	body, err := c.c.Post(ctx, "activate_license", nil, request, nil)
 	if err != nil {
 		return client.ErrorResponse[core_response.LicenseResponse](err)
 	}
@@ -80,14 +81,14 @@ func (c *LicenseClient) ActivateLicense(ctx context.Context, request ActivationR
 func (c *LicenseClient) DeactivateLicense(ctx context.Context, request LicenseRequest) error {
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId
-	_, err := c.c.Post(ctx, "deactivate_license", nil, request)
+	_, err := c.c.Post(ctx, "deactivate_license", nil, request, nil)
 	return err
 }
 
 func (c *LicenseClient) CheckLicense(ctx context.Context, request ActivationRequest) client.Response[core_response.CheckResponse] {
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId
-	body, err := c.c.Get(ctx, "check_license", nil, request)
+	body, err := c.c.Get(ctx, "check_license", nil, request, nil)
 	if c.verifySignature(body) != nil {
 		return client.ErrorResponse[core_response.CheckResponse](err)
 	}
@@ -139,7 +140,7 @@ func (c *LicenseClient) ActivateOffline(ctx context.Context, request OfflineRequ
 	payload, _ := json.Marshal(&request)
 	encodedPayload := base64.StdEncoding.EncodeToString(payload)
 
-	body, err := c.c.PostPlainText(ctx, "activate_offline", nil, encodedPayload)
+	body, err := c.c.Post(ctx, "activate_offline", nil, encodedPayload, &client.HeaderOptions{AuthMode: APIKeyAuthMode, ContentType: client.PlainTextContentType})
 	if c.verifySignatureOffline(body) != nil {
 		return client.ErrorResponse[core_response.LicenseResponse](err)
 	}
@@ -165,7 +166,7 @@ func (c *LicenseClient) DeactivateOffline(ctx context.Context, request OfflineRe
 	payload, _ := json.Marshal(&request)
 	encodedPayload := base64.StdEncoding.EncodeToString(payload)
 
-	_, err := c.c.PostPlainText(ctx, "deactivate_offline", nil, encodedPayload)
+	_, err := c.c.Post(ctx, "deactivate_offline", nil, encodedPayload, &client.HeaderOptions{AuthMode: APIKeyAuthMode, ContentType: client.PlainTextContentType})
 	return err
 
 }
@@ -173,86 +174,86 @@ func (c *LicenseClient) DeactivateOffline(ctx context.Context, request OfflineRe
 func (c *LicenseClient) AddConsumption(ctx context.Context, request ConsumptionRequest) client.Response[core_response.ConsumptionResponse] {
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId
-	body, err := c.c.Post(ctx, "add_consumption", nil, request)
+	body, err := c.c.Post(ctx, "add_consumption", nil, request, nil)
 	return client.NewResponse[core_response.ConsumptionResponse](body, err)
 }
 
 func (c *LicenseClient) AddFeatureConsumption(ctx context.Context, request FeatureConsumptionRequest) client.Response[core_response.FeatureConsumptionResponse] {
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId
-	body, err := c.c.Post(ctx, "add_feature_consumption", nil, request)
+	body, err := c.c.Post(ctx, "add_feature_consumption", nil, request, nil)
 	return client.NewResponse[core_response.FeatureConsumptionResponse](body, err)
 }
 
 func (c *LicenseClient) TrialKey(ctx context.Context, request TrialLicenseRequest) client.Response[core_response.TrialKeyResponse] {
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId
-	body, err := c.c.Get(ctx, "trial_key", nil, request)
+	body, err := c.c.Get(ctx, "trial_key", nil, request, nil)
 	return client.NewResponse[core_response.TrialKeyResponse](body, err)
 }
 
 func (c *LicenseClient) ProductDetails(ctx context.Context) client.Response[core_response.ProductDetails] {
 	request := ProductDetailsRequest{Product: c.ProductCode}
-	body, err := c.c.Get(ctx, "product_details", nil, request)
+	body, err := c.c.Get(ctx, "product_details", nil, request, nil)
 	return client.NewResponse[core_response.ProductDetails](body, err)
 }
 
 func (c *LicenseClient) TrackDeviceVariables(ctx context.Context, request DeviceVariablesRequest) error {
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId
-	_, err := c.c.Post(ctx, "track_device_variables", nil, request)
+	_, err := c.c.Post(ctx, "track_device_variables", nil, request, nil)
 	return err
 }
 
 func (c *LicenseClient) GetDeviceVariables(ctx context.Context, request LicenseRequest) client.Response[[]DeviceVariable] {
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId
-	body, err := c.c.Get(ctx, "get_device_variables", nil, request)
+	body, err := c.c.Get(ctx, "get_device_variables", nil, request, nil)
 	return client.NewResponse[[]DeviceVariable](body, err)
 }
 
 func (c *LicenseClient) FloatingBorrow(ctx context.Context, request FloatingBorrowRequest) client.Response[FloatingBorrowResponse] {
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId
-	body, err := c.c.Post(ctx, "floating/borrow", nil, request)
+	body, err := c.c.Post(ctx, "floating/borrow", nil, request, nil)
 	return client.NewResponse[FloatingBorrowResponse](body, err)
 }
 
 func (c *LicenseClient) FloatingRelease(ctx context.Context, request LicenseRequest) error {
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId
-	_, err := c.c.Post(ctx, "floating/release", nil, request)
+	_, err := c.c.Post(ctx, "floating/release", nil, request, nil)
 	return err
 }
 
 func (c *LicenseClient) ChangePassword(ctx context.Context, request ChangePasswordRequest) error {
-	_, err := c.c.Post(ctx, "change_password", nil, request)
+	_, err := c.c.Post(ctx, "change_password", nil, request, nil)
 	return err
 }
 
 func (c *LicenseClient) Versions(ctx context.Context, request LicenseRequest) client.Response[[]core_response.Version] {
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId
-	body, err := c.c.Get(ctx, "versions", nil, request)
+	body, err := c.c.Get(ctx, "versions", nil, request, nil)
 	return client.NewResponse[[]core_response.Version](body, err)
 }
 
 func (c *LicenseClient) InstallationFile(ctx context.Context, request LicenseRequest) client.Response[core_response.InstallationFileResponse] {
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId
-	body, err := c.c.Get(ctx, "installation_file", nil, request)
+	body, err := c.c.Get(ctx, "installation_file", nil, request, nil)
 	return client.NewResponse[core_response.InstallationFileResponse](body, err)
 }
 
 func (c *LicenseClient) CustomerLicenseUsers(ctx context.Context, request CustomerLicenseUsersRequest) client.Response[CustomerLicenseUsersResponse] {
 	request.Product = c.ProductCode
-	body, err := c.c.Get(ctx, "customer_license_users", nil, request)
+	body, err := c.c.Get(ctx, "customer_license_users", nil, request, nil)
 	return client.NewResponse[CustomerLicenseUsersResponse](body, err)
 }
 
 func (c *LicenseClient) SSOUrl(ctx context.Context, request SSOUrlRequest) client.Response[SSOUrlResponse] {
 	request.Product = c.ProductCode
-	body, err := c.c.Get(ctx, "sso_url", nil, request)
+	body, err := c.c.Get(ctx, "sso_url", nil, request, nil)
 	return client.NewResponse[SSOUrlResponse](body, err)
 }
 

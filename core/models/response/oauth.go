@@ -1,8 +1,8 @@
 package core_response
 
 type OauthUrlResponse struct {
-	Url       string
-	LoginType string
+	Url       string `json:"url"`
+	LoginType string `json:"login_type"`
 }
 
 type OauthTokenResponse struct {

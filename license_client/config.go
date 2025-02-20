@@ -20,6 +20,10 @@ const (
 	headers         = "date"
 	algorithm       = "hmac-sha256"
 	dateFormat      = time.RFC1123
+
+	OauthAuthMode  = "oauth"
+	APIKeyAuthMode = "APIKey"
+	NoAuthMode     = "None"
 )
 
 type LicenseClientConfiguration struct {
@@ -51,21 +55,22 @@ type LicenseClientConfiguration struct {
 	EnableGuardFile bool
 }
 
-func (config LicenseClientConfiguration) AuthHeader(date time.Time) string {
+func (config LicenseClientConfiguration) AuthHeader(authMode string, date time.Time) string {
 
-	if config.IsOauth {
-		// todo: licenseClient.FetchOAuthToken should be used here. move it accordingly
+	if authMode == OauthAuthMode {
+		// todo: licenseClient.FetchOAuthToken
+		return ""
+	} else {
+		dateStr := date.Format(dateFormat)
+		signatureString := fmt.Sprintf("%s\ndate: %s", signaturePrefix, dateStr)
+
+		encoder := hmac.New(sha256.New, []byte(config.SharedKey))
+		encoder.Write([]byte(signatureString))
+		encodedSignature := base64.StdEncoding.EncodeToString(encoder.Sum(nil))
+
+		return fmt.Sprintf("algorithm=\"%s\",headers=\"%s\",signature=\"%s\",apikey=\"%s\"",
+			algorithm, headers, encodedSignature, config.ApiKey)
 	}
-
-	dateStr := date.Format(dateFormat)
-	signatureString := fmt.Sprintf("%s\ndate: %s", signaturePrefix, dateStr)
-
-	encoder := hmac.New(sha256.New, []byte(config.SharedKey))
-	encoder.Write([]byte(signatureString))
-	encodedSignature := base64.StdEncoding.EncodeToString(encoder.Sum(nil))
-
-	return fmt.Sprintf("algorithm=\"%s\",headers=\"%s\",signature=\"%s\",apikey=\"%s\"",
-		algorithm, headers, encodedSignature, config.ApiKey)
 }
 
 func (config LicenseClientConfiguration) OfflineLicenseSignature(date time.Time, authData Auth) string {

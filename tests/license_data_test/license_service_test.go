@@ -42,7 +42,7 @@ func SetupClient(productCode string) (*license_service.LicenseService, auth.Auth
 
 	ls.LicenseData = license_data
 
-	ls.Configure(config_file.ApiKey, config_file.SharedKey, productCode, true, true, license_file.DefaultCryptoProvider{}, license_file.DefaultDataLocation{}, 48, 1)
+	ls.Configure(config_file.ApiKey, config_file.SharedKey, productCode, true, true, true, license_file.DefaultCryptoProvider{}, license_file.DefaultDataLocation{}, 48, 1)
 
 	// license_data, err := ls.ActivateLicense(context.Background(), auth.FromKey(productAuth.LicenseKey))
 

@@ -27,7 +27,7 @@ func Setup(productCode string) (*license_service.LicenseService, *objects.Licens
 
 	ls := license_service.LicenseService{}
 
-	ls.Configure(config_file.ApiKey, config_file.SharedKey, productCode, true, true, ls.LicenseClient.CryptoProvider, ls.LicenseClient.DataLocation, 48, 1)
+	ls.Configure(config_file.ApiKey, config_file.SharedKey, productCode, true, true, true, ls.LicenseClient.CryptoProvider, ls.LicenseClient.DataLocation, 48, 1)
 
 	license_data := &objects.LicenseData{
 		AuthenticationData: auth.FromKey(productAuth.LicenseKey),

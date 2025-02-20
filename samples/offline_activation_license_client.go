@@ -3,14 +3,14 @@ package samples
 import (
 	"context"
 	"fmt"
+
 	"gitlab.com/l3178/sdk-go/core/auth"
 	core_request "gitlab.com/l3178/sdk-go/core/models/request"
 	"gitlab.com/l3178/sdk-go/license_client"
 )
 
-
-// ExampleOfflineDeactivation demonstrates the offline deactivation.
-func ExampleOfflineDeactivation(productCode string) error {
+// ExampleOfflineActivation demonstrates the offline activation.
+func ExampleOfflineActivationWitLicenseClient(productCode string) error {
 	config, err := ReadConfig()
 	if err != nil {
 		return err
@@ -39,13 +39,13 @@ func ExampleOfflineDeactivation(productCode string) error {
 		},
 	}
 
-	offlineReq := client.GenerateOfflineLicenseRequest(activationRequest, license_client.OfflineDeactivationRequest)
+	offlineReq := client.GenerateOfflineLicenseRequest(activationRequest, license_client.OfflineActivationRequest)
 
 	ctx := context.Background()
-	err = client.DeactivateOffline(ctx, offlineReq.Value)
+	resp := client.ActivateOffline(ctx, offlineReq.Value)
 
-	fmt.Println(err)
+	fmt.Println("Error:", resp.Error)
+	fmt.Println("Payload:", string(resp.Payload))
 
 	return nil
 }
-

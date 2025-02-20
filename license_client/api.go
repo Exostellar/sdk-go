@@ -105,10 +105,6 @@ func (c *LicenseClient) GenerateOfflineLicenseRequest(request ActivationRequest,
 	apiKey := c.ApiKey
 	hardwareId := c.HardwareId
 	providedData.HardwareId = hardwareId
-	signingKey := providedData.Key
-	if providedData.Username != "" {
-		signingKey = providedData.Username
-	}
 
 	activationReq := ActivationRequest{
 		LicenseRequest: providedData,
@@ -118,7 +114,7 @@ func (c *LicenseClient) GenerateOfflineLicenseRequest(request ActivationRequest,
 		ApiKey:            apiKey,
 		Date:              date.Format(time.RFC1123),
 		Request:           requestType,
-		Signature:         c.OfflineLicenseSignature(date, signingKey),
+		Signature:         c.OfflineLicenseSignature(date, request.Auth),
 		RequestId:         uuid.New().String(),
 		ActivationRequest: activationReq,
 	}
@@ -298,10 +294,10 @@ func (c *LicenseClient) verifySignatureOffline(resp *resty.Response) error {
 	}
 
 	if c.ServerPublicKey == "" {
-		return auth.VerifySignatureOfflineV2(signature, resp.Body())
+		return auth.VerifySignatureV2Offline(signature, resp.Body())
 	}
 
-	return auth.VerifySignatureOfflineV2WithPubKey(c.ServerPublicKey, signature, resp.Body())
+	return auth.VerifySignatureV2OfflineWithPubKey(c.ServerPublicKey, signature, resp.Body())
 }
 
 // deprecated

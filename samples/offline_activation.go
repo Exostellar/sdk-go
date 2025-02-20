@@ -1,53 +1,68 @@
 package samples
 
 import (
-	"context"
 	"fmt"
 
-	"gitlab.com/l3178/sdk-go/core/auth"
-	core_request "gitlab.com/l3178/sdk-go/core/models/request"
-	"gitlab.com/l3178/sdk-go/license_client"
+	"gitlab.com/l3178/sdk-go/license_file"
 )
 
-
-// ExampleOfflineActivation demonstrates the offline activation.
-func ExampleOfflineActivation(productCode string) error {
-	config, err := ReadConfig()
+func ExampleOfflineActivationReqGenerate(productCode string) error {
+	ls, _, err := SetupClient(productCode)
 	if err != nil {
-		return err
+		// Logs the error and stops the test if err is not nil
+		return fmt.Errorf("unexpected error: %v", err)
 	}
 
-	// Get the ProductAuth details for the given product code.
-	productAuth, exists := config.Products[productCode]
-	if !exists {
-		return fmt.Errorf("product code '%s' not found in configuration", productCode)
-	}
+	// enter the custom path if desired
+	path, err := ls.CreateOfflineActivationFile("")
 
-	clientConfig := license_client.NewLicenseClientConfiguration(
-		config.ApiKey,
-		config.SharedKey,
-		productCode,
-	)
-	clientConfig.Verbose = config.Verbose
-	clientConfig.VerifySignature = config.VerifySignature
-
-	client := license_client.NewLicenseClient(clientConfig)
-
-	activationRequest := license_client.ActivationRequest{
-		LicenseRequest: core_request.LicenseRequest{
-			Product: productCode,
-			Auth:    auth.FromKey(productAuth.LicenseKey),
-		},
-	}
-
-	offlineReq := client.GenerateOfflineLicenseRequest(activationRequest, license_client.OfflineActivationRequest)
-
-	ctx := context.Background()
-	resp := client.ActivateOffline(ctx, offlineReq.Value)
-
-	fmt.Println("Error:", resp.Error)
-	fmt.Println("Payload:", string(resp.Payload))
+	fmt.Println(path)
+	fmt.Println(err)
 
 	return nil
+
 }
 
+// ExampleOfflineActivationUseFile gets the productCode and the path to the license activation file
+func ExampleActivateOfflineWithFile(productCode, path string) error {
+	ls, _, err := SetupClient(productCode)
+	if err != nil {
+		return fmt.Errorf("unexpected error: %v", err)
+	}
+	// path to the license activation file
+	err = ls.ActivateLicenseOffline(path)
+
+	fmt.Println(err)
+
+	ds := license_file.DataStorage{
+		CryptoProvider: license_file.DefaultCryptoProvider{},
+		DataLocation:   license_file.DefaultDataLocation{},
+	}
+	licenseFile, _ := ds.LoadLicense(productCode, "cJ0xdmGw1xrU9l8f4Mv-eKg89iBt0ybC5zxclDD5s3w")
+
+	ld := licenseFile.LicenseData
+
+	fmt.Println(ld.ProductCode)
+	fmt.Println(ld.TotalConsumptions)
+	fmt.Println(ld.FloatingTimeout)
+	fmt.Println(ld.FloatingInUseDevices)
+	fmt.Println(ld.MaxFloatingUsers)
+
+	return nil
+
+}
+
+func ExampleOfflineDeactivation(productCode string) error {
+	ls, _, err := SetupClient(productCode)
+	if err != nil {
+		return fmt.Errorf("unexpected error: %v", err)
+	}
+
+	path, err := ls.DeactivateOffline("")
+
+	fmt.Println(path)
+	fmt.Println(err)
+
+	return nil
+
+}

@@ -28,15 +28,22 @@ type EncryptedData struct {
 	Ciphertext string // Base64-encoded ciphertext
 }
 
-type DefaultCryptoProvider struct{}
+type DefaultCryptoProvider struct {
+	Key string
+}
 
 // Encrypt method for AES-256-CBC encryption
-func (d DefaultCryptoProvider) Encrypt(license_file interface{}, password string) (interface{}, error) {
+func (d DefaultCryptoProvider) Encrypt(license_file interface{}) (interface{}, error) {
 
 	// if _, ok := license_file.(objects.LicenseFile); ok {
 	// } else if _, ok := license_file.(objects.LicenseFileOld); !ok {
 	// 	return nil, fmt.Errorf("license file of invalid type")
 	// }
+
+	password := d.Key
+	if password == "" {
+		return nil, fmt.Errorf("crypto provider key is not set")
+	}
 
 	// generate the string plaintext
 	license_json, err := json.Marshal(license_file)
@@ -80,7 +87,13 @@ func (d DefaultCryptoProvider) Encrypt(license_file interface{}, password string
 }
 
 // Decrypt method for AES-256-CBC decryption
-func (d DefaultCryptoProvider) Decrypt(data interface{}, password string) (interface{}, error) {
+func (d DefaultCryptoProvider) Decrypt(data interface{}) (interface{}, error) {
+
+	password := d.Key
+	if password == "" {
+		return nil, fmt.Errorf("crypto provider key is not set")
+	}
+
 	// Type assertion to ensure data is of type EncryptedData
 	encryptedData, ok := data.(EncryptedData)
 	if !ok {
@@ -152,4 +165,16 @@ func unpad(data []byte, blockSize int) ([]byte, error) {
 		}
 	}
 	return data[:length-padding], nil
+}
+
+func (d *DefaultCryptoProvider) SetKey(password string) {
+	d.Key = password
+}
+
+func (d DefaultCryptoProvider) GetKey() (string, error) {
+	if d.Key == "" {
+		return "", fmt.Errorf("no encryption password is set")
+	} else {
+		return d.Key, nil
+	}
 }

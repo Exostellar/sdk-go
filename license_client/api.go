@@ -20,42 +20,6 @@ const (
 	signatureHeader = "LicenseSignature"
 )
 
-func (c *LicenseClient) FetchOAuthToken(ctx context.Context) (string, error) {
-	if c.LicenseClientConfiguration.OauthToken != "" && time.Now().UTC().After(*c.LicenseClientConfiguration.OauthTokenExpiry) {
-		return c.LicenseClientConfiguration.OauthToken, nil
-	}
-
-	loginType := struct {
-		LoginType string `json:"login_type"`
-	}{LoginType: "client_credentials"}
-
-	body, err := c.c.Get(ctx, "oauth_url", nil, loginType, &client.HeaderOptions{AuthMode: client.NoAuthMode, ContentType: client.JSONContentType})
-
-	if err != nil {
-		return "", err
-	}
-	oauth_url_response := client.NewResponse[core_response.OauthUrlResponse](body, nil)
-
-	requestMap := map[string]string{
-		"grant_type":    oauth_url_response.Value.LoginType,
-		"client_id":     c.LicenseClientConfiguration.OauthClientID,
-		"client_secret": c.LicenseClientConfiguration.OauthClientSecret,
-	}
-
-	body, err = c.c.PostFullURL(ctx, oauth_url_response.Value.Url, nil, requestMap, &client.HeaderOptions{AuthMode: client.NoAuthMode, ContentType: client.URLFormEncodedContentType})
-	if err != nil {
-		return "", err
-	}
-	oauth_token_response := client.NewResponse[core_response.OauthTokenResponse](body, nil)
-
-	oauthToken := oauth_token_response.Value.AccessToken
-	oauthTokenExpiry := time.Now().UTC().Add(time.Duration(oauth_token_response.Value.ExpiresIn) * time.Second)
-
-	c.LicenseClientConfiguration.OauthToken = oauthToken
-	c.LicenseClientConfiguration.OauthTokenExpiry = &oauthTokenExpiry
-	return oauthToken, nil
-}
-
 func (c *LicenseClient) ActivateLicense(ctx context.Context, request ActivationRequest) client.Response[core_response.LicenseResponse] {
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId
@@ -145,9 +109,12 @@ func (c *LicenseClient) ActivateOffline(ctx context.Context, request OfflineRequ
 		return client.ErrorResponse[core_response.LicenseResponse](err)
 	}
 
+	cryptoProvider := license_file.DefaultCryptoProvider{}
+	cryptoProvider.SetKey(c.SharedKey)
+
 	license_response := client.NewResponse[core_response.LicenseResponse](body, err)
 	ds := license_file.DataStorage{
-		CryptoProvider: license_file.DefaultCryptoProvider{},
+		CryptoProvider: &cryptoProvider,
 		DataLocation:   license_file.DefaultDataLocation{},
 	}
 	ds.SaveLicense(license_response.Value, c.HardwareId, c.SharedKey)

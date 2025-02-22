@@ -66,7 +66,7 @@ func (ds *DataStorage) SaveGuardFile(guard objects.OfflineActivationGuard, passw
 		return fmt.Errorf("failed to find default directory: %v. Define custom directory", err)
 	}
 
-	encryptedData, err := ds.CryptoProvider.Encrypt(guard, password)
+	encryptedData, err := ds.CryptoProvider.Encrypt(guard)
 	if err != nil {
 		return fmt.Errorf("error encrypting JSON: %v", err)
 	}
@@ -95,7 +95,7 @@ func (ds *DataStorage) LoadGuardFile(password string) (objects.OfflineActivation
 		return objects.OfflineActivationGuard{}, fmt.Errorf("failed to load encrypted data: %v", err)
 	}
 
-	decryptedData, err := ds.CryptoProvider.Decrypt(encryptedData, password)
+	decryptedData, err := ds.CryptoProvider.Decrypt(encryptedData)
 	if err != nil {
 		return objects.OfflineActivationGuard{}, fmt.Errorf("failed to decrypt data: %v", err)
 	}

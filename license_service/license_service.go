@@ -26,8 +26,11 @@ type LicenseService struct {
 }
 
 // Configure function is called to set the configuration data of the license service object.
-func (ls *LicenseService) Configure(apiKey, sharedKey, productCode string, verbose bool, verifySignature bool, enableGuardFile bool, cryptoProvider license_file.CryptoProvider, data_location license_file.DataLocation, gracePeriod, syncPeriod int) {
-	config := license_client.NewLicenseClientConfigurationCustom(cryptoProvider, data_location, apiKey, sharedKey, productCode, gracePeriod, syncPeriod)
+func (ls *LicenseService) Configure(isOauth bool, clientId, clientSecret, cryptoKey, apiKey, sharedKey, productCode string, verbose bool, verifySignature bool, enableGuardFile bool, cryptoProvider license_file.CryptoProvider, data_location license_file.DataLocation, gracePeriod, syncPeriod int) error {
+	config, err := license_client.NewLicenseClientConfigurationCustom(cryptoProvider, data_location, isOauth, clientId, clientSecret, cryptoKey, apiKey, sharedKey, productCode, gracePeriod, syncPeriod)
+	if err != nil {
+		return fmt.Errorf("failed to configure: %w", err)
+	}
 	config.Verbose = verbose
 	config.VerifySignature = verifySignature
 	config.EnableGuardFile = enableGuardFile
@@ -36,6 +39,7 @@ func (ls *LicenseService) Configure(apiKey, sharedKey, productCode string, verbo
 		CryptoProvider: cryptoProvider,
 		DataLocation:   data_location,
 	}
+	return nil
 }
 
 // ActivateLicense activates a license using the provided credentials.

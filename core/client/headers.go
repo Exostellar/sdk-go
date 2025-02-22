@@ -34,22 +34,25 @@ func (c *Client) buildHeaders(headerOptions *HeaderOptions) map[string]string {
 	contentType := JSONContentType
 	authMode := APIKeyAuthMode
 
+	authHeader := ""
+
 	if headerOptions != nil {
+
 		if headerOptions.ContentType != "" {
 			contentType = headerOptions.ContentType
 		}
 		if headerOptions.AuthMode != "" {
 			authMode = headerOptions.AuthMode
 		}
+	}
 
-		if headerOptions.AuthMode != "" && headerOptions.AuthMode != NoAuthMode {
-			authMode = c.config.AuthHeader(headerOptions.AuthMode, date)
-		}
+	if authMode == APIKeyAuthMode || authMode == OauthAuthMode {
+		authHeader = c.config.AuthHeader(authMode, date)
 	}
 
 	headers = map[string]string{
 		DateHeader:     date.Format(dateFormat),
-		AuthHeader:     authMode,
+		AuthHeader:     authHeader,
 		"Content-Type": contentType,
 	}
 	return headers

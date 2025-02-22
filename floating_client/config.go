@@ -28,9 +28,12 @@ func (config FloatingClientConfiguration) UrlPrefix() string {
 func NewFloatingClientConfiguration(url string) FloatingClientConfiguration {
 	config := configuration.NewClientConfig(url, apiPrefix)
 
+	cryptoProvider := license_file.DefaultCryptoProvider{}
+	cryptoProvider.SetKey("")
+
 	return FloatingClientConfiguration{
 		CoreConfiguration: config,
-		CryptoProvider:    license_file.DefaultCryptoProvider{},
+		CryptoProvider:    &cryptoProvider,
 		DataLocation:      license_file.DefaultDataLocation{},
 	}
 }

@@ -55,7 +55,7 @@ func (ds *DataStorage) SaveLicense(license interface{}, hardwareId, password str
 
 	file_path := filepath.Join(data_dir, data_location.LicenseFileName(productCode))
 
-	encryptedData, err := ds.CryptoProvider.Encrypt(license_file, password)
+	encryptedData, err := ds.CryptoProvider.Encrypt(license_file)
 	if err != nil {
 		return fmt.Errorf("error encrypting JSON: %v", err)
 	}
@@ -88,7 +88,7 @@ func (ds *DataStorage) LoadLicense(productCode, password string) (objects.Licens
 	}
 
 	// Decrypt the license data
-	decryptedData, err := ds.CryptoProvider.Decrypt(encryptedData, password)
+	decryptedData, err := ds.CryptoProvider.Decrypt(encryptedData)
 	if err != nil {
 		return objects.LicenseFile{}, fmt.Errorf("failed to decrypt data: %v", err)
 	}
@@ -137,7 +137,7 @@ func (ds *DataStorage) LoadLicenseOld(productCode, password string) (objects.Lic
 	}
 
 	// Decrypt the license data
-	decryptedData, err := ds.CryptoProvider.Decrypt(encryptedData, password)
+	decryptedData, err := ds.CryptoProvider.Decrypt(encryptedData)
 	if err != nil {
 		return objects.LicenseFileOld{}, fmt.Errorf("failed to decrypt data: %v", err)
 	}

@@ -4,46 +4,33 @@ import (
 	"context"
 	"fmt"
 
-	"gitlab.com/l3178/sdk-go/core/auth"
-	core_request "gitlab.com/l3178/sdk-go/core/models/request"
-	"gitlab.com/l3178/sdk-go/license_client"
+	"gitlab.com/l3178/sdk-go/core/models/objects"
 )
 
-
 func ExampleOnlineActivation(productCode string) error {
-	config, err := ReadConfig()
+	ls, _, err := SetupClient(productCode)
+	if err != nil {
+		return fmt.Errorf("unexpected error: %v", err) // Logs the error and stops the test if err is not nil
+	}
+
+	ctx := context.Background()
+	var ld *objects.LicenseData
+	ld, err = ls.ActivateLicense(ctx)
 	if err != nil {
 		return err
 	}
+	fmt.Println("License Data obtained from Activation: ")
+	PrintlnModule(ld)
 
-	productAuth, exists := config.Products[productCode]
-	if !exists {
-		return fmt.Errorf("product code '%s' not found in configuration", productCode)
-	}
+	ds := ls.DataStorage
 
-	clientConfig := license_client.NewLicenseClientConfiguration(
-		config.ApiKey,
-		config.SharedKey,
-		productCode,
-	)
-	clientConfig.Verbose = config.Verbose
-	clientConfig.VerifySignature = config.VerifySignature
+	licenseFile, _ := ds.LoadLicense(productCode)
 
-	client := license_client.NewLicenseClient(clientConfig)
+	stored_ld := licenseFile.LicenseData
 
-
-	resp := client.ActivateLicense(context.Background(), license_client.ActivationRequest{
-		LicenseRequest: core_request.LicenseRequest{
-			Product: productCode,
-			Auth: auth.FromKey(productAuth.LicenseKey),
-			// Auth: auth.FromUsername(productAuth.Username, productAuth.Password),
-		},
-	})
-	fmt.Println(resp.Error)
-	fmt.Println(string(resp.Payload))
+	fmt.Println("License Data stored in the license file: ")
+	PrintlnModule(stored_ld)
 
 	return nil
 
-
 }
-

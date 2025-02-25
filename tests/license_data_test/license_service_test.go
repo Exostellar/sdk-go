@@ -14,24 +14,17 @@ import (
 	"gitlab.com/l3178/sdk-go/license_service"
 )
 
-func SetupClient(productCode string) (*license_service.LicenseService, auth.Auth, error) {
+func SetupClient(productCode string) (*license_service.LicenseService, *objects.LicenseData, error) {
 
 	config_file, err := ReadConfig()
 	if err != nil {
-		return nil, auth.Auth{}, err
+		return nil, nil, err
 	}
 
 	productAuth, exists := config_file.Products[productCode]
 
-	authData := auth.Auth{
-		KeyAuth: auth.KeyAuth{Key: productAuth.LicenseKey},
-		BasicAuth: auth.BasicAuth{Username: productAuth.Username,
-			Password: productAuth.Password,
-		},
-	}
-
 	if !exists {
-		return nil, authData, fmt.Errorf("product code '%s' not found in configuration", productCode)
+		return nil, nil, fmt.Errorf("product code '%s' not found in configuration", productCode)
 	}
 
 	ls := license_service.LicenseService{}
@@ -47,12 +40,10 @@ func SetupClient(productCode string) (*license_service.LicenseService, auth.Auth
 	err = ls.Configure(config_file.IsOauth, config_file.ClientId, config_file.ClientSecret, config_file.CryptoProviderKey, config_file.ApiKey, config_file.SharedKey, productCode, true, true, true, &cryptoProvider, license_file.DefaultDataLocation{}, 48, 1)
 
 	if err != nil {
-		return nil, auth.Auth{}, err
+		return nil, nil, err
 	}
 
-	// license_data, err := ls.ActivateLicense(context.Background(), auth.FromKey(productAuth.LicenseKey))
-
-	return &ls, authData, nil
+	return &ls, license_data, nil
 
 }
 

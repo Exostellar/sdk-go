@@ -1,0 +1,14 @@
+isOauth: true
+clientId: "your-client-id"
+clientSecret: "your-client-secret"
+cryptoProviderKey: "your-crypto-provider-key" # required if using oauth
+apiKey: "your-api-key"
+sharedKey: "your-shared-key"
+verbose: true
+verify_signature: true
+products:
+  productCode1:
+    licenseKey: "license-key"
+  productCode2:
+    username: "username"
+    password: "password"

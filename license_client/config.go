@@ -61,6 +61,10 @@ type LicenseClientConfiguration struct {
 	EnableGuardFile bool
 }
 
+func (config LicenseClientConfiguration) IsOauthAuth() bool {
+	return config.IsOauth
+}
+
 func (config LicenseClientConfiguration) AuthHeader(authMode string, date time.Time) string {
 
 	if authMode == client.OauthAuthMode {
@@ -90,12 +94,12 @@ type OauthUrlResponse struct {
 }
 
 type OauthTokenResponse struct {
-	AccessToken      string
-	TokenType        string
-	Scope            string
-	ExpiresIn        int
-	RefreshExpiresIn int
-	NotBeforePolicy  int
+	AccessToken      string `json:"access_token"`
+	TokenType        string `json:"token_type,omitempty"`
+	Scope            string `json:"scope,omitempty"`
+	ExpiresIn        int    `json:"expires_in,omitempty"`
+	RefreshExpiresIn int    `json:"refresh_expires_in,omitempty"`
+	NotBeforePolicy  int    `json:"not-before-policy,omitempty"`
 }
 
 func (c *LicenseClientConfiguration) FetchOAuthToken(ctx context.Context) (string, error) {
@@ -109,9 +113,10 @@ func (c *LicenseClientConfiguration) FetchOAuthToken(ctx context.Context) (strin
 		LoginType string `json:"login_type"`
 	}{LoginType: "client_credentials"}
 
-	body, err := get(ctx, baseUrl+"oauth_url", nil, loginType)
+	body, err := get(ctx, baseUrl+"/api/v4/oauth_url", loginType)
 
 	if err != nil {
+		fmt.Println("error getting oauth url: %w", err)
 		return "", err
 	}
 	oauth_url_response := client.NewResponse[OauthUrlResponse](body, nil)
@@ -122,8 +127,9 @@ func (c *LicenseClientConfiguration) FetchOAuthToken(ctx context.Context) (strin
 		"client_secret": c.OauthClientSecret,
 	}
 
-	body, err = postFullURL(ctx, oauth_url_response.Value.Url, nil, requestMap)
+	body, err = postFullURL(ctx, oauth_url_response.Value.Url, requestMap)
 	if err != nil {
+		fmt.Println("error posting to oauth url: %w", err)
 		return "", err
 	}
 	oauth_token_response := client.NewResponse[OauthTokenResponse](body, nil)
@@ -136,33 +142,32 @@ func (c *LicenseClientConfiguration) FetchOAuthToken(ctx context.Context) (strin
 	return oauthToken, nil
 }
 
-func get(ctx context.Context, url string, pathParams map[string]string, data interface{}) (*resty.Response, error) {
+func get(ctx context.Context, url string, data interface{}) (*resty.Response, error) {
 	values, err := helpers.Values(data)
 	if err != nil {
 		return nil, err
 	}
-	c := resty.Client{}
+	c := resty.New()
+	c.Debug = false
 	req := c.R().
 		SetContext(ctx).
-		SetPathParams(pathParams).
 		SetQueryParamsFromValues(values).
 		SetHeaders(map[string]string{"content-type": "application/json"})
 
 	return send(url, resty.MethodGet, req)
 }
 
-func postFullURL(ctx context.Context, url string, pathParams map[string]string, data map[string]string) (*resty.Response, error) {
-	c := resty.Client{}
+func postFullURL(ctx context.Context, url string, data map[string]string) (*resty.Response, error) {
+	c := resty.New()
+	c.Debug = false
 	req := c.R().
 		SetContext(ctx).
-		SetPathParams(pathParams).
 		SetFormData(data).
 		SetHeaders(map[string]string{"content-type": "application/x-www-form-urlencoded"})
-	return send(url, resty.MethodGet, req)
+	return send(url, resty.MethodPost, req)
 }
 
 func send(url string, method string, req *resty.Request) (*resty.Response, error) {
-
 	req.URL = url
 	req.Method = method
 	resp, err := req.Send()
@@ -230,12 +235,15 @@ func NewLicenseClientConfigurationCustom(cryptoProvider license_file.CryptoProvi
 	hardwareId, _ := machineid.ProtectedID(configuration.SdkName)
 
 	if isOauth {
+		fmt.Println("here and oauth is true")
 		if cryptoKey == "" {
 			return LicenseClientConfiguration{}, fmt.Errorf("cryptoProvider key cannot be empty if using OAuth authentication")
 		} else {
 			cryptoProvider.SetKey(cryptoKey)
 		}
 	} else {
+		fmt.Println("here and oauth is false")
+
 		cryptoProvider.SetKey(sharedKey)
 	}
 

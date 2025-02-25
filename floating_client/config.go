@@ -17,6 +17,10 @@ type FloatingClientConfiguration struct {
 	DataLocation   license_file.DataLocation
 }
 
+func (config FloatingClientConfiguration) IsOauthAuth() bool {
+	return false
+}
+
 func (config FloatingClientConfiguration) AuthHeader(authMode string, date time.Time) string {
 	return ""
 }

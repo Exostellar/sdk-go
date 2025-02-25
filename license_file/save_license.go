@@ -16,7 +16,7 @@ type DataStorage struct {
 	DataLocation   DataLocation
 }
 
-func (ds *DataStorage) SaveLicense(license interface{}, hardwareId, password string) error {
+func (ds *DataStorage) SaveLicense(license interface{}, hardwareId string) error {
 
 	var license_file interface{}
 	var productCode string
@@ -70,7 +70,7 @@ func (ds *DataStorage) SaveLicense(license interface{}, hardwareId, password str
 	return nil
 }
 
-func (ds *DataStorage) LoadLicense(productCode, password string) (objects.LicenseFile, error) {
+func (ds *DataStorage) LoadLicense(productCode string) (objects.LicenseFile, error) {
 
 	data_location := ds.DataLocation
 

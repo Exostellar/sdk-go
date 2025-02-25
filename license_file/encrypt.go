@@ -40,7 +40,10 @@ func (d DefaultCryptoProvider) Encrypt(license_file interface{}) (interface{}, e
 	// 	return nil, fmt.Errorf("license file of invalid type")
 	// }
 
-	password := d.Key
+	password, err := d.GetKey()
+	if err != nil {
+		return nil, fmt.Errorf("failed to load crypto provider key: %w", err)
+	}
 	if password == "" {
 		return nil, fmt.Errorf("crypto provider key is not set")
 	}
@@ -89,7 +92,10 @@ func (d DefaultCryptoProvider) Encrypt(license_file interface{}) (interface{}, e
 // Decrypt method for AES-256-CBC decryption
 func (d DefaultCryptoProvider) Decrypt(data interface{}) (interface{}, error) {
 
-	password := d.Key
+	password, err := d.GetKey()
+	if err != nil {
+		return nil, fmt.Errorf("failed to load crypto provider key: %w", err)
+	}
 	if password == "" {
 		return nil, fmt.Errorf("crypto provider key is not set")
 	}

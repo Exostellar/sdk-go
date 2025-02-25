@@ -17,6 +17,10 @@ type ManagementClientConfiguration struct {
 	ManagementKey string
 }
 
+func (config ManagementClientConfiguration) IsOauthAuth() bool {
+	return false
+}
+
 func (config ManagementClientConfiguration) AuthHeader(authMode string, _ time.Time) string {
 	return fmt.Sprintf("Api-Key %s", config.ManagementKey)
 }

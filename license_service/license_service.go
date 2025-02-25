@@ -72,7 +72,7 @@ func (ls *LicenseService) ActivateLicense(ctx context.Context) (*objects.License
 		return &objects.LicenseData{}, err
 	}
 
-	ls.DataStorage.SaveLicense(ld, config.HardwareId, config.SharedKey)
+	ls.DataStorage.SaveLicense(ld, config.HardwareId)
 
 	return ld, nil
 
@@ -99,7 +99,7 @@ func (ls *LicenseService) DeactivateLicense(ctx context.Context, removeLocalData
 	if err == nil {
 		ld.UpdateActiveFlag(false)
 		ld.DecrementTimesActivated()
-		ls.DataStorage.SaveLicense(ld, config.HardwareId, config.SharedKey)
+		ls.DataStorage.SaveLicense(ld, config.HardwareId)
 	}
 	if removeLocalData {
 		ls.DataStorage.ClearLocalStorage(config.ProductCode)
@@ -153,7 +153,7 @@ func (ls *LicenseService) CheckLicense(ctx context.Context) (*objects.LicenseDat
 		ld.UpdateFloatingPeriod()
 	}
 
-	ls.DataStorage.SaveLicense(ld, config.HardwareId, config.SharedKey)
+	ls.DataStorage.SaveLicense(ld, config.HardwareId)
 
 	return ld, nil
 
@@ -319,7 +319,7 @@ func (ls *LicenseService) SyncConsumption(ctx context.Context, requestOverage bo
 
 	cr := resp.Value
 	ld.SetConsumption(cr.TotalConsumptions, cr.MaxConsumptions, cr.AllowOverages, cr.MaxOverages, cr.AllowUnlimitedConsumptions)
-	ls.DataStorage.SaveLicense(ld, config.HardwareId, config.SharedKey)
+	ls.DataStorage.SaveLicense(ld, config.HardwareId)
 
 	return ld, nil
 
@@ -348,7 +348,7 @@ func (ls *LicenseService) ReleaseFloatingLicense(ctx context.Context) error {
 	err := ls.LicenseClient.FloatingRelease(ctx, request)
 	if err == nil {
 		ld.RevokeFloatingLicense()
-		ls.DataStorage.SaveLicense(ld, config.HardwareId, config.SharedKey)
+		ls.DataStorage.SaveLicense(ld, config.HardwareId)
 	}
 
 	return err
@@ -395,7 +395,7 @@ func (ls *LicenseService) Borrow(ctx context.Context, borrowed_untill *time.Time
 		ld.UpdateFloatingPeriodBorrowed(borrowed_time)
 		ld.SetBorrowed(true)
 
-		ls.DataStorage.SaveLicense(ld, config.HardwareId, config.SharedKey)
+		ls.DataStorage.SaveLicense(ld, config.HardwareId)
 
 	}
 
@@ -546,7 +546,7 @@ func (ls *LicenseService) ActivateLicenseOffline(offlineLicenseFilePath string) 
 
 	config := ls.LicenseClient.LicenseClientConfiguration
 
-	ls.DataStorage.SaveLicense(ld, config.HardwareId, config.SharedKey)
+	ls.DataStorage.SaveLicense(ld, config.HardwareId)
 	ls.DataStorage.RemoveOfflineActivationData(offlineLicenseFilePath)
 	return nil
 
@@ -665,7 +665,7 @@ func (ls *LicenseService) DeactivateOffline(customFilePath string) (string, erro
 		ld.IsActive = false
 		ld.DecrementTimesActivated()
 		config := ls.LicenseClient.LicenseClientConfiguration
-		ls.DataStorage.SaveLicense(ld, config.HardwareId, config.SharedKey)
+		ls.DataStorage.SaveLicense(ld, config.HardwareId)
 	}
 	//todo: input proper features and variable data once they are added to the code base
 	offlineDectivationData, err := ls.GetOfflineDeactivateData(ld.LocalConsumptions, nil, nil)

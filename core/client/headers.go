@@ -32,7 +32,12 @@ func (c *Client) buildHeaders(headerOptions *HeaderOptions) map[string]string {
 
 	//default
 	contentType := JSONContentType
-	authMode := APIKeyAuthMode
+	var authMode string
+	if c.config.IsOauthAuth() {
+		authMode = OauthAuthMode
+	} else {
+		authMode = APIKeyAuthMode
+	}
 
 	authHeader := ""
 

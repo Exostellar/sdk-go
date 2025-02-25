@@ -2,8 +2,6 @@ package samples
 
 import (
 	"fmt"
-
-	"gitlab.com/l3178/sdk-go/license_file"
 )
 
 func ExampleOfflineActivationReqGenerate(productCode string) error {
@@ -34,11 +32,8 @@ func ExampleActivateOfflineWithFile(productCode, path string) error {
 
 	fmt.Println(err)
 
-	ds := license_file.DataStorage{
-		CryptoProvider: license_file.DefaultCryptoProvider{},
-		DataLocation:   license_file.DefaultDataLocation{},
-	}
-	licenseFile, _ := ds.LoadLicense(productCode, "cJ0xdmGw1xrU9l8f4Mv-eKg89iBt0ybC5zxclDD5s3w")
+	ds := ls.DataStorage
+	licenseFile, _ := ds.LoadLicense(productCode)
 
 	ld := licenseFile.LicenseData
 

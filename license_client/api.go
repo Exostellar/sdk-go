@@ -117,7 +117,7 @@ func (c *LicenseClient) ActivateOffline(ctx context.Context, request OfflineRequ
 		CryptoProvider: &cryptoProvider,
 		DataLocation:   license_file.DefaultDataLocation{},
 	}
-	ds.SaveLicense(license_response.Value, c.HardwareId, c.SharedKey)
+	ds.SaveLicense(license_response.Value, c.HardwareId)
 
 	return license_response
 }

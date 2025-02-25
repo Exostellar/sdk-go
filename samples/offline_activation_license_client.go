@@ -9,8 +9,7 @@ import (
 	"gitlab.com/l3178/sdk-go/license_client"
 )
 
-// ExampleOfflineActivation demonstrates the offline activation.
-func ExampleOfflineActivationWitLicenseClient(productCode string) error {
+func ExampleOfflineActivationLicenseClient(productCode string) error {
 	config, err := ReadConfig()
 	if err != nil {
 		return err

@@ -6,12 +6,29 @@ import (
 
 func main() {
 
-	//--- offline activation and deactivation ---//
-	samples.ExampleOfflineActivation("your-offline-product-code")
+	//--- offline activation and deactivation using license client ---//
+	samples.ExampleOfflineActivationLicenseClient("your-offline-product-code")
+	samples.ExampleOfflineDeactivationLicenseClient("your-offline-product-code")
+
+	// --- offline request generation, activation, and deactivation in the new module: LicenseService --- //
+	samples.ExampleOfflineActivationReqGenerate("your-offline-product-code")
+	// Default for offline license activation file path is ~/Desktop/ls_activation.lic
+	samples.ExampleActivateOfflineWithFile("your-offline-product-code", "license activatin file path")
 	samples.ExampleOfflineDeactivation("your-offline-product-code")
-	//--- online activation and deactivation --- //
+
+	// --- license activation using new licenseService Module --- //
+	samples.ExampleOnlineActivation("your-online-license-product-code")
+
+	// --- consumption licenses using new licenseService Module --- //
+	samples.ExampleOnlineActivationAddConsumption("your-consumption-license-product-code")
+
+	// --- license check using new licenseService Module --- //
+	samples.ExampleOnlineActivationCheck("your-online-license-product-code")
+
+	//--- online activation and deactivation using license client --- //
 	samples.ExampleOnlineActivation("your-online-product-code")
 	samples.ExampleOnlineDeactivation("your-online-product-code")
+
 	//--- offline and online activation with local license check ---//
 	samples.ExampleOnlineActivationAndLocalCheck("your-online-product-code")
 	samples.ExampleOfflineActivationAndLocalCheck("your-offline-product-code")

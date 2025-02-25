@@ -9,8 +9,7 @@ import (
 	"gitlab.com/l3178/sdk-go/license_client"
 )
 
-// ExampleOfflineDeactivation demonstrates the offline deactivation.
-func ExampleOfflineDeactivationWithLicenseClient(productCode string) error {
+func ExampleOfflineDeactivationLicenseClient(productCode string) error {
 	config, err := ReadConfig()
 	if err != nil {
 		return err

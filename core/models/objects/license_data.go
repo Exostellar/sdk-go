@@ -11,7 +11,6 @@ package objects
 
 import (
 	"errors"
-	"fmt"
 	"math"
 	"time"
 
@@ -266,9 +265,6 @@ func (ld *LicenseData) UpdateConsumption(value int) error {
 		}
 		ld.LocalConsumptions = local
 	}
-
-	fmt.Println("in update consumption")
-	fmt.Println(ld.LocalConsumptions)
 
 	ld.IsDirty = true // Mark the license as modified
 	return nil

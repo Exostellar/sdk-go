@@ -14,11 +14,11 @@ import (
 	"gitlab.com/l3178/sdk-go/license_service"
 )
 
-func SetupClient(productCode string) (*license_service.LicenseService, auth.Auth, string, error) {
+func SetupClient(productCode string) (*license_service.LicenseService, auth.Auth, error) {
 
 	config_file, err := ReadConfig()
 	if err != nil {
-		return nil, auth.Auth{}, config_file.SharedKey, err
+		return nil, auth.Auth{}, err
 	}
 
 	productAuth, exists := config_file.Products[productCode]
@@ -31,7 +31,7 @@ func SetupClient(productCode string) (*license_service.LicenseService, auth.Auth
 	}
 
 	if !exists {
-		return nil, authData, config_file.SharedKey, fmt.Errorf("product code '%s' not found in configuration", productCode)
+		return nil, authData, fmt.Errorf("product code '%s' not found in configuration", productCode)
 	}
 
 	ls := license_service.LicenseService{}
@@ -42,17 +42,23 @@ func SetupClient(productCode string) (*license_service.LicenseService, auth.Auth
 
 	ls.LicenseData = license_data
 
-	ls.Configure(config_file.ApiKey, config_file.SharedKey, productCode, true, true, true, license_file.DefaultCryptoProvider{}, license_file.DefaultDataLocation{}, 48, 1)
+	cryptoProvider := license_file.DefaultCryptoProvider{}
+
+	err = ls.Configure(config_file.IsOauth, config_file.ClientId, config_file.ClientSecret, config_file.CryptoProviderKey, config_file.ApiKey, config_file.SharedKey, productCode, true, true, true, &cryptoProvider, license_file.DefaultDataLocation{}, 48, 1)
+
+	if err != nil {
+		return nil, auth.Auth{}, err
+	}
 
 	// license_data, err := ls.ActivateLicense(context.Background(), auth.FromKey(productAuth.LicenseKey))
 
-	return &ls, authData, config_file.SharedKey, nil
+	return &ls, authData, nil
 
 }
 
 func TestActivateLicense(t *testing.T) {
 
-	ls, _, sharedKey, err := SetupClient("test")
+	ls, _, err := SetupClient("test")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -66,11 +72,8 @@ func TestActivateLicense(t *testing.T) {
 		assert.NotNil(t, ld)
 		assert.True(t, ld.IsActive)
 
-		ds := license_file.DataStorage{
-			CryptoProvider: license_file.DefaultCryptoProvider{},
-			DataLocation:   license_file.DefaultDataLocation{},
-		}
-		licenseFile, err := ds.LoadLicense("test", sharedKey)
+		ds := ls.DataStorage
+		licenseFile, err := ds.LoadLicense("test")
 
 		ld = licenseFile.LicenseData
 		assert.Nil(t, err)
@@ -95,13 +98,9 @@ func TestActivateLicense(t *testing.T) {
 		err = ls.DeactivateLicense(ctx, true)
 		assert.Nil(t, err)
 
-		ds := license_file.DataStorage{
-			CryptoProvider: license_file.DefaultCryptoProvider{},
-			DataLocation:   license_file.DefaultDataLocation{},
-		}
-		_, err = ds.LoadLicense("test", "cJ0xdmGw1xrU9l8f4Mv-eKg89iBt0ybC5zxclDD5s3w")
+		ds := ls.DataStorage
+		_, err = ds.LoadLicense("test")
 		assert.NotNil(t, err)
-		fmt.Println(err)
 
 	})
 
@@ -114,7 +113,7 @@ func TestActivateLicense(t *testing.T) {
 // go test ./tests/license_data_test/license_service_test.go -count=1 -v
 func TestLicenseConsumption(t *testing.T) {
 
-	ls, _, sharedKey, err := SetupClient("testConsumption")
+	ls, _, err := SetupClient("testConsumption")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err) // Logs the error and stops the test if err is not nil
 	}
@@ -132,11 +131,8 @@ func TestLicenseConsumption(t *testing.T) {
 	})
 
 	t.Run("test consumption", func(t *testing.T) {
-		ds := license_file.DataStorage{
-			CryptoProvider: license_file.DefaultCryptoProvider{},
-			DataLocation:   license_file.DefaultDataLocation{},
-		}
-		licenseFile, _ := ds.LoadLicense("testConsumption", sharedKey)
+		ds := ls.DataStorage
+		licenseFile, _ := ds.LoadLicense("testConsumption")
 		initial_consumption := licenseFile.LicenseData.TotalConsumptions
 
 		ld.UpdateConsumption(1)
@@ -146,7 +142,7 @@ func TestLicenseConsumption(t *testing.T) {
 		current_consumption := ls.LicenseData.TotalConsumptions
 		assert.Equal(t, initial_consumption+1, current_consumption)
 
-		licenseFile2, _ := ds.LoadLicense("testConsumption", sharedKey)
+		licenseFile2, _ := ds.LoadLicense("testConsumption")
 		stored_consumption := licenseFile2.LicenseData.TotalConsumptions
 
 		assert.Equal(t, stored_consumption, current_consumption)
@@ -155,7 +151,7 @@ func TestLicenseConsumption(t *testing.T) {
 
 func TestLicenseCheck(t *testing.T) {
 
-	ls, _, sharedKey, err := SetupClient("test")
+	ls, _, err := SetupClient("test")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -174,18 +170,15 @@ func TestLicenseCheck(t *testing.T) {
 		current_floating_in_use_devices := ld.FloatingInUseDevices
 		assert.Equal(t, initial_floating_in_use_devices+1, current_floating_in_use_devices)
 
-		ds := license_file.DataStorage{
-			CryptoProvider: license_file.DefaultCryptoProvider{},
-			DataLocation:   license_file.DefaultDataLocation{},
-		}
-		licenseFile, _ := ds.LoadLicense("test", sharedKey)
+		ds := ls.DataStorage
+		licenseFile, _ := ds.LoadLicense("test")
 		stored_floating_in_use_devices := licenseFile.LicenseData.FloatingInUseDevices
 		assert.Equal(t, stored_floating_in_use_devices, current_floating_in_use_devices)
 		assert.Equal(t, ld.GracePeriodStartDate, time.Time{})
 
 		endTime := time.Now()
-		expected_floating_period_min := startTime.Add(time.Duration(ld.FloatingTimeout) * time.Hour)
-		expected_floating_period_max := endTime.Add(time.Duration(ld.FloatingTimeout) * time.Hour)
+		expected_floating_period_min := startTime.Add(time.Duration(ld.FloatingTimeout) * time.Minute)
+		expected_floating_period_max := endTime.Add(time.Duration(ld.FloatingTimeout) * time.Minute)
 		assert.True(t, ld.FloatingPeriod.After(expected_floating_period_min) || ld.FloatingPeriod.Equal(expected_floating_period_min), "FloatingPeriod should be after or equal to expected_floating_period_min")
 		assert.True(t, ld.FloatingPeriod.Before(expected_floating_period_max) || ld.FloatingPeriod.Equal(expected_floating_period_max), "FloatingPeriod should be before or equal to expected_floating_period_max")
 
@@ -196,7 +189,7 @@ func TestLicenseCheck(t *testing.T) {
 
 func TestLicenseFloatingRelease(t *testing.T) {
 
-	ls, _, sharedKey, err := SetupClient("test")
+	ls, _, err := SetupClient("test")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -218,11 +211,8 @@ func TestLicenseFloatingRelease(t *testing.T) {
 		floating_in_use_devices_after_release := ld.FloatingInUseDevices
 		assert.Equal(t, initial_floating_in_use_devices, floating_in_use_devices_after_release)
 
-		ds := license_file.DataStorage{
-			CryptoProvider: license_file.DefaultCryptoProvider{},
-			DataLocation:   license_file.DefaultDataLocation{},
-		}
-		licenseFile, _ := ds.LoadLicense("test", sharedKey)
+		ds := ls.DataStorage
+		licenseFile, _ := ds.LoadLicense("test")
 		stored_floating_in_use_devices := licenseFile.LicenseData.FloatingInUseDevices
 		assert.Equal(t, stored_floating_in_use_devices, floating_in_use_devices_after_release)
 
@@ -233,7 +223,7 @@ func TestLicenseFloatingRelease(t *testing.T) {
 
 func TestLicenseFloatingBorrow(t *testing.T) {
 
-	ls, _, _, err := SetupClient("testBorrow")
+	ls, _, err := SetupClient("testBorrow")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}

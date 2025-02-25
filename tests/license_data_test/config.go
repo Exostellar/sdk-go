@@ -15,11 +15,15 @@ type ProductAuth struct {
 }
 
 type Config struct {
-	ApiKey          string                 `yaml:"apiKey,omitempty"`
-	SharedKey       string                 `yaml:"sharedKey,omitempty"`
-	Verbose         bool                   `yaml:"verbose,omitempty"`
-	VerifySignature bool                   `yaml:"verify_signature,omitempty"`
-	Products        map[string]ProductAuth `yaml:"products,omitempty"`
+	IsOauth           bool                   `yaml:"isOauth,omitempty"`
+	ClientId          string                 `yaml:"clientId,omitempty"`
+	ClientSecret      string                 `yaml:"clientSecret,omitempty"`
+	CryptoProviderKey string                 `yaml:"cryptoProviderKey"`
+	ApiKey            string                 `yaml:"apiKey,omitempty"`
+	SharedKey         string                 `yaml:"sharedKey,omitempty"`
+	Verbose           bool                   `yaml:"verbose,omitempty"`
+	VerifySignature   bool                   `yaml:"verify_signature,omitempty"`
+	Products          map[string]ProductAuth `yaml:"products,omitempty"`
 }
 
 func ReadConfig() (*Config, error) {
@@ -29,7 +33,7 @@ func ReadConfig() (*Config, error) {
 	}
 
 	configPath := filepath.Join(wd, "config.yaml")
-	fmt.Println(configPath)
+
 	data, err := os.ReadFile(configPath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read config file: %w", err)

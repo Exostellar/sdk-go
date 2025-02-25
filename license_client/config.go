@@ -235,15 +235,12 @@ func NewLicenseClientConfigurationCustom(cryptoProvider license_file.CryptoProvi
 	hardwareId, _ := machineid.ProtectedID(configuration.SdkName)
 
 	if isOauth {
-		fmt.Println("here and oauth is true")
 		if cryptoKey == "" {
 			return LicenseClientConfiguration{}, fmt.Errorf("cryptoProvider key cannot be empty if using OAuth authentication")
 		} else {
 			cryptoProvider.SetKey(cryptoKey)
 		}
 	} else {
-		fmt.Println("here and oauth is false")
-
 		cryptoProvider.SetKey(sharedKey)
 	}
 

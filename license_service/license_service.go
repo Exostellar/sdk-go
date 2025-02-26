@@ -347,7 +347,8 @@ func (ls *LicenseService) SyncConsumption(ctx context.Context, requestOverage bo
 
 // ReleaseFloatingLicense creates a request to release a floating license and sends it to the LicenseSpring API's floating release endpoint.
 // If the release is successful, it revokes the floating license locally and updates the license file with the new state.
-// revoking means the locally stored value of FloatingInUseDevices field of the license data will be decremented.
+// revoking means the locally stored value of FloatingInUseDevices field of the license data will be decremented. We
+// have to do it manually because the floating release api endpoint doesn't return any objects in the response.
 func (ls *LicenseService) ReleaseFloatingLicense(ctx context.Context) error {
 
 	ld := ls.LicenseData
@@ -381,7 +382,7 @@ func (ls *LicenseService) ReleaseFloatingLicense(ctx context.Context) error {
 // provided it is allowed and the borrowed_until value does not exceed the maximum allowable borrow period.
 // If the borrowed_until argument is nil, the borrow time is set to the maximum allowed borrow duration.
 func (ls *LicenseService) Borrow(ctx context.Context, borrowed_untill *time.Time) error {
-
+	// todo: borrow time format must be fixed
 	ld := ls.LicenseData
 
 	if !ld.IsFloatingorFloatingCloud() {
@@ -437,7 +438,7 @@ func (ls *LicenseService) BorrowHoursAndDays(ctx context.Context, hours, days in
 // LocalCheck validates various criteria in the current license data and returns a struct
 // containing the results of each check as individual fields.
 func (ls *LicenseService) LocalCheck(verifySignature bool) core_response.LocalCheckResponse {
-
+	// todo: incomplete
 	config := ls.LicenseClient.LicenseClientConfiguration
 	ld := ls.LicenseData
 
@@ -462,6 +463,13 @@ func (ls *LicenseService) IsFloatingPeriodExpired() bool {
 	return time.Now().After(*ld.FloatingPeriod)
 }
 
+// GetOfflineActivateData uses the information in the license service's configuration object to create the
+// offline license activation request. this request includes various data points including offline signature,
+// license credentails, request id, etc. In OAuth case, we add cliend id and secret and in other cases the
+// API key. The request will be encoded to a base64 string and returned as the Data field in the return object.
+// This function also creates the offline activation guard object, embeds it in the return value. finally, it returns
+// a OfflineActivationData object including the afformentioned fields. This data will be used in CreateOfflineActivationFile
+// to store the offline activation request to a file.
 func (ls *LicenseService) GetOfflineActivateData() (objects.OfflineActivationData, error) {
 	conf := ls.LicenseClient.LicenseClientConfiguration
 	hardwareId := conf.HardwareId
@@ -508,6 +516,9 @@ func (ls *LicenseService) GetOfflineActivateData() (objects.OfflineActivationDat
 
 }
 
+// CreateActivationGuard is called by GetOfflineActivateData function to create and return the activation guard file data.
+// CreateActivationGuard recieves the offline request id, and embeds it along with hardware id and the current time of creation
+// into the OfflineActivationGuard and returns it.
 func (ls *LicenseService) CreateActivationGuard(id string) objects.OfflineActivationGuard {
 	hardwareId := ls.LicenseClient.LicenseClientConfiguration.HardwareId
 	return objects.OfflineActivationGuard{
@@ -520,6 +531,8 @@ func (ls *LicenseService) CreateActivationGuard(id string) objects.OfflineActiva
 // CreateOfflineActivationFile recieves a custom file path and stores the license activation file to this path.
 // If the path is empty, the offline license activation request will be stored at Desktop.
 // This function also stores the encrypted guard file to the default location.
+// this function calls GetOfflineActivateData to get the needed data and then calls DataStorage.SaveOfflineRequest to
+// store the license activation request and the guard file.
 func (ls *LicenseService) CreateOfflineActivationFile(customFilePath string) (string, error) {
 	offlineActivationData, err := ls.GetOfflineActivateData()
 	if err != nil {
@@ -578,6 +591,10 @@ func (ls *LicenseService) ActivateLicenseOffline(offlineLicenseFilePath string) 
 
 }
 
+// CreateLicenseFromFile is called by ActivateLicenseOffline to use the data inside the offlice activation file to
+// create the local license data and return it. After checking that the offline license data matches with the current
+// license serivce configuations, it verifies the sginature v2 and the offline signature and calls CreateLicense to
+// convert the offline license response to local license data.
 func (ls *LicenseService) CreateLicenseFromFile(offline_license_response core_response.OfflineLicenseResponse) (*objects.LicenseData, error) {
 
 	if offline_license_response.LicenseSignature == "" || offline_license_response.LicenseSignatureV2 == "" || offline_license_response.OfflineSignature == "" {
@@ -611,6 +628,8 @@ func (ls *LicenseService) CreateLicenseFromFile(offline_license_response core_re
 	return ls.CreateLicense(offline_license_response.LicenseResponse, ls.LicenseData.AuthenticationData, true)
 }
 
+// CreateLicense is called by ActivateLicense (online) and CreateLicenseFromFile (offline) activation functions to
+// create a LicenseData object using the license reponse provided by these functions.
 func (ls *LicenseService) CreateLicense(license_response core_response.LicenseResponse, authData auth.Auth, verify bool) (*objects.LicenseData, error) {
 
 	// skip signature v1 verification for now
@@ -620,6 +639,8 @@ func (ls *LicenseService) CreateLicense(license_response core_response.LicenseRe
 	return ld, err
 }
 
+// CheckActivationGuard gets the OfflineActivationGuard object as an input and verifies its compatibility with
+// the LiceseService configurations, matching request ids and a valid time of creation.
 func (ls *LicenseService) CheckActivationGuard(activationGuard objects.OfflineActivationGuard, id string) error {
 	var guard objects.OfflineActivationGuard
 	if (ls.OfflineActivationGuard == objects.OfflineActivationGuard{}) {
@@ -715,6 +736,7 @@ func (ls *LicenseService) DeactivateOffline(customFilePath string) (string, erro
 }
 
 func (ls *LicenseService) OfflineUpdate() {
-	// to be implemented
+	// todo: to be implemented
 	// should get the path to the offline license refresh file and update the local license file.
+	// similar to CreateLicenseFromFile
 }

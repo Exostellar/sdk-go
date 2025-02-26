@@ -33,7 +33,7 @@ func (ds *DataStorage) SaveOfflineRequest(requestData objects.OfflineActivationD
 	}
 
 	if requestData.IsActivation {
-		err = ds.SaveGuardFile(requestData.OfflineActivationGuard, password)
+		err = ds.SaveGuardFile(requestData.OfflineActivationGuard)
 		if err != nil {
 			return path, fmt.Errorf("failed to store the guard file: %w", err)
 		}
@@ -58,7 +58,7 @@ func (ds *DataStorage) DefaultOfflineResponsePath(path string) string {
 	return path
 }
 
-func (ds *DataStorage) SaveGuardFile(guard objects.OfflineActivationGuard, password string) error {
+func (ds *DataStorage) SaveGuardFile(guard objects.OfflineActivationGuard) error {
 
 	data_location := ds.DataLocation
 	guard_path, err := data_location.OfflineGuardPath()

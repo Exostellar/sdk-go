@@ -187,7 +187,7 @@ func send(url string, method string, req *resty.Request) (*resty.Response, error
 	return resp, nil
 }
 
-func (config LicenseClientConfiguration) OfflineLicenseSignature(date time.Time, authData Auth) string {
+func (config LicenseClientConfiguration) OfflineLicenseSignature(dateStr string, authData Auth) string {
 
 	signingKey := authData.Key
 	if authData.Username != "" {
@@ -203,7 +203,6 @@ func (config LicenseClientConfiguration) OfflineLicenseSignature(date time.Time,
 		sharedKeyOrClientSecret = config.SharedKey
 	}
 
-	dateStr := date.Format(dateFormat)
 	signatureString := fmt.Sprintf("%s\ndate: %s\n%s\n%s\n%s",
 		signaturePrefix, dateStr, signingKey, config.HardwareId, apiOrClientId)
 

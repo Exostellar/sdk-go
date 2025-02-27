@@ -76,11 +76,13 @@ func (c *LicenseClient) GenerateOfflineLicenseRequest(request ActivationRequest,
 		LicenseRequest: providedData,
 	}
 
+	dateStr := date.Format(time.RFC1123)
+
 	generatedRequest := OfflineRequest{
 		ApiKey:            apiKey,
-		Date:              date.Format(time.RFC1123),
+		Date:              dateStr,
 		Request:           requestType,
-		Signature:         c.OfflineLicenseSignature(date, request.Auth),
+		Signature:         c.OfflineLicenseSignature(dateStr, request.Auth),
 		RequestId:         uuid.New().String(),
 		ActivationRequest: activationReq,
 	}

@@ -51,11 +51,14 @@ func (ls *LicenseService) Configure(isOauth bool, clientId, clientSecret, crypto
 }
 
 func (ls *LicenseService) validate() error {
-	if (ls.LicenseClient == license_client.LicenseClient{} ||
-		ls.DataStorage == license_file.DataStorage{} ||
-		ls.LicenseData == nil ||
-		ls.OfflineActivationGuard == objects.OfflineActivationGuard{}) {
-		return errors.New("licenseService is not properly configured. Please call the Configure function before using it")
+	if (ls.LicenseClient == license_client.LicenseClient{}) {
+		return errors.New("LicenseService.LicenseClient is empty. Please call the Configure function before using it")
+	}
+	if (ls.DataStorage == license_file.DataStorage{}) {
+		return errors.New("LicenseService.DataStorage is empty. Please call the Configure function before using it")
+	}
+	if ls.LicenseData == nil {
+		return errors.New("LicenseService.LicenseData is empty. Please call the Configure function before using it")
 	}
 	return nil
 }
@@ -557,10 +560,12 @@ func (ls *LicenseService) GetOfflineActivateData() (objects.OfflineActivationDat
 		},
 	}
 
+	currentDateStr := currentDate.Format(time.RFC1123)
+
 	generatedRequest := license_client.OfflineRequest{
-		Date:              currentDate.Format(time.RFC1123),
+		Date:              currentDateStr,
 		Request:           "activation",
-		Signature:         ls.LicenseClient.OfflineLicenseSignature(currentDate, authData),
+		Signature:         ls.LicenseClient.OfflineLicenseSignature(currentDateStr, authData),
 		RequestId:         uuid.New().String(),
 		ActivationRequest: activationReq,
 	}
@@ -664,7 +669,7 @@ func (ls *LicenseService) ActivateLicenseOffline(offlineLicenseFilePath string) 
 		}
 	}
 
-	licenseData, err := ls.CreateLicenseFromFile(license_response)
+	licenseData, err := ls.CreateLicenseFromFile(license_response, dataJSON)
 	if err != nil {
 		return fmt.Errorf("failed to create a license from file: %w", err)
 	}
@@ -689,7 +694,7 @@ func (ls *LicenseService) ActivateLicenseOffline(offlineLicenseFilePath string) 
 // create the local license data and return it. After checking that the offline license data matches with the current
 // license serivce configuations, it verifies the sginature v2 and the offline signature and calls CreateLicense to
 // convert the offline license response to local license data.
-func (ls *LicenseService) CreateLicenseFromFile(offline_license_response core_response.OfflineLicenseResponse) (*objects.LicenseData, error) {
+func (ls *LicenseService) CreateLicenseFromFile(offline_license_response core_response.OfflineLicenseResponse, dataJSON []byte) (*objects.LicenseData, error) {
 	if err := ls.validate(); err != nil {
 		return nil, err
 	}
@@ -706,18 +711,25 @@ func (ls *LicenseService) CreateLicenseFromFile(offline_license_response core_re
 		return nil, fmt.Errorf("the license does not belong to this product")
 	}
 
-	jsonObj, err := json.Marshal(offline_license_response)
-	if err != nil {
-		return nil, fmt.Errorf("failed to marshal offline license response: %w", err)
-	}
+	// jsonObj, err := json.Marshal(offline_license_response)
+	// if err != nil {
+	// 	return nil, fmt.Errorf("failed to marshal offline license response: %w", err)
+	// }
 
 	// Check license signature v2
-	err = auth.VerifySignatureV2Offline(offline_license_response.LicenseSignatureV2, jsonObj)
+	err := auth.VerifySignatureV2Offline(offline_license_response.LicenseSignatureV2, dataJSON)
 	if err != nil {
 		return nil, fmt.Errorf("license signature is not valid: %v", err)
 	}
 
-	if offline_license_response.OfflineSignature != ls.LicenseClient.LicenseClientConfiguration.OfflineLicenseSignature(offline_license_response.Date.Time, ls.LicenseData.AuthenticationData) {
+	dateValue, err := ExtractDate(dataJSON)
+	if err != nil {
+		return nil, fmt.Errorf("failed to extract date from json response: %w", err)
+	}
+
+	generatedSignature := ls.LicenseClient.LicenseClientConfiguration.OfflineLicenseSignature(dateValue, ls.LicenseData.AuthenticationData)
+
+	if offline_license_response.OfflineSignature != generatedSignature {
 		return nil, fmt.Errorf("the license does not belong to this product")
 	}
 	// Create local license with checking signature v1
@@ -727,6 +739,18 @@ func (ls *LicenseService) CreateLicenseFromFile(offline_license_response core_re
 		return nil, fmt.Errorf("failed to crete license from offline license response: %w", err)
 	}
 	return ld, nil
+}
+
+func ExtractDate(jsonBytes []byte) (string, error) {
+	var result struct {
+		Date string `json:"date"`
+	}
+	err := json.Unmarshal(jsonBytes, &result)
+	if err != nil {
+		return "", fmt.Errorf("failed to parse JSON: %w", err)
+	}
+
+	return result.Date, nil
 }
 
 // CreateLicense is called by ActivateLicense (online) and CreateLicenseFromFile (offline) activation functions to
@@ -783,10 +807,12 @@ func (ls *LicenseService) GetOfflineDeactivateData(localConsumptions int, featur
 		},
 	}
 
+	currentDateStr := currentDate.Format(time.RFC1123)
+
 	generatedRequest := license_client.OfflineRequest{
-		Date:              currentDate.Format(time.RFC1123),
+		Date:              currentDateStr,
 		Request:           "deactivation",
-		Signature:         ls.LicenseClient.OfflineLicenseSignature(currentDate, authData),
+		Signature:         ls.LicenseClient.OfflineLicenseSignature(currentDateStr, authData),
 		RequestId:         uuid.New().String(),
 		ActivationRequest: activationReq,
 		LocalConsumptions: localConsumptions,

@@ -15,14 +15,16 @@ func IsLicenseExpired(lcs_file objects.LicenseFileOld) bool {
 
 	license_expiry_date := lcs_file.LicenseResponse.ValidityPeriod
 
+	if license_expiry_date == nil {
+		return false
+	}
+
 	if license_expiry_date.IsZero() {
 		return false
 	}
 
-	if time.Now().UTC().After(*lcs_file.LicenseResponse.ValidityPeriod) {
-		return true
-	}
-	return false
+	return time.Now().UTC().After(*lcs_file.LicenseResponse.ValidityPeriod)
+
 }
 
 func IsFloatingExpired(lcs_file objects.LicenseFileOld) bool {
@@ -31,6 +33,10 @@ func IsFloatingExpired(lcs_file objects.LicenseFileOld) bool {
 	lastUpdatedUTC := lcs_file.LastUpdatedTime.UTC()
 
 	if !(license_response.IsFloating || license_response.IsFloatingCloud) {
+		return false
+	}
+
+	if license_response.FloatingTimeout == 0 {
 		return false
 	}
 

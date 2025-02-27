@@ -194,11 +194,20 @@ func (config LicenseClientConfiguration) OfflineLicenseSignature(date time.Time,
 		signingKey = authData.Username
 	}
 
+	var apiOrClientId, sharedKeyOrClientSecret string
+	if config.IsOauthAuth() {
+		apiOrClientId = config.OauthClientID
+		sharedKeyOrClientSecret = config.OauthClientSecret
+	} else {
+		apiOrClientId = config.ApiKey
+		sharedKeyOrClientSecret = config.SharedKey
+	}
+
 	dateStr := date.Format(dateFormat)
 	signatureString := fmt.Sprintf("%s\ndate: %s\n%s\n%s\n%s",
-		signaturePrefix, dateStr, signingKey, config.HardwareId, config.ApiKey)
+		signaturePrefix, dateStr, signingKey, config.HardwareId, apiOrClientId)
 
-	encoder := hmac.New(sha256.New, []byte(config.SharedKey))
+	encoder := hmac.New(sha256.New, []byte(sharedKeyOrClientSecret))
 	encoder.Write([]byte(signatureString))
 	return base64.StdEncoding.EncodeToString(encoder.Sum(nil))
 }

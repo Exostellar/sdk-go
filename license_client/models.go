@@ -23,9 +23,8 @@ type OAuthTokenRequest = core_request.OAuthTokenRequest
 type OfflineRequest struct {
 	ActivationRequest
 
-	ApiKey            string             `json:"api_keyOfflineRequest,omitempty"`
+	ApiKey            string             `json:"api_key,omitempty"`
 	ClientId          string             `json:"client_id,omitempty"`
-	ClientSecret      string             `json:"client_secret,omitempty"`
 	Date              string             `json:"date"`
 	Request           OfflineRequestType `json:"request"`
 	Signature         string             `json:"signature"`

@@ -9,6 +9,9 @@ import (
 	"gitlab.com/l3178/sdk-go/license_client"
 )
 
+// To be used WITHOUT OAuth.
+// This sample uses the deprecated functions for offline license activation.
+// These modules were not updated to support OAuth
 func ExampleOfflineDeactivationLicenseClient(productCode string) error {
 	config, err := ReadConfig()
 	if err != nil {

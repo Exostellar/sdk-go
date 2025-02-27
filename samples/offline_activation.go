@@ -36,6 +36,7 @@ func ExampleActivateOfflineWithFile(productCode, path string) error {
 	licenseFile, _ := ds.LoadLicense(productCode)
 
 	ld := licenseFile.LicenseData
+	PrintlnModule(ld)
 
 	fmt.Println(ld.ProductCode)
 	fmt.Println(ld.TotalConsumptions)

@@ -59,6 +59,7 @@ func (c *LicenseClient) CheckLicense(ctx context.Context, request ActivationRequ
 	return client.NewResponse[core_response.CheckResponse](body, err)
 }
 
+// deprecated
 // GenerateOfflineLicenseRequest takes ActivationRequest object as input and generates a new OfflineRequest.
 // This function is responsible for setting up the various fields like HardwareId, ApiKey, Date, Request,
 // Signature, RequestId in an OfflineRequest.

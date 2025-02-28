@@ -11,7 +11,7 @@ func TestOnlineActivationConsumptionWithOauth(t *testing.T) {
 	// We are using testConsumption product code becasue we know it
 	// has been set to accept oauth as its required protocol
 	productCode := "testConsumption"
-	ls, _, err := SetupClient(productCode)
+	ls, _, err := SetupClient(true, productCode)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}

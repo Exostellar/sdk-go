@@ -7,8 +7,8 @@ import (
 	"gitlab.com/l3178/sdk-go/core/models/objects"
 )
 
-func ExampleOnlineActivationCheck(productCode string) error {
-	ls, _, err := SetupClient(productCode)
+func ExampleOnlineActivationCheck(useOAuth bool, productCode string) error {
+	ls, _, err := SetupClient(useOAuth, productCode)
 	if err != nil {
 		return fmt.Errorf("unexpected error: %v", err)
 	}
@@ -34,7 +34,7 @@ func ExampleOnlineActivationCheck(productCode string) error {
 
 	ds := ls.DataStorage
 
-	ld.UpdateConsumption(1)
+	ls.UpdateConsumption(1)
 
 	licenseFile, _ := ds.LoadLicense(productCode)
 

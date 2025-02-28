@@ -4,41 +4,34 @@ import (
 	"context"
 	"fmt"
 
-	"gitlab.com/l3178/sdk-go/core/auth"
-	core_request "gitlab.com/l3178/sdk-go/core/models/request"
-	"gitlab.com/l3178/sdk-go/license_client"
+	"gitlab.com/l3178/sdk-go/core/models/objects"
 )
 
 // To be used WITHOUT OAuth.
 // This sample uses the deprecated functions for offline license activation.
 // These modules were not updated to support OAuth
-func ExampleOnlineDeactivation(productCode string) error {
-	config, err := ReadConfig()
+func ExampleOnlineDeactivation(useOAuth bool, productCode string) error {
+	ls, _, err := SetupClient(useOAuth, productCode)
+	if err != nil {
+		return fmt.Errorf("unexpected error: %v", err) // Logs the error and stops the test if err is not nil
+	}
+	ctx := context.Background()
+	var ld *objects.LicenseData
+	ld, err = ls.ActivateLicense(ctx)
 	if err != nil {
 		return err
 	}
+	fmt.Println("License Data obtained from Activation: ")
+	PrintlnModule(ld)
 
-	productAuth, exists := config.Products[productCode]
-	if !exists {
-		return fmt.Errorf("product code '%s' not found in configuration", productCode)
-	}
+	ds := ls.DataStorage
 
-	clientConfig := license_client.NewLicenseClientConfiguration(
-		config.ApiKey,
-		config.SharedKey,
-		productCode,
-	)
-	clientConfig.Verbose = config.Verbose
-	clientConfig.VerifySignature = config.VerifySignature
+	licenseFile, _ := ds.LoadLicense(productCode)
 
-	client := license_client.NewLicenseClient(clientConfig)
+	stored_ld := licenseFile.LicenseData
 
-	err = client.DeactivateLicense(context.Background(), core_request.LicenseRequest{
-		Product: productCode,
-		Auth:    auth.FromKey(productAuth.LicenseKey),
-	})
-
-	fmt.Println(err)
+	fmt.Println("License Data stored in the license file: ")
+	PrintlnModule(stored_ld)
 
 	return nil
 

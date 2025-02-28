@@ -7,8 +7,8 @@ import (
 	"gitlab.com/l3178/sdk-go/core/models/objects"
 )
 
-func ExampleOnlineActivation(productCode string) error {
-	ls, _, err := SetupClient(productCode)
+func ExampleOnlineActivation(useOAuth bool, productCode string) error {
+	ls, _, err := SetupClient(useOAuth, productCode)
 	if err != nil {
 		return fmt.Errorf("unexpected error: %v", err) // Logs the error and stops the test if err is not nil
 	}

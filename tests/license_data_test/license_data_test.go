@@ -12,7 +12,7 @@ import (
 
 func TestLicenseDataFunctions(t *testing.T) {
 	// testing a perpetual license
-	license_service, license_data, err := SetupClient("test")
+	license_service, license_data, err := SetupClient(false, "test")
 
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -131,7 +131,7 @@ func TestLicenseDataFunctions(t *testing.T) {
 
 func TestConsumptionLicenseDataFunctions(t *testing.T) {
 	// testing a consumption license
-	license_service, license_data, err := SetupClient("testConsumption")
+	license_service, license_data, err := SetupClient(false, "testConsumption")
 
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)

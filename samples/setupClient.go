@@ -9,7 +9,7 @@ import (
 	"gitlab.com/l3178/sdk-go/license_service"
 )
 
-func SetupClient(productCode string) (*license_service.LicenseService, *objects.LicenseData, error) {
+func SetupClient(useOAuth bool, productCode string) (*license_service.LicenseService, *objects.LicenseData, error) {
 
 	config_file, err := ReadConfig()
 	if err != nil {
@@ -22,7 +22,14 @@ func SetupClient(productCode string) (*license_service.LicenseService, *objects.
 		return nil, nil, fmt.Errorf("product code '%s' not found in configuration", productCode)
 	}
 
-	ls := license_service.NewLicenseService(config_file.ApiKey, config_file.SharedKey, productCode, auth.FromKey(productAuth.LicenseKey))
+	var ls *license_service.LicenseService
+	if useOAuth {
+		// don't forget to set up the crypto key in OAuth mode
+		ls = license_service.NewLicenseServiceOAuth(config_file.ClientId, config_file.ClientSecret, config_file.CryptoProviderKey, productCode, auth.FromKey(productAuth.LicenseKey))
+	} else {
+		// in this mode, the crypto key is the same as the shared key. You can change it later
+		ls = license_service.NewLicenseService(config_file.ApiKey, config_file.SharedKey, productCode, auth.FromKey(productAuth.LicenseKey))
+	}
 
 	license_data := ls.LicenseData
 

@@ -4,8 +4,8 @@ import (
 	"fmt"
 )
 
-func ExampleOfflineActivationReqGenerate(productCode string) error {
-	ls, _, err := SetupClient(productCode)
+func ExampleOfflineActivationReqGenerate(useOAuth bool, productCode string) error {
+	ls, _, err := SetupClient(useOAuth, productCode)
 	if err != nil {
 		// Logs the error and stops the test if err is not nil
 		return fmt.Errorf("unexpected error: %v", err)
@@ -22,8 +22,8 @@ func ExampleOfflineActivationReqGenerate(productCode string) error {
 }
 
 // ExampleOfflineActivationUseFile gets the productCode and the path to the license activation file
-func ExampleActivateOfflineWithFile(productCode, path string) error {
-	ls, _, err := SetupClient(productCode)
+func ExampleActivateOfflineWithFile(useOAuth bool, productCode, path string) error {
+	ls, _, err := SetupClient(useOAuth, productCode)
 	if err != nil {
 		return fmt.Errorf("unexpected error: %v", err)
 	}
@@ -48,8 +48,8 @@ func ExampleActivateOfflineWithFile(productCode, path string) error {
 
 }
 
-func ExampleOfflineDeactivation(productCode string) error {
-	ls, _, err := SetupClient(productCode)
+func ExampleOfflineDeactivation(useOAuth bool, productCode string) error {
+	ls, _, err := SetupClient(useOAuth, productCode)
 	if err != nil {
 		return fmt.Errorf("unexpected error: %v", err)
 	}

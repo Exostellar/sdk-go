@@ -10,11 +10,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"gitlab.com/l3178/sdk-go/core/auth"
 	"gitlab.com/l3178/sdk-go/core/models/objects"
-	"gitlab.com/l3178/sdk-go/license_file"
 	"gitlab.com/l3178/sdk-go/license_service"
 )
 
-func SetupClient(productCode string) (*license_service.LicenseService, *objects.LicenseData, error) {
+func SetupClient(useOAuth bool, productCode string) (*license_service.LicenseService, *objects.LicenseData, error) {
 
 	config_file, err := ReadConfig()
 	if err != nil {
@@ -27,29 +26,25 @@ func SetupClient(productCode string) (*license_service.LicenseService, *objects.
 		return nil, nil, fmt.Errorf("product code '%s' not found in configuration", productCode)
 	}
 
-	ls := license_service.LicenseService{}
-
-	license_data := &objects.LicenseData{
-		AuthenticationData: auth.FromKey(productAuth.LicenseKey),
+	var ls *license_service.LicenseService
+	// change for user-based licenses
+	if useOAuth {
+		// don't forget to set up the crypto key in OAuth mode
+		ls = license_service.NewLicenseServiceOAuth(config_file.ClientId, config_file.ClientSecret, config_file.CryptoProviderKey, productCode, auth.FromKey(productAuth.LicenseKey))
+	} else {
+		// in this mode, the crypto key is the same as the shared key. You can change it later
+		ls = license_service.NewLicenseService(config_file.ApiKey, config_file.SharedKey, productCode, auth.FromKey(productAuth.LicenseKey))
 	}
 
-	ls.LicenseData = license_data
+	license_data := ls.LicenseData
 
-	cryptoProvider := license_file.DefaultCryptoProvider{}
-
-	err = ls.Configure(config_file.IsOauth, config_file.ClientId, config_file.ClientSecret, config_file.CryptoProviderKey, config_file.ApiKey, config_file.SharedKey, productCode, true, true, true, &cryptoProvider, license_file.DefaultDataLocation{}, 48, 1)
-
-	if err != nil {
-		return nil, nil, err
-	}
-
-	return &ls, license_data, nil
+	return ls, license_data, nil
 
 }
 
 func TestActivateLicense(t *testing.T) {
 
-	ls, _, err := SetupClient("test")
+	ls, _, err := SetupClient(false, "test")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -104,7 +99,7 @@ func TestActivateLicense(t *testing.T) {
 // go test ./tests/license_data_test/license_service_test.go -count=1 -v
 func TestLicenseConsumption(t *testing.T) {
 
-	ls, _, err := SetupClient("testConsumption")
+	ls, _, err := SetupClient(false, "testConsumption")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err) // Logs the error and stops the test if err is not nil
 	}
@@ -142,7 +137,7 @@ func TestLicenseConsumption(t *testing.T) {
 
 func TestLicenseCheck(t *testing.T) {
 
-	ls, _, err := SetupClient("test")
+	ls, _, err := SetupClient(false, "test")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -180,7 +175,7 @@ func TestLicenseCheck(t *testing.T) {
 
 func TestLicenseFloatingRelease(t *testing.T) {
 
-	ls, _, err := SetupClient("test")
+	ls, _, err := SetupClient(false, "test")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -214,7 +209,7 @@ func TestLicenseFloatingRelease(t *testing.T) {
 
 func TestLicenseFloatingBorrow(t *testing.T) {
 
-	ls, _, err := SetupClient("testBorrow")
+	ls, _, err := SetupClient(false, "testBorrow")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}

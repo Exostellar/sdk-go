@@ -269,7 +269,6 @@ func (ls *LicenseService) CheckLicense(ctx context.Context) (*objects.LicenseDat
 			Auth:       authData,
 		},
 	}
-
 	resp := ls.LicenseClient.CheckLicense(ctx, request)
 
 	if resp.Error != nil {
@@ -282,7 +281,6 @@ func (ls *LicenseService) CheckLicense(ctx context.Context) (*objects.LicenseDat
 	}
 
 	ld.ResetGracePeriodStartDate()
-
 	lr := resp.Value
 
 	ld, err = ls.UpdateDataFromCheckResponse(lr)
@@ -292,12 +290,10 @@ func (ls *LicenseService) CheckLicense(ctx context.Context) (*objects.LicenseDat
 	if ld.IsFloatingorFloatingCloud() {
 		ld.UpdateFloatingPeriod()
 	}
-
 	err = ls.DataStorage.SaveLicense(ld, config.HardwareId)
 	if err != nil {
 		return nil, fmt.Errorf("failed to store license: %w", err)
 	}
-
 	return ld, nil
 
 }
@@ -450,7 +446,7 @@ func (ls *LicenseService) SyncConsumption(ctx context.Context, requestOverage bo
 	}
 
 	if ls.LicenseData.LocalConsumptions == 0 && !requestOverage {
-		return nil, nil
+		return ls.LicenseData, nil
 	}
 
 	config := ls.LicenseClient.LicenseClientConfiguration

@@ -188,6 +188,7 @@ func TestLicenseFloatingRelease(t *testing.T) {
 		ld, err = ls.ActivateLicense(ctx)
 		initial_floating_in_use_devices := ld.FloatingInUseDevices
 		assert.Nil(t, err)
+		assert.NotNil(t, ld)
 
 		ld, err = ls.CheckLicense(ctx)
 		floating_in_use_devices_after_check := ld.FloatingInUseDevices

@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"gitlab.com/l3178/sdk-go/core/auth"
 	"gitlab.com/l3178/sdk-go/core/models/objects"
+	"gitlab.com/l3178/sdk-go/license_file"
 	"gitlab.com/l3178/sdk-go/license_service"
 )
 
@@ -234,4 +235,85 @@ func TestLicenseFloatingBorrow(t *testing.T) {
 		assert.Equal(t, initial_floating_period.Add(time.Duration(ld.MaxBorrowTime)*time.Hour), *floating_period_after_borrow)
 
 	})
+}
+
+// Test customizable configuration
+func TestCustomLicenseServiceConfigWithoutOAuth(t *testing.T) {
+
+	productCode := "test"
+	config_file, err := ReadConfig()
+	if err != nil {
+		t.Fatalf("failed to read config file: %v", err)
+	}
+
+	productAuth, exists := config_file.Products[productCode]
+
+	if !exists {
+		t.Fatalf("product code '%s' not found in configuration", productCode)
+	}
+
+	// in this mode, the crypto key is the same as the shared key. You can change it later
+	ls := license_service.NewLicenseService(config_file.ApiKey, config_file.SharedKey, productCode, auth.FromKey(productAuth.LicenseKey),
+		license_service.WithGracePeriod(72),
+		license_service.WithEnableGuardFile(false),
+		license_service.WithSyncPeriod(6),
+		license_service.WithVerbose(false),
+		license_service.WithVerifySignature(false))
+
+	assert.NotEqual(t, ls.DataStorage, license_file.DataStorage{})
+	assert.NotNil(t, ls.LicenseData)
+	assert.NotNil(t, ls.LicenseClient)
+	ls_config := ls.LicenseClient.LicenseClientConfiguration
+	cryptoKey, err := ls_config.CryptoProvider.GetKey()
+	assert.Nil(t, err)
+	assert.Equal(t, cryptoKey, config_file.SharedKey)
+	assert.False(t, ls_config.Verbose)
+	assert.False(t, ls_config.VerifySignature)
+	assert.False(t, ls_config.EnableGuardFile)
+	assert.Equal(t, ls_config.GracePeriod, 72)
+	assert.Equal(t, ls_config.SyncPeriod, 6)
+
+	ls.UpdateConfiguration(license_service.WithAPIKey("ABC"),
+		license_service.WithGracePeriod(24))
+	ls_config = ls.LicenseClient.LicenseClientConfiguration
+	assert.Equal(t, ls_config.GracePeriod, 24)
+	assert.Equal(t, ls_config.ApiKey, "ABC")
+
+}
+
+func TestCustomLicenseServiceConfigWithOAuth(t *testing.T) {
+
+	productCode := "test"
+	config_file, err := ReadConfig()
+	if err != nil {
+		t.Fatalf("failed to read config file: %v", err)
+	}
+
+	productAuth, exists := config_file.Products[productCode]
+
+	if !exists {
+		t.Fatalf("product code '%s' not found in configuration", productCode)
+	}
+
+	// in this mode, the crypto key is the same as the shared key. You can change it later
+	ls := license_service.NewLicenseServiceOAuth(config_file.ClientId, config_file.ClientSecret, config_file.CryptoProviderKey, productCode, auth.FromKey(productAuth.LicenseKey),
+		license_service.WithGracePeriod(72),
+		license_service.WithEnableGuardFile(false),
+		license_service.WithSyncPeriod(6),
+		license_service.WithVerbose(false),
+		license_service.WithVerifySignature(false))
+
+	assert.NotEqual(t, ls.DataStorage, license_file.DataStorage{})
+	assert.NotNil(t, ls.LicenseData)
+	assert.NotNil(t, ls.LicenseClient)
+	ls_config := ls.LicenseClient.LicenseClientConfiguration
+	cryptoKey, err := ls_config.CryptoProvider.GetKey()
+	assert.Nil(t, err)
+	assert.Equal(t, cryptoKey, config_file.CryptoProviderKey)
+	assert.False(t, ls_config.Verbose)
+	assert.False(t, ls_config.VerifySignature)
+	assert.False(t, ls_config.EnableGuardFile)
+	assert.Equal(t, ls_config.GracePeriod, 72)
+	assert.Equal(t, ls_config.SyncPeriod, 6)
+
 }

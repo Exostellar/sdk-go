@@ -238,6 +238,7 @@ func NewLicenseClientConfiguration(apiKey, sharedKey, productCode string) Licens
 }
 
 func NewLicenseClientConfigurationOAuth(clientId, clientSecret, cryptoKey, productCode string) LicenseClientConfiguration {
+
 	config := configuration.NewClientConfig(baseUrl, apiPrefix)
 
 	hardwareId, _ := machineid.ProtectedID(configuration.SdkName)
@@ -257,36 +258,4 @@ func NewLicenseClientConfigurationOAuth(clientId, clientSecret, cryptoKey, produ
 		VerifySignature:   true,
 		GracePeriod:       48,
 	}
-}
-
-func NewLicenseClientConfigurationCustom(cryptoProvider license_file.CryptoProvider, dataLocation license_file.DataLocation, isOauth bool, clientId, clientSecret, cryptoKey, apiKey, sharedKey, productCode string, gracePeriod, syncPeriond int) (LicenseClientConfiguration, error) {
-	config := configuration.NewClientConfig(baseUrl, apiPrefix)
-
-	hardwareId, _ := machineid.ProtectedID(configuration.SdkName)
-
-	if isOauth {
-		if cryptoKey == "" {
-			return LicenseClientConfiguration{}, fmt.Errorf("cryptoProvider key cannot be empty if using OAuth authentication")
-		} else {
-			cryptoProvider.SetKey(cryptoKey)
-		}
-	} else {
-		cryptoProvider.SetKey(sharedKey)
-	}
-
-	return LicenseClientConfiguration{
-		CryptoProvider:    cryptoProvider,
-		DataLocation:      dataLocation,
-		CoreConfiguration: config,
-		ApiKey:            apiKey,
-		SharedKey:         sharedKey,
-		ProductCode:       productCode,
-		HardwareId:        hardwareId,
-		VerifySignature:   true,
-		GracePeriod:       gracePeriod,
-		SyncPeriod:        syncPeriond,
-		IsOauth:           isOauth,
-		OauthClientID:     clientId,
-		OauthClientSecret: clientSecret,
-	}, nil
 }

@@ -34,21 +34,6 @@ type LicenseService struct {
 // If using OAuth, set the isOauth to true, input the clientId and clientSecret, and cryptoKey along with other arguments.
 // CryptoKey is used in the CryptoProvider as a password for encryption and decryption. In case of not using OAuth,
 // shared key is used as the password. That is why in case of using OAuth, inputing the crypto key is required.
-func (ls *LicenseService) Configure(isOauth bool, clientId, clientSecret, cryptoKey, apiKey, sharedKey, productCode string, verbose bool, verifySignature bool, enableGuardFile bool, cryptoProvider license_file.CryptoProvider, data_location license_file.DataLocation, gracePeriod, syncPeriod int) error {
-	config, err := license_client.NewLicenseClientConfigurationCustom(cryptoProvider, data_location, isOauth, clientId, clientSecret, cryptoKey, apiKey, sharedKey, productCode, gracePeriod, syncPeriod)
-	if err != nil {
-		return fmt.Errorf("failed to configure: %w", err)
-	}
-	config.Verbose = verbose
-	config.VerifySignature = verifySignature
-	config.EnableGuardFile = enableGuardFile
-	ls.LicenseClient = license_client.NewLicenseClient(config)
-	ls.DataStorage = license_file.DataStorage{
-		CryptoProvider: cryptoProvider,
-		DataLocation:   data_location,
-	}
-	return nil
-}
 
 type ConfigurationOption func(*LicenseService)
 
@@ -94,6 +79,50 @@ func WithEnableGuardFile(enableGuardFile bool) ConfigurationOption {
 	}
 }
 
+func WithAPIKey(apiKey string) ConfigurationOption {
+	return func(s *LicenseService) {
+		s.LicenseClient.ApiKey = apiKey
+	}
+}
+
+func WithSharedKey(sharedKey string) ConfigurationOption {
+	return func(s *LicenseService) {
+		s.LicenseClient.SharedKey = sharedKey
+	}
+}
+
+func WithProductCode(productCode string) ConfigurationOption {
+	return func(s *LicenseService) {
+		s.LicenseClient.ProductCode = productCode
+	}
+}
+
+func WithAuthData(authData auth.Auth) ConfigurationOption {
+
+	return func(s *LicenseService) {
+		if s.LicenseData == nil {
+			license_data := &objects.LicenseData{
+				AuthenticationData: authData,
+			}
+			s.LicenseData = license_data
+		} else {
+			s.LicenseData.AuthenticationData = authData
+		}
+	}
+}
+
+func WithClientID(cliendId string) ConfigurationOption {
+	return func(s *LicenseService) {
+		s.LicenseClient.OauthClientID = cliendId
+	}
+}
+
+func WithClientSecret(clientSecret string) ConfigurationOption {
+	return func(s *LicenseService) {
+		s.LicenseClient.OauthClientSecret = clientSecret
+	}
+}
+
 func NewLicenseService(apiKey, sharedKey, productCode string, authData auth.Auth, opts ...ConfigurationOption) *LicenseService {
 	// default
 	ls := LicenseService{}
@@ -136,6 +165,17 @@ func NewLicenseServiceOAuth(clientId, clientSecret, CryptoKey string, productCod
 	}
 	return &ls
 
+}
+
+func (ls *LicenseService) UpdateConfiguration(opts ...ConfigurationOption) error {
+	err := ls.validate()
+	if err != nil {
+		return err
+	}
+	for _, option := range opts {
+		option(ls)
+	}
+	return nil
 }
 
 func (ls *LicenseService) validate() error {

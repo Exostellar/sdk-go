@@ -50,6 +50,94 @@ func (ls *LicenseService) Configure(isOauth bool, clientId, clientSecret, crypto
 	return nil
 }
 
+type ConfigurationOption func(*LicenseService)
+
+func WithGracePeriod(gracePeriod int) ConfigurationOption {
+	return func(s *LicenseService) {
+		s.LicenseClient.GracePeriod = gracePeriod
+	}
+}
+
+func WithCryptoProvider(cryptoProvider license_file.CryptoProvider) ConfigurationOption {
+	return func(s *LicenseService) {
+		s.LicenseClient.CryptoProvider = cryptoProvider
+	}
+}
+
+func WithDataLocaion(dl license_file.DataLocation) ConfigurationOption {
+	return func(s *LicenseService) {
+		s.LicenseClient.DataLocation = dl
+	}
+}
+
+func WithSyncPeriod(syncPeriod int) ConfigurationOption {
+	return func(s *LicenseService) {
+		s.LicenseClient.SyncPeriod = syncPeriod
+	}
+}
+
+func WithVerbose(verbose bool) ConfigurationOption {
+	return func(s *LicenseService) {
+		s.LicenseClient.Verbose = verbose
+	}
+}
+
+func WithVerifySignature(verifySig bool) ConfigurationOption {
+	return func(s *LicenseService) {
+		s.LicenseClient.VerifySignature = verifySig
+	}
+}
+
+func WithEnableGuardFile(enableGuardFile bool) ConfigurationOption {
+	return func(s *LicenseService) {
+		s.LicenseClient.EnableGuardFile = enableGuardFile
+	}
+}
+
+func NewLicenseService(apiKey, sharedKey, productCode string, authData auth.Auth, opts ...ConfigurationOption) *LicenseService {
+	// default
+	ls := LicenseService{}
+	license_data := &objects.LicenseData{
+		AuthenticationData: authData,
+	}
+	ls.LicenseData = license_data
+	config := license_client.NewLicenseClientConfiguration(apiKey, sharedKey, productCode)
+	ls.LicenseClient = license_client.NewLicenseClient(config)
+	ls.DataStorage = license_file.DataStorage{
+		CryptoProvider: ls.LicenseClient.CryptoProvider,
+		DataLocation:   ls.LicenseClient.DataLocation,
+	}
+
+	// Apply provided options
+	for _, option := range opts {
+		option(&ls)
+	}
+	return &ls
+
+}
+
+func NewLicenseServiceOAuth(clientId, clientSecret, CryptoKey string, productCode string, authData auth.Auth, opts ...ConfigurationOption) *LicenseService {
+	// default
+	ls := LicenseService{}
+	license_data := &objects.LicenseData{
+		AuthenticationData: authData,
+	}
+	ls.LicenseData = license_data
+	config := license_client.NewLicenseClientConfigurationOAuth(clientId, clientSecret, CryptoKey, productCode)
+	ls.LicenseClient = license_client.NewLicenseClient(config)
+	ls.DataStorage = license_file.DataStorage{
+		CryptoProvider: ls.LicenseClient.CryptoProvider,
+		DataLocation:   ls.LicenseClient.DataLocation,
+	}
+
+	// Apply provided options
+	for _, option := range opts {
+		option(&ls)
+	}
+	return &ls
+
+}
+
 func (ls *LicenseService) validate() error {
 	if (ls.LicenseClient == license_client.LicenseClient{}) {
 		return errors.New("LicenseService.LicenseClient is empty. Please call the Configure function before using it")

@@ -215,7 +215,6 @@ func (config LicenseClientConfiguration) UrlPrefix() string {
 	return config.CoreConfiguration.UrlPrefix()
 }
 
-// deprecated
 func NewLicenseClientConfiguration(apiKey, sharedKey, productCode string) LicenseClientConfiguration {
 	config := configuration.NewClientConfig(baseUrl, apiPrefix)
 
@@ -228,8 +227,31 @@ func NewLicenseClientConfiguration(apiKey, sharedKey, productCode string) Licens
 		CryptoProvider:    &cryptoProvider,
 		DataLocation:      license_file.DefaultDataLocation{},
 		CoreConfiguration: config,
+		IsOauth:           false,
 		ApiKey:            apiKey,
 		SharedKey:         sharedKey,
+		ProductCode:       productCode,
+		HardwareId:        hardwareId,
+		VerifySignature:   true,
+		GracePeriod:       48,
+	}
+}
+
+func NewLicenseClientConfigurationOAuth(clientId, clientSecret, cryptoKey, productCode string) LicenseClientConfiguration {
+	config := configuration.NewClientConfig(baseUrl, apiPrefix)
+
+	hardwareId, _ := machineid.ProtectedID(configuration.SdkName)
+
+	cryptoProvider := license_file.DefaultCryptoProvider{}
+	cryptoProvider.SetKey(cryptoKey)
+
+	return LicenseClientConfiguration{
+		CryptoProvider:    &cryptoProvider,
+		DataLocation:      license_file.DefaultDataLocation{},
+		CoreConfiguration: config,
+		IsOauth:           true,
+		OauthClientID:     clientId,
+		OauthClientSecret: clientSecret,
 		ProductCode:       productCode,
 		HardwareId:        hardwareId,
 		VerifySignature:   true,

@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	"gitlab.com/l3178/sdk-go/core/models/objects"
-	"gitlab.com/l3178/sdk-go/license_service"
 )
 
 func ExampleOnlineActivation(productCode string) error {
@@ -13,7 +12,6 @@ func ExampleOnlineActivation(productCode string) error {
 	if err != nil {
 		return fmt.Errorf("unexpected error: %v", err) // Logs the error and stops the test if err is not nil
 	}
-	ls = &license_service.LicenseService{}
 	ctx := context.Background()
 	var ld *objects.LicenseData
 	ld, err = ls.ActivateLicense(ctx)

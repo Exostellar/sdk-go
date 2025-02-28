@@ -486,6 +486,21 @@ func (ls *LicenseService) SyncConsumption(ctx context.Context, requestOverage bo
 
 }
 
+// UpdateConsumption function calls the UpdateConsumption function in LicenseData and then stores the result to the license file.
+// Note that LicenseData.UpdateConsumption only update the local value of consumption in memory but LiceseServic.UpdateConsumption
+// stores the result to the storage.
+func (ls *LicenseService) UpdateConsumption(consumptions int) error {
+	err := ls.LicenseData.UpdateConsumption(consumptions)
+	if err != nil {
+		return fmt.Errorf("failed to update local consumptions: %w", err)
+	}
+	err = ls.DataStorage.SaveLicense(ls.LicenseData, ls.LicenseClient.LicenseClientConfiguration.HardwareId)
+	if err != nil {
+		return fmt.Errorf("failed to store license: %w", err)
+	}
+	return nil
+}
+
 // ReleaseFloatingLicense creates a request to release a floating license and sends it to the LicenseSpring API's floating release endpoint.
 // If the release is successful, it revokes the floating license locally and updates the license file with the new state.
 // revoking means the locally stored value of FloatingInUseDevices field of the license data will be decremented. We

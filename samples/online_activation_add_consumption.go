@@ -24,7 +24,7 @@ func ExampleOnlineActivationAddConsumption(productCode string) error {
 
 	ds := ls.DataStorage
 
-	ld.UpdateConsumption(1)
+	ls.UpdateConsumption(1)
 
 	licenseFile, _ := ds.LoadLicense(productCode)
 

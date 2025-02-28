@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"gitlab.com/l3178/sdk-go/core/models/objects"
 )
 
 func TestOnlineActivationConsumptionWithOauth(t *testing.T) {
@@ -18,8 +17,8 @@ func TestOnlineActivationConsumptionWithOauth(t *testing.T) {
 	}
 
 	ctx := context.Background()
-	var ld *objects.LicenseData
-	ld, err = ls.ActivateLicense(ctx)
+
+	_, err = ls.ActivateLicense(ctx)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -30,7 +29,7 @@ func TestOnlineActivationConsumptionWithOauth(t *testing.T) {
 
 	initial_consumption := licenseFile.LicenseData.TotalConsumptions
 
-	ld.UpdateConsumption(1)
+	ls.UpdateConsumption(1)
 
 	ls.SyncConsumption(ctx, false, 0)
 

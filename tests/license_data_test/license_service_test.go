@@ -126,7 +126,7 @@ func TestLicenseConsumption(t *testing.T) {
 		licenseFile, _ := ds.LoadLicense("testConsumption")
 		initial_consumption := licenseFile.LicenseData.TotalConsumptions
 
-		ld.UpdateConsumption(1)
+		ls.UpdateConsumption(1)
 
 		ls.SyncConsumption(ctx, false, 0)
 

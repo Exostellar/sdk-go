@@ -48,6 +48,33 @@ func ExampleActivateOfflineWithFile(useOAuth bool, productCode, path string) err
 
 }
 
+// ExampleRefreshOfflineWithFile gets the productCode and the path to the license refresh file
+func ExampleRefreshOfflineWithFile(useOAuth bool, productCode, path string) error {
+	ls, _, err := SetupClient(useOAuth, productCode)
+	if err != nil {
+		return fmt.Errorf("unexpected error: %v", err)
+	}
+	// path to the license activation file
+	err = ls.OfflineUpdate(path, true)
+
+	fmt.Println(err)
+
+	ds := ls.DataStorage
+	licenseFile, _ := ds.LoadLicense(productCode)
+
+	ld := licenseFile.LicenseData
+	PrintlnModule(ld)
+
+	fmt.Println(ld.ProductCode)
+	fmt.Println(ld.TotalConsumptions)
+	fmt.Println(ld.FloatingTimeout)
+	fmt.Println(ld.FloatingInUseDevices)
+	fmt.Println(ld.MaxFloatingUsers)
+
+	return nil
+
+}
+
 func ExampleOfflineDeactivation(useOAuth bool, productCode string) error {
 	ls, _, err := SetupClient(useOAuth, productCode)
 	if err != nil {

@@ -106,3 +106,50 @@ func parsePublicKey(key string) (*rsa.PublicKey, error) {
 
 	return publicKey.(*rsa.PublicKey), nil
 }
+
+func VerifySignatureV2OfflineRefresh(signature string, json []byte) error {
+	return VerifySignatureV2OfflineWithPubKeyRefresh(publicKey, signature, json)
+}
+
+func VerifySignatureV2OfflineWithPubKeyRefresh(publicKey, signature string, json []byte) error {
+	modifiedBody, err := RemoveBodySignatureRefresh(json)
+	if err != nil {
+		return fmt.Errorf("failed to process response body: %v", err)
+	}
+	key, err := parsePublicKey(publicKey)
+	if err != nil {
+		return err
+	}
+
+	h := sha256.New()
+	h.Write(modifiedBody)
+	hash := h.Sum(nil)
+
+	signatureDecoded, err := base64.StdEncoding.DecodeString(signature)
+	if err != nil {
+		return err
+	}
+
+	return rsa.VerifyPKCS1v15(key, crypto.SHA256, hash[:], signatureDecoded)
+
+}
+
+func RemoveBodySignatureRefresh(body []byte) ([]byte, error) {
+
+	o := orderedmap.New()
+
+	if err := o.UnmarshalJSON(body); err != nil {
+		return []byte{}, fmt.Errorf("failed to parse JSON: %v", err)
+	}
+
+	// o.Delete("license_signature")
+	o.Delete("license_signature_v2")
+
+	// Re-serialize the JSON
+	modifiedBody, err := o.MarshalJSON()
+	if err != nil {
+		return []byte{}, fmt.Errorf("failed to marshal JSON: %v", err)
+	}
+
+	return modifiedBody, nil
+}

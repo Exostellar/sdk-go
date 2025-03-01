@@ -1019,8 +1019,76 @@ func (ls *LicenseService) DeactivateOffline(customFilePath string) (string, erro
 	return path, err
 }
 
-func (ls *LicenseService) OfflineUpdate() {
+func (ls *LicenseService) OfflineUpdate(path string, resetConsumption bool) error {
 	// todo: to be implemented
 	// should get the path to the offline license refresh file and update the local license file.
-	// similar to CreateLicenseFromFile
+	// similar to CreateLicenseFromFile'
+
+	if err := ls.validate(); err != nil {
+		return err
+	}
+
+	dataStr, err := ls.DataStorage.LoadOfflineLicense(path)
+	if err != nil {
+		return fmt.Errorf("failed to load offline license: %w", err)
+	}
+
+	dataJSON, err := base64.StdEncoding.DecodeString(dataStr)
+	if err != nil {
+		return fmt.Errorf("failed to decode the offline licese response: %w", err)
+	}
+
+	var check_response core_response.CheckResponse
+	err = json.Unmarshal(dataJSON, &check_response)
+	if err != nil {
+		return fmt.Errorf("failed to unmarshal offline license response: %w", err)
+	}
+
+	conf := ls.LicenseClient.LicenseClientConfiguration
+
+	if check_response.LicenseSignature == "" || check_response.LicenseSignatureV2 == "" || check_response.OfflineSignature == "" {
+		return fmt.Errorf("license signature not found")
+	}
+
+	if check_response.HardwareID != conf.HardwareId {
+		return fmt.Errorf("the license does not belong to this device")
+	}
+
+	if check_response.ProductDetails.ShortCode != conf.ProductCode {
+		return fmt.Errorf("the license does not belong to this product")
+	}
+
+	// Check license signature v2
+	err = auth.VerifySignatureV2OfflineRefresh(check_response.LicenseSignatureV2, dataJSON)
+	if err != nil {
+		return fmt.Errorf("license signature is not valid: %v", err)
+	}
+
+	dateValue, err := ExtractDate(dataJSON)
+	if err != nil {
+		return fmt.Errorf("failed to extract date from json response: %w", err)
+	}
+
+	generatedSignature := conf.OfflineLicenseSignature(dateValue, ls.LicenseData.AuthenticationData)
+
+	if check_response.OfflineSignature != generatedSignature {
+		return fmt.Errorf("the license does not belong to this product")
+	}
+
+	ld := ls.LicenseData
+
+	if !resetConsumption && ld.LicenseType == check_response.LicenseType.Consumption() {
+		local_consumption := ld.LocalConsumptions
+		ls.UpdateData(check_response.LicenseResponse, check_response.LicenseEnabled, check_response.IsExpired, resetConsumption)
+		ld.UpdateConsumption(local_consumption)
+		ls.UpdateData(check_response.LicenseResponse, check_response.LicenseEnabled, check_response.IsExpired, resetConsumption)
+	} else {
+		ls.UpdateData(check_response.LicenseResponse, check_response.LicenseEnabled, check_response.IsExpired, resetConsumption)
+	}
+	err = ls.DataStorage.SaveLicense(ld, conf.HardwareId)
+	if err != nil {
+		return fmt.Errorf("failed to store license: %w", err)
+	}
+	return nil
+
 }

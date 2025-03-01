@@ -22,19 +22,29 @@ type CustomTime struct {
 	time.Time
 }
 
-// UnmarshalJSON defines how to parse a custom time format
+// UnmarshalJSON attempts to parse time in two different formats
 func (ct *CustomTime) UnmarshalJSON(b []byte) error {
-	// Remove quotes from the JSON string
+	// Remove surrounding quotes
 	s := string(b)
-	s = s[1 : len(s)-1] // Trim surrounding quotes
+	s = s[1 : len(s)-1]
 
-	layout := "Mon Jan 02 2006 15:04:05 GMT-0700"
-
-	t, err := time.Parse(layout, s)
-	if err != nil {
-		return fmt.Errorf("failed to parse time: %v", err)
+	// Define both possible formats
+	formats := []string{
+		"Mon Jan 02 2006 15:04:05 GMT-0700", // Zero-padded day (02)
+		"Mon Jan 2 2006 15:04:05 GMT-0700",  // Non-zero-padded day (2)
 	}
 
-	ct.Time = t
-	return nil
+	var parsedTime time.Time
+	var err error
+
+	// Try parsing with each format
+	for _, layout := range formats {
+		parsedTime, err = time.Parse(layout, s)
+		if err == nil {
+			ct.Time = parsedTime
+			return nil
+		}
+	}
+
+	return fmt.Errorf("failed to parse time: %v", err)
 }

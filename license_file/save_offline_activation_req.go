@@ -135,6 +135,10 @@ func (ds *DataStorage) LoadOfflineResponse(filePath string, enabledGuardFile boo
 	return data, nil
 }
 
+func (ds *DataStorage) LoadOfflineLicense(filePath string) (string, error) {
+	return ReadStringData(filePath)
+}
+
 func (ds *DataStorage) RemoveOfflineActivationData(responseFilePath string) error {
 	data_location := ds.DataLocation
 	guard_path, err := data_location.OfflineGuardPath()

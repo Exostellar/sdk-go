@@ -7,6 +7,11 @@ type CheckResponse struct {
 	LicenseActive  bool `json:"license_active,omitempty"`
 	LicenseEnabled bool `json:"license_enabled,omitempty"`
 	IsExpired      bool `json:"is_expired,omitempty"`
+
+	LicenseSignatureV2 string     `json:"license_signature_v2,omitempty"`
+	OfflineSignature   string     `json:"offline_signature,omitempty"`
+	HardwareID         string     `json:"hardware_id,omitempty"`
+	Date               CustomTime `json:"date,omitempty"`
 }
 
 type LocalCheckResponse struct {

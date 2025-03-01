@@ -18,6 +18,7 @@ func main() {
 	// Default for offline license activation file path is ~/Desktop/ls_activation.lic
 	samples.ExampleActivateOfflineWithFile(false, "your-offline-product-code", "license activatin file path")
 	samples.ExampleOfflineDeactivation(false, "your-offline-product-code")
+	samples.ExampleRefreshOfflineWithFile(false, "your-offline-product-code", "license refresh file path") // no default location!
 
 	//--- license activation using new licenseService Module ---//
 	samples.ExampleOnlineActivation(false, "your-online-license-product-code")

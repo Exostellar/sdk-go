@@ -15,7 +15,6 @@ type ProductAuth struct {
 }
 
 type Config struct {
-	IsOauth           bool                   `yaml:"isOauth,omitempty"`
 	ClientId          string                 `yaml:"clientId,omitempty"`
 	ClientSecret      string                 `yaml:"clientSecret,omitempty"`
 	CryptoProviderKey string                 `yaml:"cryptoProviderKey"`

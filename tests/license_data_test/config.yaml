@@ -1,4 +1,3 @@
-isOauth: true
 clientId: "your-client-id"
 clientSecret: "your-client-secret"
 cryptoProviderKey: "your-crypto-provider-key" # required if using oauth

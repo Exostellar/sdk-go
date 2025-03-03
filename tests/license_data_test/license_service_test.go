@@ -237,7 +237,10 @@ func TestLicenseFloatingBorrow(t *testing.T) {
 	})
 }
 
-// Test customizable configuration
+// Test Customizable Configuration validates the correct setup of the LicenseService configuration.
+//
+// This sample test ensures that the LicenseService is properly configured with custom parameters.
+// Make sure to include the API and Shared keys in `config.yaml` before running this test.
 func TestCustomLicenseServiceConfigWithoutOAuth(t *testing.T) {
 
 	productCode := "test"
@@ -281,6 +284,10 @@ func TestCustomLicenseServiceConfigWithoutOAuth(t *testing.T) {
 
 }
 
+// Test Customizable Configuration validates the correct setup of the LicenseService configuration.
+//
+// This sample test ensures that the LicenseService is properly configured with custom parameters.
+// Make sure to include the client ID and secret in `config.yaml` before running this test.
 func TestCustomLicenseServiceConfigWithOAuth(t *testing.T) {
 
 	productCode := "test"

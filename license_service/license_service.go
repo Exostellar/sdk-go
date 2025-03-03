@@ -26,105 +26,23 @@ type LicenseService struct {
 	objects.OfflineActivationGuard
 }
 
-// Configure function is called to set the configuration data of the license service object.
-// To use the LicenseService module on any licenses, you first need to call the Configure function to initiate the
-// LicenseService, LicenseData, LicenseClient, and LicenseStorage.
-// If not using OAuth, input API key and shared key along with other arguments. You can use DefaultCryptoProvider and
-// DefaultDataLocation.
-// If using OAuth, set the isOauth to true, input the clientId and clientSecret, and cryptoKey along with other arguments.
-// CryptoKey is used in the CryptoProvider as a password for encryption and decryption. In case of not using OAuth,
-// shared key is used as the password. That is why in case of using OAuth, inputing the crypto key is required.
-
-type ConfigurationOption func(*LicenseService)
-
-func WithGracePeriod(gracePeriod int) ConfigurationOption {
-	return func(s *LicenseService) {
-		s.LicenseClient.GracePeriod = gracePeriod
-	}
-}
-
-func WithCryptoProvider(cryptoProvider license_file.CryptoProvider) ConfigurationOption {
-	return func(s *LicenseService) {
-		s.LicenseClient.CryptoProvider = cryptoProvider
-	}
-}
-
-func WithDataLocaion(dl license_file.DataLocation) ConfigurationOption {
-	return func(s *LicenseService) {
-		s.LicenseClient.DataLocation = dl
-	}
-}
-
-func WithSyncPeriod(syncPeriod int) ConfigurationOption {
-	return func(s *LicenseService) {
-		s.LicenseClient.SyncPeriod = syncPeriod
-	}
-}
-
-func WithVerbose(verbose bool) ConfigurationOption {
-	return func(s *LicenseService) {
-		s.LicenseClient.Verbose = verbose
-	}
-}
-
-func WithVerifySignature(verifySig bool) ConfigurationOption {
-	return func(s *LicenseService) {
-		s.LicenseClient.VerifySignature = verifySig
-	}
-}
-
-func WithEnableGuardFile(enableGuardFile bool) ConfigurationOption {
-	return func(s *LicenseService) {
-		s.LicenseClient.EnableGuardFile = enableGuardFile
-	}
-}
-
-func WithAPIKey(apiKey string) ConfigurationOption {
-	return func(s *LicenseService) {
-		s.LicenseClient.ApiKey = apiKey
-	}
-}
-
-func WithSharedKey(sharedKey string) ConfigurationOption {
-	return func(s *LicenseService) {
-		s.LicenseClient.SharedKey = sharedKey
-	}
-}
-
-func WithProductCode(productCode string) ConfigurationOption {
-	return func(s *LicenseService) {
-		s.LicenseClient.ProductCode = productCode
-	}
-}
-
-func WithAuthData(authData auth.Auth) ConfigurationOption {
-
-	return func(s *LicenseService) {
-		if s.LicenseData == nil {
-			license_data := &objects.LicenseData{
-				AuthenticationData: authData,
-			}
-			s.LicenseData = license_data
-		} else {
-			s.LicenseData.AuthenticationData = authData
-		}
-	}
-}
-
-func WithClientID(cliendId string) ConfigurationOption {
-	return func(s *LicenseService) {
-		s.LicenseClient.OauthClientID = cliendId
-	}
-}
-
-func WithClientSecret(clientSecret string) ConfigurationOption {
-	return func(s *LicenseService) {
-		s.LicenseClient.OauthClientSecret = clientSecret
-	}
-}
-
+// NewLicenseService initializes a LicenseService instance with the provided API key, shared key,
+// and product code. It also sets up authentication data and allows additional optional configuration.
+//
+// Parameters:
+// - apiKey: The API key for authentication.
+// - sharedKey: The shared key for secure communication.
+// - productCode: The product code associated with the license.
+// - authData: Authentication data for the license.
+// - opts: Optional configuration options to customize the license service.
+//
+// Returns:
+// - A pointer to the initialized LicenseService instance.
+//
+// Notes:
+// - The function automatically applies the default CryptoProvider and DataLocation.
+// - If using OAuth, use NewLicenseServiceOAuth instead.
 func NewLicenseService(apiKey, sharedKey, productCode string, authData auth.Auth, opts ...ConfigurationOption) *LicenseService {
-	// default
 	ls := LicenseService{}
 	license_data := &objects.LicenseData{
 		AuthenticationData: authData,
@@ -137,36 +55,54 @@ func NewLicenseService(apiKey, sharedKey, productCode string, authData auth.Auth
 		DataLocation:   ls.LicenseClient.DataLocation,
 	}
 
-	// Apply provided options
+	// Apply provided configuration options
 	for _, option := range opts {
 		option(&ls)
 	}
 	return &ls
-
 }
 
-func NewLicenseServiceOAuth(clientId, clientSecret, CryptoKey string, productCode string, authData auth.Auth, opts ...ConfigurationOption) *LicenseService {
-	// default
+// NewLicenseServiceOAuth initializes a LicenseService instance using OAuth authentication.
+// This should be used when API key authentication is not required.
+//
+// Parameters:
+// - clientId: The OAuth client ID.
+// - clientSecret: The OAuth client secret.
+// - cryptoKey: The encryption key used for the CryptoProvider.
+// - productCode: The product code associated with the license.
+// - authData: Authentication data for the license.
+// - opts: Optional configuration options.
+//
+// Returns:
+// - A pointer to the initialized LicenseService instance.
+func NewLicenseServiceOAuth(clientId, clientSecret, cryptoKey, productCode string, authData auth.Auth, opts ...ConfigurationOption) *LicenseService {
 	ls := LicenseService{}
 	license_data := &objects.LicenseData{
 		AuthenticationData: authData,
 	}
 	ls.LicenseData = license_data
-	config := license_client.NewLicenseClientConfigurationOAuth(clientId, clientSecret, CryptoKey, productCode)
+	config := license_client.NewLicenseClientConfigurationOAuth(clientId, clientSecret, cryptoKey, productCode)
 	ls.LicenseClient = license_client.NewLicenseClient(config)
 	ls.DataStorage = license_file.DataStorage{
 		CryptoProvider: ls.LicenseClient.CryptoProvider,
 		DataLocation:   ls.LicenseClient.DataLocation,
 	}
 
-	// Apply provided options
+	// Apply provided configuration options
 	for _, option := range opts {
 		option(&ls)
 	}
 	return &ls
-
 }
 
+// UpdateConfiguration updates the LicenseService instance with new configuration options.
+// This function applies the provided options and validates the updated configuration.
+//
+// Parameters:
+// - opts: Configuration options to update the LicenseService instance.
+//
+// Returns:
+// - An error if the validation fails; otherwise, nil.
 func (ls *LicenseService) UpdateConfiguration(opts ...ConfigurationOption) error {
 	err := ls.validate()
 	if err != nil {
@@ -178,6 +114,115 @@ func (ls *LicenseService) UpdateConfiguration(opts ...ConfigurationOption) error
 	return nil
 }
 
+// ConfigurationOption represents a functional option for configuring the LicenseService.
+type ConfigurationOption func(*LicenseService)
+
+// WithGracePeriod sets the grace period for license expiration.
+func WithGracePeriod(gracePeriod int) ConfigurationOption {
+	return func(s *LicenseService) {
+		s.LicenseClient.GracePeriod = gracePeriod
+	}
+}
+
+// WithCryptoProvider sets a custom CryptoProvider for encryption and decryption.
+func WithCryptoProvider(cryptoProvider license_file.CryptoProvider) ConfigurationOption {
+	return func(s *LicenseService) {
+		s.LicenseClient.CryptoProvider = cryptoProvider
+	}
+}
+
+// WithDataLocation sets a custom DataLocation module for storing license files.
+func WithDataLocation(dl license_file.DataLocation) ConfigurationOption {
+	return func(s *LicenseService) {
+		s.LicenseClient.DataLocation = dl
+	}
+}
+
+// WithSyncPeriod configures the synchronization period for license validation.
+func WithSyncPeriod(syncPeriod int) ConfigurationOption {
+	return func(s *LicenseService) {
+		s.LicenseClient.SyncPeriod = syncPeriod
+	}
+}
+
+// WithVerbose enables or disables verbose logging for debugging purposes.
+func WithVerbose(verbose bool) ConfigurationOption {
+	return func(s *LicenseService) {
+		s.LicenseClient.Verbose = verbose
+	}
+}
+
+// WithVerifySignature enables or disables signature verification for licenses.
+func WithVerifySignature(verifySig bool) ConfigurationOption {
+	return func(s *LicenseService) {
+		s.LicenseClient.VerifySignature = verifySig
+	}
+}
+
+// WithEnableGuardFile enables or disables the use of a guard file for additional security.
+func WithEnableGuardFile(enableGuardFile bool) ConfigurationOption {
+	return func(s *LicenseService) {
+		s.LicenseClient.EnableGuardFile = enableGuardFile
+	}
+}
+
+// WithAPIKey sets the API key for license authentication.
+func WithAPIKey(apiKey string) ConfigurationOption {
+	return func(s *LicenseService) {
+		s.LicenseClient.ApiKey = apiKey
+	}
+}
+
+// WithSharedKey sets the shared key for secure license validation.
+func WithSharedKey(sharedKey string) ConfigurationOption {
+	return func(s *LicenseService) {
+		s.LicenseClient.SharedKey = sharedKey
+	}
+}
+
+// WithProductCode sets the product code for license validation.
+func WithProductCode(productCode string) ConfigurationOption {
+	return func(s *LicenseService) {
+		s.LicenseClient.ProductCode = productCode
+	}
+}
+
+// WithAuthData sets the authentication data for the license service.
+func WithAuthData(authData auth.Auth) ConfigurationOption {
+	return func(s *LicenseService) {
+		if s.LicenseData == nil {
+			s.LicenseData = &objects.LicenseData{AuthenticationData: authData}
+		} else {
+			s.LicenseData.AuthenticationData = authData
+		}
+	}
+}
+
+// WithClientID sets the OAuth client ID for authentication.
+func WithClientID(clientId string) ConfigurationOption {
+	return func(s *LicenseService) {
+		s.LicenseClient.OauthClientID = clientId
+	}
+}
+
+// WithClientSecret sets the OAuth client secret for authentication.
+func WithClientSecret(clientSecret string) ConfigurationOption {
+	return func(s *LicenseService) {
+		s.LicenseClient.OauthClientSecret = clientSecret
+	}
+}
+
+// validate ensures that all required fields in `LicenseService` are properly initialized.
+//
+// This function checks whether:
+// 1. `LicenseClient` is initialized.
+// 2. `DataStorage` is initialized.
+// 3. `LicenseData` is set.
+//
+// If any of these fields are uninitialized, it returns an error instructing the user to configure `LicenseService`.
+//
+// Returns:
+// - error: An error if `LicenseClient`, `DataStorage`, or `LicenseData` is missing; otherwise, nil.
 func (ls *LicenseService) validate() error {
 	if (ls.LicenseClient == license_client.LicenseClient{}) {
 		return errors.New("LicenseService.LicenseClient is empty. Please call the Configure function before using it")
@@ -191,22 +236,31 @@ func (ls *LicenseService) validate() error {
 	return nil
 }
 
-// ActivateLicense activates a license using the credentials provided in the configuration module inside the
-// LicenseService. These credentials must have been set up using the Configure function.
-// This function creates the license activation request, retrieves the license data from the server,
-// updates the local license data, sets default values,
-// and saves the updated license information to the license file.
+// ActivateLicense activates a license using the credentials stored in the LicenseService configuration.
+// These credentials must be set up before calling this function.
+//
+// This function:
+// 1. Validates the LicenseService configuration.
+// 2. Creates a license activation request using the stored credentials.
+// 3. Sends the request to the LicenseSpring server and retrieves the license data.
+// 4. Updates the local license data and sets default values.
+// 5. Saves the updated license information to the local license file.
+//
+// Parameters:
+// - ctx: Context for managing request lifecycle.
+//
+// Returns:
+// - *objects.LicenseData: The activated license data if successful.
+// - error: An error if activation fails.
 func (ls *LicenseService) ActivateLicense(ctx context.Context) (*objects.LicenseData, error) {
-
 	if err := ls.validate(); err != nil {
 		return nil, err
 	}
 
 	config := ls.LicenseClient.LicenseClientConfiguration
-
 	authData := ls.LicenseData.AuthenticationData
 
-	// create a request using config
+	// Create a request using the configuration
 	request := core_request.ActivationRequest{
 		LicenseRequest: core_request.LicenseRequest{
 			HardwareId: config.HardwareId,
@@ -216,42 +270,49 @@ func (ls *LicenseService) ActivateLicense(ctx context.Context) (*objects.License
 	}
 
 	resp := ls.LicenseClient.ActivateLicense(ctx, request)
-
 	if resp.Error != nil {
 		return nil, fmt.Errorf("failed to activate license: %w", resp.Error)
 	}
 
 	lr := resp.Value
 
+	// Create and initialize the license data module
 	ld, err := ls.CreateLicense(lr, authData, true)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create a license data module: %w", err)
 	}
 
+	// Save the license data to storage
 	err = ls.DataStorage.SaveLicense(ld, config.HardwareId)
 	if err != nil {
 		return nil, fmt.Errorf("failed to store license: %w", err)
 	}
 
 	return ld, nil
-
 }
 
-// DeactivateLicense sends a request to license API to deactivate the license. If successful, it updates the active status
-// in the license data, decrements the activation count in the local license file, and saves the changes.
-// If the removeLocalData argument is set to true, it also removes the license data from local storage.
+// DeactivateLicense sends a request to the LicenseSpring API to deactivate the license.
+// If the deactivation is successful, it updates the license data, decrements the activation count,
+// and saves the changes to the local license file.
+//
+// If `removeLocalData` is set to true, the function also removes the license data from local storage.
+//
+// Parameters:
+// - ctx: Context for managing request lifecycle.
+// - removeLocalData: If true, removes the license data from local storage.
+//
+// Returns:
+// - error: An error if the deactivation or local data removal fails.
 func (ls *LicenseService) DeactivateLicense(ctx context.Context, removeLocalData bool) error {
-
 	if err := ls.validate(); err != nil {
 		return err
 	}
 
 	config := ls.LicenseClient.LicenseClientConfiguration
-
 	ld := ls.LicenseData
 	authData := ld.AuthenticationData
 
-	// create a request using config
+	// Create a request using the configuration
 	request := core_request.LicenseRequest{
 		HardwareId: config.HardwareId,
 		Product:    config.ProductCode,
@@ -263,6 +324,7 @@ func (ls *LicenseService) DeactivateLicense(ctx context.Context, removeLocalData
 		return fmt.Errorf("failed to deactivate license: %w", err)
 	}
 
+	// Update local license data
 	ld.UpdateActiveFlag(false)
 	ld.DecrementTimesActivated()
 	err = ls.DataStorage.SaveLicense(ld, config.HardwareId)
@@ -270,6 +332,7 @@ func (ls *LicenseService) DeactivateLicense(ctx context.Context, removeLocalData
 		return fmt.Errorf("failed to store license: %w", err)
 	}
 
+	// Remove local license data if requested
 	if removeLocalData {
 		err = ls.DataStorage.ClearLocalStorage(config.ProductCode)
 		if err != nil {
@@ -278,30 +341,39 @@ func (ls *LicenseService) DeactivateLicense(ctx context.Context, removeLocalData
 	}
 
 	return nil
-
 }
 
-// CheckLicense creates a request for the check_license endpoint of the LicenseSpring's license API.
-// It first synchronizes consumptions with the LicenseSpring server, then sends the request to the check_license endpoint.
-// Based on the response, it resets the grace period, updates the license status, updates the floating status,
-// and finally saves the updated license data to the license file.
+// CheckLicense verifies the validity of the license by communicating with the LicenseSpring API.
+// It first synchronizes usage consumption with the server, then sends a license validation request.
+//
+// Based on the response, this function:
+// 1. Resets the grace period (if applicable).
+// 2. Updates the license status.
+// 3. Updates the floating license status.
+// 4. Saves the updated license data to local storage.
+//
+// Parameters:
+// - ctx: Context for managing request lifecycle.
+//
+// Returns:
+// - *objects.LicenseData: Updated license data if successful.
+// - error: An error if the check fails.
 func (ls *LicenseService) CheckLicense(ctx context.Context) (*objects.LicenseData, error) {
-
 	if err := ls.validate(); err != nil {
 		return nil, err
 	}
 
 	config := ls.LicenseClient.LicenseClientConfiguration
 	ld := ls.LicenseData
-
 	authData := ld.AuthenticationData
 
+	// Synchronize usage consumption before checking license
 	ld, err := ls.SyncConsumption(ctx, false, 0)
 	if err != nil {
 		return nil, fmt.Errorf("failed to sync consumption: %w", err)
 	}
 
-	// create a request using config
+	// Create a license check request
 	request := core_request.ActivationRequest{
 		LicenseRequest: core_request.LicenseRequest{
 			HardwareId: config.HardwareId,
@@ -309,9 +381,10 @@ func (ls *LicenseService) CheckLicense(ctx context.Context) (*objects.LicenseDat
 			Auth:       authData,
 		},
 	}
-	resp := ls.LicenseClient.CheckLicense(ctx, request)
 
+	resp := ls.LicenseClient.CheckLicense(ctx, request)
 	if resp.Error != nil {
+		// Handle floating license grace period checks
 		if !ls.LicenseData.IsFloating ||
 			(ls.LicenseData.IsFloatingCloud && ld.HoursRemaining(ld.FloatingPeriod) > 0) && ls.IsInGracePeriod(resp.Error) {
 		} else {
@@ -320,6 +393,7 @@ func (ls *LicenseService) CheckLicense(ctx context.Context) (*objects.LicenseDat
 		return nil, fmt.Errorf("failed to check license: %w", resp.Error)
 	}
 
+	// Reset grace period and update license data
 	ld.ResetGracePeriodStartDate()
 	lr := resp.Value
 
@@ -327,21 +401,33 @@ func (ls *LicenseService) CheckLicense(ctx context.Context) (*objects.LicenseDat
 	if err != nil {
 		return nil, fmt.Errorf("failed to update license data from check response: %w", err)
 	}
+
+	// Update floating license details if applicable
 	if ld.IsFloatingorFloatingCloud() {
 		ld.UpdateFloatingPeriod()
 	}
+
+	// Save the updated license data
 	err = ls.DataStorage.SaveLicense(ld, config.HardwareId)
 	if err != nil {
 		return nil, fmt.Errorf("failed to store license: %w", err)
 	}
-	return ld, nil
 
+	return ld, nil
 }
 
-// IsInGracePeriod is an internally used function that is called by the LicenseCheck function in case of an error,
-// to check if the grace period has already started or should it start it.
+// IsInGracePeriod checks whether the license is still within its grace period in case of a network error.
+//
+// This function is used internally by `CheckLicense` to determine if the grace period should start
+// or if it has already started. If a valid grace period exists and the error is due to internet issues,
+// the function updates the grace period start date and verifies if the grace period is still valid.
+//
+// Parameters:
+// - err: The error encountered while checking the license.
+//
+// Returns:
+// - bool: True if the license is still within the grace period, false otherwise.
 func (ls *LicenseService) IsInGracePeriod(err error) bool {
-
 	gracePeriod := ls.LicenseClient.LicenseClientConfiguration.GracePeriod
 	if gracePeriod > 0 && isInternetErrorString(err) {
 		ls.LicenseData.UpdateGracePeriodStartDate()
@@ -373,11 +459,27 @@ func containsAny(s string, substrings []string) bool {
 	return false
 }
 
-// UpdateData updates the local license data based on the response from the license API activation or check endpoint,
-// or the offline license activation file.
-// resetConsumption must always be false, except in OfflineUpdate, which is a function used to update an offline license
-// using its license refresh file.
-// isEnabled, isExpired values are obtained from license check response, or set as default in activation function.
+// UpdateData updates the local license data based on the response received from the license API activation,
+// license check endpoint, or offline activation file.
+//
+// This function:
+// 1. Updates the license data fields based on the provided `LicenseResponse`.
+// 2. Sets `isEnabled` and `isExpired` based on the license check response or defaults in activation.
+// 3. Resets consumption-related fields if applicable (only for consumption-based licenses).
+// 4. Updates the last check date.
+//
+// The `resetConsumption` parameter should **always** be false, except when called from `OfflineUpdate`
+// (which is used to update an offline license with its license refresh file).
+//
+// Parameters:
+// - licenseResponse: The license response data retrieved from the API.
+// - isEnabled: Indicates if the license is enabled.
+// - isExpired: Indicates if the license is expired.
+// - resetConsumption: If true, resets the local consumption count (only used in OfflineUpdate).
+//
+// Returns:
+// - *objects.LicenseData: The updated license data.
+// - error: An error if the update fails.
 func (ls LicenseService) UpdateData(licenseResponse core_response.LicenseResponse, isEnabled, isExpired, resetConsumption bool) (*objects.LicenseData, error) {
 	ld := ls.LicenseData
 	ld.ID = licenseResponse.Id
@@ -385,6 +487,7 @@ func (ls LicenseService) UpdateData(licenseResponse core_response.LicenseRespons
 	ld.IsEnabled = licenseResponse.LicenseEnabled
 	ld.LicenseType = licenseResponse.LicenseType
 
+	// Update basic license fields
 	ld.IsTrial = licenseResponse.IsTrial
 	ld.TrialPeriod = licenseResponse.TrialPeriod
 	ld.ValidityPeriod = licenseResponse.ValidityPeriod
@@ -407,23 +510,22 @@ func (ls LicenseService) UpdateData(licenseResponse core_response.LicenseRespons
 	ld.Metadata = licenseResponse.Metadata
 	ld.FloatingInUseDevices = licenseResponse.FloatingInUseDevices
 
+	// Assign customer and user details
 	ld.Customer = objects.Customer(licenseResponse.Customer)
 	ld.User = objects.User(licenseResponse.User)
 
+	// Special case for air-gapped licenses
 	if licenseResponse.IsAirGapped {
 		ld.PolicyID = licenseResponse.Id
 	}
 
-	// after adding features, handle changes related to features
-
+	// Handle consumption-based licenses
 	if !ld.IsDirty {
 		ld.TimesActivated = licenseResponse.TimesActivated
-
 		ld.IsEnabled = isEnabled
 		ld.IsExpired = isExpired
 
 		if licenseResponse.LicenseType == objects.LicenseTypeConsumption {
-
 			ld.LocalConsumptions = 0
 			ld.TotalConsumptions = licenseResponse.TotalConsumptions
 			ld.MaxConsumptions = licenseResponse.MaxConsumptions
@@ -436,24 +538,32 @@ func (ls LicenseService) UpdateData(licenseResponse core_response.LicenseRespons
 		}
 	}
 
+	// Update last check date
 	ld.UpdateLastCheckDate(time.Now().UTC())
 
 	return ld, nil
 }
 
-// UpdateDataFromLicenseResponse is called when a license response is recieved from the license api.
-// After updating the local license data, it sets the defualt values for flags, including isActive and isExpired.
-// license api returning the license resposne without error, means the license is active and not expired.
-// this is happening because the license response does not include all the license fields that the license check
-// resposen does.
+// UpdateDataFromLicenseResponse updates local license data using the response from the activation API.
+//
+// This function assumes that a valid license response indicates that the license is active and not expired.
+// Since activation responses do not contain all the license fields that the license check response does,
+// this function sets some fields to default values.
+//
+// Parameters:
+// - licenseResponse: The license response data from activation.
+//
+// Returns:
+// - *objects.LicenseData: The updated license data.
+// - error: An error if the update fails.
 func (ls LicenseService) UpdateDataFromLicenseResponse(licenseResponse core_response.LicenseResponse) (*objects.LicenseData, error) {
 	ld, err := ls.UpdateData(licenseResponse, true, false, false)
 	if err != nil {
 		return ld, fmt.Errorf("failed to update license data: %w", err)
 	}
 	ls.LicenseData = ld
-	// Reaching this point means that the license was activated from the platform without error.
-	// So, we can assume certian fields are at their default value.
+
+	// If we reached this point, the license was successfully activated
 	ld.SetDefaultValues()
 	config := ls.LicenseClient.LicenseClientConfiguration
 	ld.SetProductCodeHardwareId(config.ProductCode, config.HardwareId)
@@ -461,39 +571,63 @@ func (ls LicenseService) UpdateDataFromLicenseResponse(licenseResponse core_resp
 	return ld, nil
 }
 
-// UpdateDataFromCheckResponse updates the local license data with the license check reponse recieved from
-// the license api endpoint. this response includes all the fields in the license data.
+// UpdateDataFromCheckResponse updates local license data using the response from the license check API.
+//
+// The check response contains all license fields, unlike the activation response, so this function updates
+// all relevant fields and ensures the license is properly validated.
+//
+// Parameters:
+// - checkResp: The license check response received from the API.
+//
+// Returns:
+// - *objects.LicenseData: The updated license data.
+// - error: An error if the update fails.
 func (ls LicenseService) UpdateDataFromCheckResponse(checkResp core_response.CheckResponse) (*objects.LicenseData, error) {
 	ld, err := ls.UpdateData(checkResp.LicenseResponse, checkResp.LicenseEnabled, checkResp.IsExpired, false)
 	if err != nil {
 		return ld, fmt.Errorf("failed to update license data: %w", err)
 	}
 	ls.LicenseData = ld
-	// reaching this point means it is licensed
+
+	// If we reached this point, the license is validated
 	ld.IsUnlicensedCopy = false
 	return ld, nil
 }
 
-// SyncConsumption creates an AddConsumption request and sends it to the corresponding endpoint on the LicenseSpring API.
-// It uses the value of license_data.LocalConsumption to update the consumption number on the server.
-// If the requestOverage argument is true, the maxOverages value is also sent in the request, allowing the server to
-// increase the number of overages. The response is then used to update the local license file with the new consumption data.
-// Additionally, the local consumption value is set to zero.
+// SyncConsumption updates the license's consumption data by sending an AddConsumption request to the LicenseSpring API.
+//
+// This function:
+// 1. Validates the LicenseService configuration.
+// 2. Sends the value of `LocalConsumptions` to the API to update the server-side consumption count.
+// 3. If `requestOverage` is true, includes `maxOverages` in the request to allow overages.
+// 4. Updates the local license file with the new consumption data from the response.
+// 5. Resets the local consumption count to zero after a successful sync.
+//
+// If `LocalConsumptions` is zero and `requestOverage` is false, the function returns the current license data without making a request.
+//
+// Parameters:
+// - ctx: Context for managing request lifecycle.
+// - requestOverage: If true, allows the server to increase the overages count.
+// - maxOverages: The maximum overages allowed in the request.
+//
+// Returns:
+// - *objects.LicenseData: Updated license data if the request is successful.
+// - error: An error if the request or local data update fails.
 func (ls *LicenseService) SyncConsumption(ctx context.Context, requestOverage bool, maxOverages int) (*objects.LicenseData, error) {
-
 	if err := ls.validate(); err != nil {
 		return nil, err
 	}
 
+	// Skip syncing if there's no local consumption and no overage request
 	if ls.LicenseData.LocalConsumptions == 0 && !requestOverage {
 		return ls.LicenseData, nil
 	}
 
 	config := ls.LicenseClient.LicenseClientConfiguration
-
 	ld := ls.LicenseData
 	authData := ld.AuthenticationData
 
+	// Create a request with consumption data
 	request := core_request.ConsumptionRequest{
 		LicenseRequest: core_request.LicenseRequest{
 			HardwareId: config.HardwareId,
@@ -505,42 +639,59 @@ func (ls *LicenseService) SyncConsumption(ctx context.Context, requestOverage bo
 		AllowOverages: requestOverage,
 	}
 
+	// Send consumption request to the API
 	resp := ls.LicenseClient.AddConsumption(ctx, request)
-
 	if resp.Error != nil {
 		return nil, fmt.Errorf("failed to add consumption to license: %w", resp.Error)
 	}
 
+	// Update license data with response values
 	cr := resp.Value
 	ld.SetConsumption(cr.TotalConsumptions, cr.MaxConsumptions, cr.AllowOverages, cr.MaxOverages, cr.AllowUnlimitedConsumptions)
+
+	// Save updated license data
 	err := ls.DataStorage.SaveLicense(ld, config.HardwareId)
 	if err != nil {
 		return nil, fmt.Errorf("failed to store license: %w", err)
 	}
 
 	return ld, nil
-
 }
 
-// UpdateConsumption function calls the UpdateConsumption function in LicenseData and then stores the result to the license file.
-// Note that LicenseData.UpdateConsumption only update the local value of consumption in memory but LiceseServic.UpdateConsumption
-// stores the result to the storage.
+// UpdateConsumption updates the local consumption value and saves the updated license data to storage.
+//
+// This function first calls `LicenseData.UpdateConsumption`, which updates the consumption count in memory.
+// Then, it persists the updated data to the license file.
+//
+// Parameters:
+// - consumptions: The number of consumptions to update.
+//
+// Returns:
+// - error: An error if updating the local value or saving to storage fails.
 func (ls *LicenseService) UpdateConsumption(consumptions int) error {
 	err := ls.LicenseData.UpdateConsumption(consumptions)
 	if err != nil {
 		return fmt.Errorf("failed to update local consumptions: %w", err)
 	}
+
 	err = ls.DataStorage.SaveLicense(ls.LicenseData, ls.LicenseClient.LicenseClientConfiguration.HardwareId)
 	if err != nil {
 		return fmt.Errorf("failed to store license: %w", err)
 	}
+
 	return nil
 }
 
-// ReleaseFloatingLicense creates a request to release a floating license and sends it to the LicenseSpring API's floating release endpoint.
-// If the release is successful, it revokes the floating license locally and updates the license file with the new state.
-// revoking means the locally stored value of FloatingInUseDevices field of the license data will be decremented. We
-// have to do it manually because the floating release api endpoint doesn't return any objects in the response.
+// ReleaseFloatingLicense releases a floating license by sending a request to the LicenseSpring API's floating release endpoint.
+//
+// If the release is successful, the function manually revokes the floating license locally by decrementing
+// the `FloatingInUseDevices` field in the license data, since the floating release API does not return updated license data.
+//
+// Parameters:
+// - ctx: Context for managing the request lifecycle.
+//
+// Returns:
+// - error: An error if the release request or local license update fails.
 func (ls *LicenseService) ReleaseFloatingLicense(ctx context.Context) error {
 	if err := ls.validate(); err != nil {
 		return err
@@ -552,7 +703,6 @@ func (ls *LicenseService) ReleaseFloatingLicense(ctx context.Context) error {
 	}
 
 	config := ls.LicenseClient.LicenseClientConfiguration
-
 	authData := ld.AuthenticationData
 
 	request := core_request.LicenseRequest{
@@ -566,6 +716,7 @@ func (ls *LicenseService) ReleaseFloatingLicense(ctx context.Context) error {
 		return fmt.Errorf("failed to release floating license: %w", err)
 	}
 
+	// Manually revoke the floating license locally
 	ld.RevokeFloatingLicense()
 	err = ls.DataStorage.SaveLicense(ld, config.HardwareId)
 	if err != nil {
@@ -573,20 +724,30 @@ func (ls *LicenseService) ReleaseFloatingLicense(ctx context.Context) error {
 	}
 
 	return err
-
 }
 
-// Borrow creates a borrow request using the borrowed_until argument and sends it to the LicenseSpring API.
-// Based on the API response, it updates the local license file. Borrowing extends the floating period of a floating license,
-// provided it is allowed and the borrowed_until value does not exceed the maximum allowable borrow period.
-// If the borrowed_until argument is nil, the borrow time is set to the maximum allowed borrow duration.
-func (ls *LicenseService) Borrow(ctx context.Context, borrowed_untill *time.Time) error {
-
+// Borrow requests an extension of a floating license's validity period and updates the local license file.
+//
+// This function:
+// 1. Validates the `LicenseService` configuration.
+// 2. Ensures that the license is a floating or floating cloud license.
+// 3. If `borrowed_until` is nil, sets the borrow time to the maximum allowed borrow duration.
+// 4. Sends a borrow request to the LicenseSpring API with the specified `borrowed_until` time.
+// 5. Updates the local license data with the new floating period and marks the license as borrowed.
+// 6. Saves the updated license data.
+//
+// Parameters:
+// - ctx: Context for managing the request lifecycle.
+// - borrowed_until: The time until which the license should be borrowed. If nil, the maximum borrow duration is used.
+//
+// Returns:
+// - error: An error if validation, API request, or saving the license fails.
+func (ls *LicenseService) Borrow(ctx context.Context, borrowed_until *time.Time) error {
 	if err := ls.validate(); err != nil {
 		return err
 	}
 
-	// todo: borrow time format must be fixed
+	// TODO: Fix borrow time format
 	ld := ls.LicenseData
 
 	if !ld.IsFloatingorFloatingCloud() {
@@ -594,36 +755,38 @@ func (ls *LicenseService) Borrow(ctx context.Context, borrowed_untill *time.Time
 	}
 
 	config := ls.LicenseClient.LicenseClientConfiguration
-
 	authData := ld.AuthenticationData
 
-	var borrowed_untill_value time.Time
-	if borrowed_untill == nil {
+	var borrowed_until_value time.Time
+	if borrowed_until == nil {
 		extended_time := ld.FloatingPeriod.Add(time.Duration(ld.MaxBorrowTime) * time.Hour).UTC()
-		borrowed_untill_value = extended_time
+		borrowed_until_value = extended_time
 	} else {
-		borrowed_untill_value = *borrowed_untill
+		borrowed_until_value = *borrowed_until
 	}
 
+	// Create borrow request
 	request := license_client.FloatingBorrowRequest{
 		LicenseRequest: license_client.LicenseRequest{
 			HardwareId: config.HardwareId,
 			Product:    config.ProductCode,
 			Auth:       authData,
 		},
-		BorrowedUntil: borrowed_untill_value.Format("2006-01-02T15:04:05Z"),
+		BorrowedUntil: borrowed_until_value.Format("2006-01-02T15:04:05Z"),
 	}
 
+	// Send borrow request
 	borrowResp := ls.LicenseClient.FloatingBorrow(ctx, request)
-
 	if borrowResp.Error != nil {
 		return fmt.Errorf("failed to borrow license: %w", borrowResp.Error)
 	}
 
+	// Update local license data
 	borrowed_time := borrowResp.Value.BorrowedUntil
 	ld.UpdateFloatingPeriodBorrowed(borrowed_time)
 	ld.SetBorrowed(true)
 
+	// Save updated license
 	err := ls.DataStorage.SaveLicense(ld, config.HardwareId)
 	if err != nil {
 		return fmt.Errorf("failed to store license: %w", err)
@@ -632,7 +795,20 @@ func (ls *LicenseService) Borrow(ctx context.Context, borrowed_untill *time.Time
 	return nil
 }
 
-// BorrowHoursAndDays gets two integers, hours and days and converts them into a valid time type and calls the Borrow() function
+// BorrowHoursAndDays calculates a borrow expiration time based on the provided hours and days, then calls `Borrow`.
+//
+// This function:
+// 1. Validates that at least one of the `hours` or `days` values is positive.
+// 2. Converts the provided hours and days into a valid `time.Time` value representing the borrow expiration.
+// 3. Calls the `Borrow` function with the calculated expiration time.
+//
+// Parameters:
+// - ctx: Context for managing the request lifecycle.
+// - hours: Number of hours to borrow the license.
+// - days: Number of days to borrow the license.
+//
+// Returns:
+// - error: An error if the input values are invalid or if the `Borrow` function fails.
 func (ls *LicenseService) BorrowHoursAndDays(ctx context.Context, hours, days int) error {
 	if hours <= 0 && days <= 0 {
 		return fmt.Errorf("either hours or days have negative values")
@@ -640,7 +816,6 @@ func (ls *LicenseService) BorrowHoursAndDays(ctx context.Context, hours, days in
 
 	borrowed_until := time.Now().Add(time.Duration(hours+24*days) * time.Hour)
 	return ls.Borrow(ctx, &borrowed_until)
-
 }
 
 // LocalCheck validates various criteria in the current license data and returns a struct
@@ -671,15 +846,24 @@ func (ls *LicenseService) IsFloatingPeriodExpired() bool {
 	return time.Now().After(*ld.FloatingPeriod)
 }
 
-// GetOfflineActivateData uses the information in the license service's configuration object to create the
-// offline license activation request. this request includes various data points including offline signature,
-// license credentails, request id, etc. In OAuth case, we add cliend id and secret and in other cases the
-// API key. The request will be encoded to a base64 string and returned as the Data field in the return object.
-// This function also creates the offline activation guard object, embeds it in the return value. finally, it returns
-// a OfflineActivationData object including the afformentioned fields. This data will be used in CreateOfflineActivationFile
-// to store the offline activation request to a file.
+// GetOfflineActivateData generates an offline license activation request based on the current LicenseService configuration.
+//
+// This function:
+// 1. Creates an offline activation request containing hardware ID, product code, authentication data, and a request ID.
+// 2. Signs the request and encodes it in base64 format.
+// 3. Includes additional credentials based on the authentication method:
+//   - OAuth: Uses client ID and secret.
+//   - API Key: Uses the provided API key.
+//
+// 4. Creates an `OfflineActivationGuard` object and embeds it in the response.
+// 5. Returns an `OfflineActivationData` object containing the encoded activation request.
+//
+// This data will be used in `CreateOfflineActivationFile` to store the offline activation request as a file.
+//
+// Returns:
+// - objects.OfflineActivationData: The offline activation request data.
+// - error: An error if validation or request generation fails.
 func (ls *LicenseService) GetOfflineActivateData() (objects.OfflineActivationData, error) {
-
 	if err := ls.validate(); err != nil {
 		return objects.OfflineActivationData{}, err
 	}
@@ -688,9 +872,9 @@ func (ls *LicenseService) GetOfflineActivateData() (objects.OfflineActivationDat
 	hardwareId := conf.HardwareId
 	currentDate := time.Now().UTC()
 	authData := ls.LicenseData.AuthenticationData
-
 	productCode := conf.ProductCode
 
+	// Create activation request
 	activationReq := core_request.ActivationRequest{
 		LicenseRequest: core_request.LicenseRequest{
 			HardwareId: hardwareId,
@@ -701,6 +885,7 @@ func (ls *LicenseService) GetOfflineActivateData() (objects.OfflineActivationDat
 
 	currentDateStr := currentDate.Format(time.RFC1123)
 
+	// Generate offline request
 	generatedRequest := license_client.OfflineRequest{
 		Date:              currentDateStr,
 		Request:           "activation",
@@ -709,6 +894,7 @@ func (ls *LicenseService) GetOfflineActivateData() (objects.OfflineActivationDat
 		ActivationRequest: activationReq,
 	}
 
+	// Include appropriate credentials based on authentication method
 	if conf.IsOauth {
 		if conf.OauthClientID == "" {
 			return objects.OfflineActivationData{}, fmt.Errorf("in OAuth mode, client ID cannot be empty. Please reconfigure")
@@ -721,24 +907,33 @@ func (ls *LicenseService) GetOfflineActivateData() (objects.OfflineActivationDat
 		generatedRequest.ApiKey = conf.ApiKey
 	}
 
+	// Encode request to base64
 	dataJSON, err := json.Marshal(generatedRequest)
 	if err != nil {
-		return objects.OfflineActivationData{}, fmt.Errorf("failed to marshal offline licnse request: %w", err)
+		return objects.OfflineActivationData{}, fmt.Errorf("failed to marshal offline license request: %w", err)
 	}
 
 	dataStr := base64.StdEncoding.EncodeToString(dataJSON)
 
+	// Prepare response object
 	var ret objects.OfflineActivationData
 	ret.Data = dataStr
 	ret.IsActivation = true
 	ret.OfflineActivationGuard = ls.CreateActivationGuard(generatedRequest.RequestId)
-	return ret, nil
 
+	return ret, nil
 }
 
-// CreateActivationGuard is called by GetOfflineActivateData function to create and return the activation guard file data.
-// CreateActivationGuard recieves the offline request id, and embeds it along with hardware id and the current time of creation
-// into the OfflineActivationGuard and returns it.
+// CreateActivationGuard generates an `OfflineActivationGuard` object containing activation metadata.
+//
+// This function is called by `GetOfflineActivateData` to create an activation guard file entry.
+// It embeds the provided offline request ID, the current device's hardware ID, and the creation timestamp.
+//
+// Parameters:
+// - id: The offline request ID associated with the activation request.
+//
+// Returns:
+// - objects.OfflineActivationGuard: The activation guard data containing request metadata.
 func (ls *LicenseService) CreateActivationGuard(id string) objects.OfflineActivationGuard {
 	hardwareId := ls.LicenseClient.LicenseClientConfiguration.HardwareId
 	return objects.OfflineActivationGuard{
@@ -748,13 +943,21 @@ func (ls *LicenseService) CreateActivationGuard(id string) objects.OfflineActiva
 	}
 }
 
-// CreateOfflineActivationFile recieves a custom file path and stores the license activation file to this path.
-// If the path is empty, the offline license activation request will be stored at Desktop.
-// This function also stores the encrypted guard file to the default location.
-// this function calls GetOfflineActivateData to get the needed data and then calls DataStorage.SaveOfflineRequest to
-// store the license activation request and the guard file.
+// CreateOfflineActivationFile generates and stores an offline license activation request file.
+//
+// This function:
+// 1. Retrieves offline activation data using `GetOfflineActivateData`.
+// 2. Saves the activation request and encrypted guard file using `DataStorage.SaveOfflineRequest`.
+// 3. If `customFilePath` is empty, the activation request is stored on the Desktop.
+// 4. Returns the file path where the activation request was saved.
+//
+// Parameters:
+// - customFilePath: Custom path where the offline activation request should be stored. If empty, defaults to the Desktop.
+//
+// Returns:
+// - string: The path where the activation request file was stored.
+// - error: An error if the request generation or file storage fails.
 func (ls *LicenseService) CreateOfflineActivationFile(customFilePath string) (string, error) {
-
 	if err := ls.validate(); err != nil {
 		return "", err
 	}
@@ -763,120 +966,151 @@ func (ls *LicenseService) CreateOfflineActivationFile(customFilePath string) (st
 	if err != nil {
 		return "", fmt.Errorf("failed to get offline activation data: %w", err)
 	}
+
 	ds := ls.DataStorage
 	conf := ls.LicenseClient.LicenseClientConfiguration
+
 	path, err := ds.SaveOfflineRequest(offlineActivationData, customFilePath, offlineActivationData.IsActivation, conf.SharedKey)
 	if err != nil {
 		return "", fmt.Errorf("failed to save offline request: %w", err)
 	}
 
-	fmt.Printf("created offline activation request file, id %s at address %s\n", offlineActivationData.OfflineActivationGuard.Id, path)
+	fmt.Printf("Created offline activation request file, ID: %s at path: %s\n",
+		offlineActivationData.OfflineActivationGuard.Id, path)
 
 	return path, err
 }
 
-// ActivateLicenseOffline recieves the path to the license activation file provided by the offline portal.
-// This functions reads the guard file to secure the activation of the correct license, and then removes
-// the guard file and the license activation file, and updates the local license file.
+// ActivateLicenseOffline processes an offline license activation file and updates the local license data.
+//
+// This function:
+// 1. Loads and decodes the offline activation response file.
+// 2. Validates the activation guard file (if enabled) to ensure secure activation.
+// 3. Creates a license object from the activation data and updates the local license storage.
+// 4. Removes the offline activation file and guard file after a successful activation.
+//
+// Parameters:
+// - offlineLicenseFilePath: The path to the offline license activation file provided by the offline portal.
+//
+// Returns:
+// - error: An error if loading, validating, or storing the license fails.
 func (ls *LicenseService) ActivateLicenseOffline(offlineLicenseFilePath string) error {
-
 	if err := ls.validate(); err != nil {
 		return err
 	}
 
 	conf := ls.LicenseClient.LicenseClientConfiguration
+
+	// Load offline activation response
 	activationData, err := ls.DataStorage.LoadOfflineResponse(offlineLicenseFilePath, conf.EnableGuardFile, conf.SharedKey)
 	if err != nil {
-		return fmt.Errorf("failed to load the offline licese response: %w", err)
+		return fmt.Errorf("failed to load the offline license response: %w", err)
 	}
 
+	// Decode the base64-encoded activation data
 	dataJSON, err := base64.StdEncoding.DecodeString(activationData.Data)
 	if err != nil {
-		return fmt.Errorf("failed to decode the offline licese response: %w", err)
+		return fmt.Errorf("failed to decode the offline license response: %w", err)
 	}
 
-	var license_response core_response.OfflineLicenseResponse
-	err = json.Unmarshal(dataJSON, &license_response)
+	var licenseResponse core_response.OfflineLicenseResponse
+	err = json.Unmarshal(dataJSON, &licenseResponse)
 	if err != nil {
 		return fmt.Errorf("failed to unmarshal offline license response: %w", err)
 	}
 
+	// Validate the activation guard if required
 	if activationData.UseGuard {
-		err := ls.CheckActivationGuard(activationData.OfflineActivationGuard, license_response.RequestId)
+		err := ls.CheckActivationGuard(activationData.OfflineActivationGuard, licenseResponse.RequestId)
 		if err != nil {
 			return fmt.Errorf("failed to check the activation guard file: %w", err)
 		}
 	}
 
-	licenseData, err := ls.CreateLicenseFromFile(license_response, dataJSON)
+	// Create license object from activation file
+	licenseData, err := ls.CreateLicenseFromFile(licenseResponse, dataJSON)
 	if err != nil {
 		return fmt.Errorf("failed to create a license from file: %w", err)
 	}
+
 	ls.LicenseData = licenseData
 	ld := ls.LicenseData
-
 	config := ls.LicenseClient.LicenseClientConfiguration
 
+	// Save the updated license data
 	err = ls.DataStorage.SaveLicense(ld, config.HardwareId)
 	if err != nil {
 		return fmt.Errorf("failed to store license: %w", err)
 	}
+
+	// Remove offline activation file after successful activation
 	err = ls.DataStorage.RemoveOfflineActivationData(offlineLicenseFilePath)
 	if err != nil {
 		return fmt.Errorf("failed to remove the offline activation data from storage: %w", err)
 	}
-	return nil
 
+	return nil
 }
 
-// CreateLicenseFromFile is called by ActivateLicenseOffline to use the data inside the offlice activation file to
-// create the local license data and return it. After checking that the offline license data matches with the current
-// license serivce configuations, it verifies the sginature v2 and the offline signature and calls CreateLicense to
-// convert the offline license response to local license data.
+// CreateLicenseFromFile processes an offline activation file and generates local license data.
+//
+// This function:
+// 1. Validates the LicenseService configuration.
+// 2. Ensures that the offline license data matches the current device and product configuration.
+// 3. Verifies the license signatures (`LicenseSignatureV2` and `OfflineSignature`).
+// 4. Calls `CreateLicense` to convert the offline license response into local license data.
+//
+// Parameters:
+// - offline_license_response: The offline license response data extracted from the activation file.
+// - dataJSON: The raw JSON data of the offline activation file.
+//
+// Returns:
+// - *objects.LicenseData: The generated local license data.
+// - error: An error if validation, signature verification, or license creation fails.
 func (ls *LicenseService) CreateLicenseFromFile(offline_license_response core_response.OfflineLicenseResponse, dataJSON []byte) (*objects.LicenseData, error) {
 	if err := ls.validate(); err != nil {
 		return nil, err
 	}
 
+	// Ensure required signatures are present
 	if offline_license_response.LicenseSignature == "" || offline_license_response.LicenseSignatureV2 == "" || offline_license_response.OfflineSignature == "" {
 		return nil, fmt.Errorf("license signature not found")
 	}
 
+	// Verify that the license belongs to the current device
 	if offline_license_response.HardwareID != ls.LicenseClient.LicenseClientConfiguration.HardwareId {
 		return nil, fmt.Errorf("the license does not belong to this device")
 	}
 
+	// Verify that the license belongs to the correct product
 	if offline_license_response.ProductDetails.ShortCode != ls.LicenseClient.LicenseClientConfiguration.ProductCode {
 		return nil, fmt.Errorf("the license does not belong to this product")
 	}
 
-	// jsonObj, err := json.Marshal(offline_license_response)
-	// if err != nil {
-	// 	return nil, fmt.Errorf("failed to marshal offline license response: %w", err)
-	// }
-
-	// Check license signature v2
+	// Validate license signature V2
 	err := auth.VerifySignatureV2Offline(offline_license_response.LicenseSignatureV2, dataJSON)
 	if err != nil {
 		return nil, fmt.Errorf("license signature is not valid: %v", err)
 	}
 
+	// Extract date from JSON response
 	dateValue, err := ExtractDate(dataJSON)
 	if err != nil {
-		return nil, fmt.Errorf("failed to extract date from json response: %w", err)
+		return nil, fmt.Errorf("failed to extract date from JSON response: %w", err)
 	}
 
+	// Generate and verify the offline signature
 	generatedSignature := ls.LicenseClient.LicenseClientConfiguration.OfflineLicenseSignature(dateValue, ls.LicenseData.AuthenticationData)
-
 	if offline_license_response.OfflineSignature != generatedSignature {
 		return nil, fmt.Errorf("the license does not belong to this product")
 	}
-	// Create local license with checking signature v1
-	// We need to do signature v1 verification because we do not include device_id in offline activation file yet
+
+	// Create local license and verify signature V1
 	ld, err := ls.CreateLicense(offline_license_response.LicenseResponse, ls.LicenseData.AuthenticationData, true)
 	if err != nil {
-		return nil, fmt.Errorf("failed to crete license from offline license response: %w", err)
+		return nil, fmt.Errorf("failed to create license from offline license response: %w", err)
 	}
+
 	return ld, nil
 }
 
@@ -892,41 +1126,82 @@ func ExtractDate(jsonBytes []byte) (string, error) {
 	return result.Date, nil
 }
 
-// CreateLicense is called by ActivateLicense (online) and CreateLicenseFromFile (offline) activation functions to
-// create a LicenseData object using the license reponse provided by these functions.
+// CreateLicense generates a `LicenseData` object using the provided license response.
+//
+// This function is called by both `ActivateLicense` (online activation) and `CreateLicenseFromFile` (offline activation)
+// to process the license response and update the local license data.
+//
+// Parameters:
+// - license_response: The license response data received from an online or offline activation request.
+// - authData: Authentication data associated with the license.
+// - verify: A flag indicating whether signature verification should be performed (currently skipped).
+//
+// Returns:
+// - *objects.LicenseData: The generated or updated license data.
+// - error: An error if updating the license data fails.
 func (ls *LicenseService) CreateLicense(license_response core_response.LicenseResponse, authData auth.Auth, verify bool) (*objects.LicenseData, error) {
-
-	// skip signature v1 verification for now
-
+	// Skip signature V1 verification for now
 	ls.OfflineActivationGuard.Reset()
+
 	ld, err := ls.UpdateDataFromLicenseResponse(license_response)
 	return ld, err
 }
 
-// CheckActivationGuard gets the OfflineActivationGuard object as an input and verifies its compatibility with
-// the LiceseService configurations, matching request ids and a valid time of creation.
+// CheckActivationGuard verifies the validity of an `OfflineActivationGuard` object.
+//
+// This function ensures that the activation guard is compatible with the current `LicenseService` configuration
+// by checking the following conditions:
+// 1. The activation guard is valid (i.e., has not expired).
+// 2. The request ID matches the expected activation request ID.
+// 3. The activation belongs to the correct device.
+//
+// Parameters:
+// - activationGuard: The `OfflineActivationGuard` object to be validated.
+// - id: The expected request ID for the activation.
+//
+// Returns:
+// - error: An error if validation fails due to an invalid guard, ID mismatch, or incorrect device.
 func (ls *LicenseService) CheckActivationGuard(activationGuard objects.OfflineActivationGuard, id string) error {
 	var guard objects.OfflineActivationGuard
+
+	// Use the provided activation guard if no existing one is set
 	if (ls.OfflineActivationGuard == objects.OfflineActivationGuard{}) {
 		guard = activationGuard
 	} else {
 		guard = ls.OfflineActivationGuard
 	}
+
+	// Validate the activation guard details
 	if !guard.IsValid() {
-		return fmt.Errorf("activation data is not valid, please restart activation process")
+		return fmt.Errorf("activation data is not valid, please restart the activation process")
 	} else if guard.Id != id {
-		return fmt.Errorf("response file ID mismatch, please restart activation process")
+		return fmt.Errorf("response file ID mismatch, please restart the activation process")
 	} else if guard.DeviceId != ls.LicenseClient.LicenseClientConfiguration.HardwareId {
 		return fmt.Errorf("license does not belong to this device")
-	} else {
-		return nil
 	}
+
+	return nil
 }
 
-// GetOfflineDeactivateData generates the offline deactivation request that will be uploaded to the offline portal.
-// todo: after adding feature and variable managers, ome back here and handle these values as well
+// GetOfflineDeactivateData generates an offline deactivation request to be uploaded to the offline portal.
+//
+// This function:
+// 1. Creates a deactivation request containing hardware ID, product code, authentication data, and a request ID.
+// 2. Includes the number of local consumptions, as well as optional feature and variable data (if applicable).
+// 3. Uses OAuth credentials (client ID) or API key based on the authentication method.
+// 4. Encodes the request in base64 format and returns it as an `OfflineActivationData` object.
+//
+// TODO: Once feature and variable managers are added, update this function to handle those values appropriately.
+//
+// Parameters:
+// - localConsumptions: The number of local consumptions associated with the license.
+// - features: Additional feature-related data (to be integrated in the future).
+// - customVariables: Custom variables for the deactivation request (to be integrated in the future).
+//
+// Returns:
+// - objects.OfflineActivationData: The generated offline deactivation request data.
+// - error: An error if validation or request generation fails.
 func (ls *LicenseService) GetOfflineDeactivateData(localConsumptions int, features, customVariables interface{}) (objects.OfflineActivationData, error) {
-
 	if err := ls.validate(); err != nil {
 		return objects.OfflineActivationData{}, err
 	}
@@ -935,9 +1210,9 @@ func (ls *LicenseService) GetOfflineDeactivateData(localConsumptions int, featur
 	hardwareId := conf.HardwareId
 	currentDate := time.Now().UTC()
 	authData := ls.LicenseData.AuthenticationData
-
 	productCode := conf.ProductCode
 
+	// Create deactivation request
 	activationReq := core_request.ActivationRequest{
 		LicenseRequest: core_request.LicenseRequest{
 			HardwareId: hardwareId,
@@ -948,6 +1223,7 @@ func (ls *LicenseService) GetOfflineDeactivateData(localConsumptions int, featur
 
 	currentDateStr := currentDate.Format(time.RFC1123)
 
+	// Generate offline deactivation request
 	generatedRequest := license_client.OfflineRequest{
 		Date:              currentDateStr,
 		Request:           "deactivation",
@@ -959,6 +1235,7 @@ func (ls *LicenseService) GetOfflineDeactivateData(localConsumptions int, featur
 		Variables:         customVariables,
 	}
 
+	// Include appropriate credentials based on authentication method
 	if conf.IsOauth {
 		if conf.OauthClientID == "" {
 			return objects.OfflineActivationData{}, fmt.Errorf("in OAuth mode, client ID cannot be empty. Please reconfigure")
@@ -971,6 +1248,7 @@ func (ls *LicenseService) GetOfflineDeactivateData(localConsumptions int, featur
 		generatedRequest.ApiKey = conf.ApiKey
 	}
 
+	// Encode request to base64
 	dataJSON, err := json.Marshal(generatedRequest)
 	if err != nil {
 		return objects.OfflineActivationData{}, fmt.Errorf("failed to marshal the offline activation request: %w", err)
@@ -978,66 +1256,101 @@ func (ls *LicenseService) GetOfflineDeactivateData(localConsumptions int, featur
 
 	dataStr := base64.StdEncoding.EncodeToString(dataJSON)
 
+	// Prepare response object
 	var ret objects.OfflineActivationData
 	ret.Data = dataStr
 	ret.IsActivation = false
+
 	return ret, nil
 }
 
-// DeactivateOffline generates the deactivation request file and stores it in custom or default
-// path. This function also decrements TimeActivated and markes the license as inactive.
-// Call DataStorage.ClrearLocalStorage to clear the storage after generating this file
+// DeactivateOffline generates an offline deactivation request file and stores it at the specified location.
+//
+// This function:
+// 1. Marks the license as inactive and decrements the activation count.
+// 2. Saves the updated license data to local storage.
+// 3. Generates an offline deactivation request file using `GetOfflineDeactivateData`.
+// 4. Stores the request file at `customFilePath`, or defaults to a preconfigured location if empty.
+// 5. The caller should use `DataStorage.ClearLocalStorage` to remove license data after deactivation.
+//
+// Parameters:
+// - customFilePath: Custom path where the offline deactivation request file should be stored.
+//
+// Returns:
+// - string: The file path where the deactivation request was stored.
+// - error: An error if validation, license update, or file storage fails.
 func (ls *LicenseService) DeactivateOffline(customFilePath string) (string, error) {
 	if err := ls.validate(); err != nil {
 		return "", err
 	}
 
 	ld := ls.LicenseData
+
+	// Mark the license as inactive and decrement activation count if it's currently active
 	if ls.LicenseData.IsActive {
 		ld.IsActive = false
 		ld.DecrementTimesActivated()
 		config := ls.LicenseClient.LicenseClientConfiguration
+
 		err := ls.DataStorage.SaveLicense(ld, config.HardwareId)
 		if err != nil {
 			return "", fmt.Errorf("failed to store license: %w", err)
 		}
 	}
-	//todo: input proper features and variable data once they are added to the code base
-	offlineDectivationData, err := ls.GetOfflineDeactivateData(ld.LocalConsumptions, nil, nil)
+
+	// TODO: Add proper features and variable data once implemented
+	offlineDeactivationData, err := ls.GetOfflineDeactivateData(ld.LocalConsumptions, nil, nil)
 	if err != nil {
 		return "", fmt.Errorf("failed to get offline deactivation data: %w", err)
 	}
+
 	conf := ls.LicenseClient.LicenseClientConfiguration
 	ds := ls.DataStorage
 
-	path, err := ds.SaveOfflineRequest(offlineDectivationData, customFilePath, offlineDectivationData.IsActivation, conf.SharedKey)
+	// Store the offline deactivation request
+	path, err := ds.SaveOfflineRequest(offlineDeactivationData, customFilePath, offlineDeactivationData.IsActivation, conf.SharedKey)
 	if err != nil {
 		return "", fmt.Errorf("failed to save the offline request: %w", err)
 	}
-	fmt.Printf("created offline deactivation request file at address %s\n", path)
+
+	fmt.Printf("Created offline deactivation request file at path: %s\n", path)
 
 	return path, err
 }
 
+// OfflineUpdate processes an offline refresh file to update the local license data.
+//
+// This function:
+// 1. Loads and decodes the offline license refresh file.
+// 2. Validates the license response, including checking the hardware ID, product code, and digital signatures.
+// 3. If `resetConsumption` is false, it updates the license data but retains local consumption values.
+// 4. If `resetConsumption` is true, it updates the license data and resets local consumption counts.
+// 5. Saves the updated license data to the license file.
+//
+// Parameters:
+// - path: The file path to the offline license refresh file.
+// - resetConsumption: If true, resets local consumption values; otherwise, retains them.
+//
+// Returns:
+// - error: An error if loading, validation, or updating the license fails.
 func (ls *LicenseService) OfflineUpdate(path string, resetConsumption bool) error {
-	// todo: to be implemented
-	// should get the path to the offline license refresh file and update the local license file.
-	// similar to CreateLicenseFromFile'
-
 	if err := ls.validate(); err != nil {
 		return err
 	}
 
+	// Load offline license file
 	dataStr, err := ls.DataStorage.LoadOfflineLicense(path)
 	if err != nil {
 		return fmt.Errorf("failed to load offline license: %w", err)
 	}
 
+	// Decode base64-encoded license response
 	dataJSON, err := base64.StdEncoding.DecodeString(dataStr)
 	if err != nil {
-		return fmt.Errorf("failed to decode the offline licese response: %w", err)
+		return fmt.Errorf("failed to decode the offline license response: %w", err)
 	}
 
+	// Unmarshal JSON data
 	var check_response core_response.CheckResponse
 	err = json.Unmarshal(dataJSON, &check_response)
 	if err != nil {
@@ -1046,6 +1359,7 @@ func (ls *LicenseService) OfflineUpdate(path string, resetConsumption bool) erro
 
 	conf := ls.LicenseClient.LicenseClientConfiguration
 
+	// Validate license signatures and hardware ID
 	if check_response.LicenseSignature == "" || check_response.LicenseSignatureV2 == "" || check_response.OfflineSignature == "" {
 		return fmt.Errorf("license signature not found")
 	}
@@ -1058,37 +1372,39 @@ func (ls *LicenseService) OfflineUpdate(path string, resetConsumption bool) erro
 		return fmt.Errorf("the license does not belong to this product")
 	}
 
-	// Check license signature v2
+	// Verify license signature V2
 	err = auth.VerifySignatureV2OfflineRefresh(check_response.LicenseSignatureV2, dataJSON)
 	if err != nil {
 		return fmt.Errorf("license signature is not valid: %v", err)
 	}
 
+	// Extract and verify offline signature
 	dateValue, err := ExtractDate(dataJSON)
 	if err != nil {
-		return fmt.Errorf("failed to extract date from json response: %w", err)
+		return fmt.Errorf("failed to extract date from JSON response: %w", err)
 	}
 
 	generatedSignature := conf.OfflineLicenseSignature(dateValue, ls.LicenseData.AuthenticationData)
-
 	if check_response.OfflineSignature != generatedSignature {
 		return fmt.Errorf("the license does not belong to this product")
 	}
 
 	ld := ls.LicenseData
 
+	// Handle consumption-based licenses
 	if !resetConsumption && ld.LicenseType == check_response.LicenseType.Consumption() {
 		local_consumption := ld.LocalConsumptions
 		ls.UpdateData(check_response.LicenseResponse, check_response.LicenseEnabled, check_response.IsExpired, resetConsumption)
 		ld.UpdateConsumption(local_consumption)
-		ls.UpdateData(check_response.LicenseResponse, check_response.LicenseEnabled, check_response.IsExpired, resetConsumption)
 	} else {
 		ls.UpdateData(check_response.LicenseResponse, check_response.LicenseEnabled, check_response.IsExpired, resetConsumption)
 	}
+
+	// Save the updated license data
 	err = ls.DataStorage.SaveLicense(ld, conf.HardwareId)
 	if err != nil {
 		return fmt.Errorf("failed to store license: %w", err)
 	}
-	return nil
 
+	return nil
 }

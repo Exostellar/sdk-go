@@ -1408,3 +1408,96 @@ func (ls *LicenseService) OfflineUpdate(path string, resetConsumption bool) erro
 
 	return nil
 }
+
+// --- features --- //
+
+func (ls *LicenseService) syncFeatureConsumption(ctx context.Context, featureCodes ...string) error {
+	if err := ls.validate(); err != nil {
+		return err
+	}
+
+	updateFeature := func(feature *objects.LicenseFeature) error {
+
+		if feature.FeatureType != objects.FeatureTypeConsumption || feature.LocalConsumptions == 0 {
+			return nil
+		}
+
+		config := ls.LicenseClient.LicenseClientConfiguration
+		ld := ls.LicenseData
+		authData := ld.AuthenticationData
+
+		request := core_request.FeatureConsumptionRequest{
+			LicenseRequest: core_request.LicenseRequest{
+				HardwareId: config.HardwareId,
+				Product:    config.ProductCode,
+				Auth:       authData,
+			},
+			Feature:      feature.Code,
+			Consumptions: ld.LocalConsumptions,
+		}
+
+		resp := ls.LicenseClient.AddFeatureConsumption(ctx, request)
+		if resp.Error != nil {
+			return fmt.Errorf("failed to add consumption to license: %w", resp.Error)
+		}
+
+		cr := resp.Value
+		feature.SetFeatureConsumption(cr)
+
+		return nil
+	}
+
+	if len(featureCodes) == 0 {
+		for _, feature := range ls.LicenseData.LicenseFeatures {
+			updateFeature(feature)
+		}
+	} else {
+		for _, featureCode := range featureCodes {
+			feature, err := ls.LicenseData.FeatureManager.GetFeature(featureCode)
+			if err != nil {
+				return fmt.Errorf("failed to get feature %s: %w", featureCode, err)
+			}
+			err = updateFeature(feature)
+			if err != nil {
+				// log.Error(err)
+			}
+		}
+	}
+	return nil
+
+}
+
+func (ls *LicenseService) SyncFeatureConsumption(ctx context.Context, featureCodes ...string) error {
+
+	err := ls.syncFeatureConsumption(ctx, featureCodes...)
+	if err != nil {
+		return fmt.Errorf("failed to sync feature consumption: %w", err)
+	}
+	ls.LicenseData.ResetGracePeriodStartDate()
+	err = ls.DataStorage.SaveLicense(ls.LicenseData, ls.LicenseClient.LicenseClientConfiguration.HardwareId)
+	if err != nil {
+		return fmt.Errorf("failed to store license: %w", err)
+	}
+	return nil
+}
+
+func (ls *LicenseService) UdapteFeatureConsumption(featureCode string, value int, saveLicense bool) error {
+	if value == 0 {
+		return nil
+	}
+	err := ls.LicenseData.UpdateFeatureConsumption(featureCode, value)
+	if err != nil {
+		return err
+	}
+	if saveLicense {
+		err = ls.DataStorage.SaveLicense(ls.LicenseData, ls.LicenseClient.LicenseClientConfiguration.HardwareId)
+		if err != nil {
+			return fmt.Errorf("failed to store license: %w", err)
+		}
+	}
+	return nil
+}
+
+func (ls *LicenseService) CheckLicenseFeature(featureCode string) {}
+
+func (ls *LicenseService) ReleaseFloatingLicenseFeature(fetureCode string) {}

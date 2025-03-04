@@ -129,6 +129,8 @@ type LicenseData struct {
 	// Customer and user details:
 	Customer Customer // Customer assigned at the time of license creation.
 	User     User     // Current user of the license within this software.
+
+	FeatureManager
 }
 
 type CustomFields struct {
@@ -397,11 +399,29 @@ func (ld *LicenseData) IsFloatingorFloatingCloud() bool {
 	return ld.IsFloating || ld.IsFloatingCloud
 }
 
-// func InitiateLicenseData(gracePeriod, syncPeriod int) *LicenseData {
-// 	return &LicenseData{
-// 		LicenseDataConfiguration{
-// 			GracePeriod: gracePeriod,
-// 			SyncPeriod:  syncPeriod,
-// 		},
-// 	}
-// }
+// --- feature manager --- //
+
+func (ld *LicenseData) GetFeature(featureCode string) *LicenseFeature {
+	return nil
+}
+func (ld *LicenseData) GetFeatures(featureCode string) []*LicenseFeature {
+	return nil
+}
+func (ld *LicenseData) FeatureCount() int {
+	if ld.FeatureManager.LicenseFeatures == nil {
+		return 0
+	}
+	return len(ld.FeatureManager.LicenseFeatures)
+}
+
+func (ld *LicenseData) UpdateFeatureConsumption(featureCode string, value int) error {
+	err := ld.FeatureManager.UpdateFeatureConsumption(featureCode, value)
+	if err != nil {
+		return err
+	}
+	ld.IsDirty = true
+	return nil
+}
+
+func (ld *LicenseData) RegisterFloatingFeature(featureCode string, floating_in_use_count int) {}
+func (ld *LicenseData) ReleaseFloatingFeature(featureCode string)                             {}

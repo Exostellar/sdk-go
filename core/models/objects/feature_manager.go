@@ -1,0 +1,67 @@
+package objects
+
+import (
+	"errors"
+	"fmt"
+	"math"
+)
+
+type FeatureManager struct {
+	LicenseFeatures []*LicenseFeature `json:"product_features"`
+}
+
+func (fm *FeatureManager) UpdateFeatureConsumption(featureCode string, value int) error {
+	feature, err := fm.GetFeature(featureCode)
+	if err != nil {
+		return fmt.Errorf("failed to update feature consumption: %w", err)
+	}
+
+	if feature.FeatureType != FeatureTypeConsumption {
+		return errors.New("license feature is not of type consumption")
+	}
+
+	local := feature.LocalConsumptions
+
+	// Check for integer overflow
+	if local > 0 && value > math.MaxInt-local {
+		local = math.MaxInt
+	} else if local < 0 && value < math.MinInt-local {
+		local = math.MinInt
+	} else {
+		local += value
+	}
+
+	if local < 0 && !feature.AllowNegativeConsumptions {
+		return errors.New("negative consumption is not allowed")
+	}
+
+	if feature.AllowUnlimitedConsumptions {
+		feature.LocalConsumptions = local
+	} else {
+		total := feature.TotalConsumptions + local
+		if total > feature.MaxPossibleConsumption() {
+			return errors.New("not enough consumption left")
+		}
+		feature.LocalConsumptions = local
+	}
+
+	// i think we don't need this function as long as we use pointers
+	// fm.ReplaceFeature(feature)
+
+	return nil
+
+}
+
+func (fm *FeatureManager) RegisterFloatingFeature() {}
+func (fm *FeatureManager) ReleaseFloatingFeature()  {}
+
+// func (fm *FeatureManager) ReplaceFeature(feature *LicenseFeature) {}
+
+func (fm *FeatureManager) GetFeature(featureCode string) (*LicenseFeature, error) {
+	for _, f := range fm.LicenseFeatures {
+		if f.Code == featureCode {
+			return f, nil
+		}
+	}
+	return nil, fmt.Errorf("license feature with code %s not found", featureCode)
+}

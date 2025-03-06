@@ -1,9 +1,10 @@
 package floating_client
 
 import (
+	"time"
+
 	"gitlab.com/l3178/sdk-go/core/configuration"
 	"gitlab.com/l3178/sdk-go/license_file"
-	"time"
 )
 
 const (
@@ -13,7 +14,7 @@ const (
 type FloatingClientConfiguration struct {
 	*configuration.CoreConfiguration
 	CryptoProvider license_file.CryptoProvider
-	DataLocation license_file.DataLocation
+	DataLocation   license_file.DataLocation
 }
 
 func (config FloatingClientConfiguration) AuthHeader(date time.Time) string {
@@ -24,22 +25,62 @@ func (config FloatingClientConfiguration) UrlPrefix() string {
 	return config.CoreConfiguration.UrlPrefix()
 }
 
-func NewFloatingClientConfiguration(url string) FloatingClientConfiguration {
-	config := configuration.NewClientConfig(url, apiPrefix)
+type ConfigurationOption func(*FloatingClientConfiguration)
 
-	return FloatingClientConfiguration{
-		CoreConfiguration: config,
-		CryptoProvider: license_file.DefaultCryptoProvider{},
-		DataLocation: license_file.DefaultDataLocation{},
+func WithCryptoProvider(cryptoProvider license_file.CryptoProvider) ConfigurationOption {
+	return func(c *FloatingClientConfiguration) {
+		c.CryptoProvider = cryptoProvider
 	}
 }
 
+func WithDataLocation(dataLocation license_file.DataLocation) ConfigurationOption {
+	return func(c *FloatingClientConfiguration) {
+		c.DataLocation = dataLocation
+	}
+}
+
+// NewFloatingClientConfiguration creates a new FloatingClientConfiguration instance with default settings.
+// It initializes the core configuration and applies optional configuration options.
+//
+// Parameters:
+// - url
+// - opts: Optional configuration parameters (e.g., custom CryptoProvider, DataLocation).
+//
+// Returns:
+// A configured FloatingClientConfiguration instance.
+//
+// Example usage:
+//
+//	clientConfig := NewFloatingClientConfiguration(
+//	    url,
+//	    license_client.WithCryptoProvider(license_file.DefaultCryptoProvider{}),
+//	    license_client.WithDataLocation(license_file.DefaultDataLocation{}),
+//	)
+func NewFloatingClientConfiguration(url string, opts ...ConfigurationOption) FloatingClientConfiguration {
+	config := configuration.NewClientConfig(url, apiPrefix)
+
+	floatingConfig := FloatingClientConfiguration{
+		CoreConfiguration: config,
+		CryptoProvider:    license_file.DefaultCryptoProvider{},
+		DataLocation:      license_file.DefaultDataLocation{},
+	}
+
+	for _, option := range opts {
+		if option != nil {
+			option(&floatingConfig)
+		}
+	}
+	return floatingConfig
+
+}
+
+// Deprecated: Use NewFloatingClientConfiguration with configuration options instead.
 func NewFloatingClientConfigurationCustom(cryptoProvider license_file.CryptoProvider, dataLocation license_file.DataLocation, url string) FloatingClientConfiguration {
 	config := configuration.NewClientConfig(url, apiPrefix)
 
 	return FloatingClientConfiguration{
 		CoreConfiguration: config,
-		CryptoProvider: cryptoProvider,
-		DataLocation: dataLocation,
+		CryptoProvider:    cryptoProvider,
+		DataLocation:      dataLocation,
 	}
 }

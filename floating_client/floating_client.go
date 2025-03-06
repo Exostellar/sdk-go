@@ -6,10 +6,12 @@ import (
 
 type FloatingClient struct {
 	c *client.Client
+	FloatingClientConfiguration
 }
 
 func NewFloatingClient(config FloatingClientConfiguration) *FloatingClient {
 	return &FloatingClient{
-		c: client.NewClient(config, config.Verbose),
+		c:                           client.NewClient(config, config.Verbose),
+		FloatingClientConfiguration: config,
 	}
 }

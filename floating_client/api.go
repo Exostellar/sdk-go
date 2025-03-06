@@ -5,6 +5,7 @@ import (
 
 	"gitlab.com/l3178/sdk-go/core/client"
 	core_models "gitlab.com/l3178/sdk-go/core/models"
+	"gitlab.com/l3178/sdk-go/license_file"
 )
 
 func (c *FloatingClient) Register(ctx context.Context, request FloatingRegistrationRequest) client.Response[core_models.LicenseResponse] {
@@ -19,7 +20,7 @@ func (c *FloatingClient) Register(ctx context.Context, request FloatingRegistrat
 	// }
 
 	license_response := client.NewResponse[core_models.LicenseResponse](body, nil)
-	// license_file.SaveLicense(c.CryptoProvider, c.DataLocation, license_response.Value, c.HardwareId, c.SharedKey)
+	license_file.SaveLicense(c.CryptoProvider, c.DataLocation, license_response.Value, "", "")
 	return license_response
 }
 

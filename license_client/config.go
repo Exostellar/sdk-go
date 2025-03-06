@@ -6,9 +6,10 @@ import (
 	"encoding/base64"
 	"fmt"
 	"time"
-	"gitlab.com/l3178/sdk-go/license_file"
+
 	"github.com/denisbrodbeck/machineid"
 	"gitlab.com/l3178/sdk-go/core/configuration"
+	"gitlab.com/l3178/sdk-go/license_file"
 )
 
 const (
@@ -24,7 +25,7 @@ const (
 type LicenseClientConfiguration struct {
 	*configuration.CoreConfiguration
 	CryptoProvider license_file.CryptoProvider
-	DataLocation license_file.DataLocation
+	DataLocation   license_file.DataLocation
 
 	ApiKey    string
 	SharedKey string
@@ -66,14 +67,49 @@ func (config LicenseClientConfiguration) UrlPrefix() string {
 	return config.CoreConfiguration.UrlPrefix()
 }
 
-func NewLicenseClientConfiguration(apiKey, sharedKey, productCode string) LicenseClientConfiguration {
+type ConfigurationOption func(*LicenseClientConfiguration)
+
+func WithCryptoProvider(cryptoProvider license_file.CryptoProvider) ConfigurationOption {
+	return func(c *LicenseClientConfiguration) {
+		c.CryptoProvider = cryptoProvider
+	}
+}
+
+func WithDataLocation(dataLocation license_file.DataLocation) ConfigurationOption {
+	return func(c *LicenseClientConfiguration) {
+		c.DataLocation = dataLocation
+	}
+}
+
+// NewLicenseClientConfiguration creates a new LicenseClientConfiguration instance with default settings.
+// It initializes the core configuration, generates a hardware ID, and applies optional configuration options.
+//
+// Parameters:
+// - apiKey: The API key for authentication.
+// - sharedKey: The shared key for secure communication.
+// - productCode: The product code associated with the license.
+// - opts: Optional configuration parameters (e.g., custom CryptoProvider, DataLocation).
+//
+// Returns:
+// A configured LicenseClientConfiguration instance.
+//
+// Example usage:
+//
+//	clientConfig := NewLicenseClientConfiguration(
+//	    config.ApiKey,
+//	    config.SharedKey,
+//	    productCode,
+//	    license_client.WithCryptoProvider(license_file.DefaultCryptoProvider{}),
+//	    license_client.WithDataLocation(license_file.DefaultDataLocation{}),
+//	)
+func NewLicenseClientConfiguration(apiKey, sharedKey, productCode string, opts ...ConfigurationOption) LicenseClientConfiguration {
 	config := configuration.NewClientConfig(baseUrl, apiPrefix)
 
 	hardwareId, _ := machineid.ProtectedID(configuration.SdkName)
 
-	return LicenseClientConfiguration{
-		CryptoProvider: license_file.DefaultCryptoProvider{},
-		DataLocation: license_file.DefaultDataLocation{},
+	clientConfig := LicenseClientConfiguration{
+		CryptoProvider:    license_file.DefaultCryptoProvider{},
+		DataLocation:      license_file.DefaultDataLocation{},
 		CoreConfiguration: config,
 		ApiKey:            apiKey,
 		SharedKey:         sharedKey,
@@ -81,16 +117,24 @@ func NewLicenseClientConfiguration(apiKey, sharedKey, productCode string) Licens
 		HardwareId:        hardwareId,
 		VerifySignature:   true,
 	}
+
+	for _, option := range opts {
+		if option != nil {
+			option(&clientConfig)
+		}
+	}
+	return clientConfig
 }
 
+// Deprecated: Use NewLicenseClientConfiguration with configuration options instead.
 func NewLicenseClientConfigurationCustom(cryptoProvider license_file.CryptoProvider, dataLocation license_file.DataLocation, apiKey, sharedKey, productCode string) LicenseClientConfiguration {
 	config := configuration.NewClientConfig(baseUrl, apiPrefix)
 
 	hardwareId, _ := machineid.ProtectedID(configuration.SdkName)
 
 	return LicenseClientConfiguration{
-		CryptoProvider: cryptoProvider,
-		DataLocation: dataLocation,
+		CryptoProvider:    cryptoProvider,
+		DataLocation:      dataLocation,
 		CoreConfiguration: config,
 		ApiKey:            apiKey,
 		SharedKey:         sharedKey,

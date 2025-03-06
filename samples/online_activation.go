@@ -9,7 +9,6 @@ import (
 	"gitlab.com/l3178/sdk-go/license_client"
 )
 
-
 func ExampleOnlineActivation(productCode string) error {
 	config, err := ReadConfig()
 	if err != nil {
@@ -21,6 +20,43 @@ func ExampleOnlineActivation(productCode string) error {
 		return fmt.Errorf("product code '%s' not found in configuration", productCode)
 	}
 
+	// Example: Configuring LicenseClient with optional modules.
+	//
+	// This example demonstrates different ways to configure the LicenseClient by
+	// adding optional CryptoProvider and DataLocation modules.
+	//
+	// 1️. Basic Configuration (without additional modules):
+	// clientConfig := license_client.NewLicenseClientConfiguration(
+	//     config.ApiKey,
+	//     config.SharedKey,
+	//     productCode,
+	// )
+	//
+	// 2️. With CryptoProvider:
+	// clientConfig := license_client.NewLicenseClientConfiguration(
+	//     config.ApiKey,
+	//     config.SharedKey,
+	//     productCode,
+	//     license_client.WithCryptoProvider(license_file.DefaultCryptoProvider{}),
+	// )
+	//
+	// 3️. With DataLocation:
+	// clientConfig := license_client.NewLicenseClientConfiguration(
+	//     config.ApiKey,
+	//     config.SharedKey,
+	//     productCode,
+	//     license_client.WithDataLocation(license_file.DefaultDataLocation{}),
+	// )
+	//
+	// 4. With Both CryptoProvider & DataLocation:
+	// clientConfig := license_client.NewLicenseClientConfiguration(
+	//     config.ApiKey,
+	//     config.SharedKey,
+	//     productCode,
+	//     license_client.WithCryptoProvider(license_file.DefaultCryptoProvider{}),
+	//     license_client.WithDataLocation(license_file.DefaultDataLocation{}),
+	// )
+	//
 	clientConfig := license_client.NewLicenseClientConfiguration(
 		config.ApiKey,
 		config.SharedKey,
@@ -31,11 +67,10 @@ func ExampleOnlineActivation(productCode string) error {
 
 	client := license_client.NewLicenseClient(clientConfig)
 
-
 	resp := client.ActivateLicense(context.Background(), license_client.ActivationRequest{
 		LicenseRequest: core_request.LicenseRequest{
 			Product: productCode,
-			Auth: auth.FromKey(productAuth.LicenseKey),
+			Auth:    auth.FromKey(productAuth.LicenseKey),
 			// Auth: auth.FromUsername(productAuth.Username, productAuth.Password),
 		},
 	})
@@ -44,6 +79,4 @@ func ExampleOnlineActivation(productCode string) error {
 
 	return nil
 
-
 }
-

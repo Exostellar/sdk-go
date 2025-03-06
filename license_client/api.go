@@ -2,10 +2,10 @@ package license_client
 
 import (
 	"context"
-	"fmt"
-	"encoding/json"
-	"time"
 	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"time"
 
 	"github.com/go-resty/resty/v2"
 	"github.com/google/uuid"
@@ -52,12 +52,14 @@ func (c *LicenseClient) CheckLicense(ctx context.Context, request ActivationRequ
 	if c.verifySignature(body) != nil {
 		return client.ErrorResponse[CheckResponse](err)
 	}
-	return client.NewResponse[CheckResponse](body, err)
+
+	check_response := client.NewResponse[CheckResponse](body, nil)
+	license_file.SaveLicense(c.CryptoProvider, c.DataLocation, check_response.Value.LicenseResponse, c.HardwareId, c.SharedKey)
+	return check_response
 }
 
-
 // GenerateOfflineLicenseRequest takes ActivationRequest object as input and generates a new OfflineRequest.
-// This function is responsible for setting up the various fields like HardwareId, ApiKey, Date, Request, 
+// This function is responsible for setting up the various fields like HardwareId, ApiKey, Date, Request,
 // Signature, RequestId in an OfflineRequest.
 func (c *LicenseClient) GenerateOfflineLicenseRequest(request ActivationRequest, requestType OfflineRequestType) client.Response[OfflineRequest] {
 
@@ -77,14 +79,13 @@ func (c *LicenseClient) GenerateOfflineLicenseRequest(request ActivationRequest,
 	}
 
 	generatedRequest := OfflineRequest{
-		ApiKey:                 apiKey,
-		Date:                   date.Format(time.RFC1123),
-		Request:                requestType,
-		Signature: c.OfflineLicenseSignature(date, signingKey),
-		RequestId:              uuid.New().String(),
+		ApiKey:            apiKey,
+		Date:              date.Format(time.RFC1123),
+		Request:           requestType,
+		Signature:         c.OfflineLicenseSignature(date, signingKey),
+		RequestId:         uuid.New().String(),
 		ActivationRequest: activationReq,
 	}
-
 
 	payload, err := json.Marshal(&generatedRequest)
 
@@ -240,7 +241,6 @@ func (c *LicenseClient) verifySignature(resp *resty.Response) error {
 	return auth.VerifySignatureV2WithPubKey(c.ServerPublicKey, signature, string(resp.Body()))
 }
 
-
 func (c *LicenseClient) verifySignatureOffline(resp *resty.Response) error {
 
 	if resp == nil {
@@ -263,7 +263,6 @@ func (c *LicenseClient) verifySignatureOffline(resp *resty.Response) error {
 	return auth.VerifySignatureOfflineV2WithPubKey(c.ServerPublicKey, signature, resp.Body())
 }
 
-
 func (c *LicenseClient) LocalLicenseCheck(ctx context.Context, request LocalLicenseCheckRequest) client.Response[LocalCheckResponse] {
 
 	if request.Product != c.ProductCode {
@@ -279,13 +278,13 @@ func (c *LicenseClient) LocalLicenseCheck(ctx context.Context, request LocalLice
 
 	local_check_response := LocalCheckResponse{
 		LicenseResponse: lcs_file.LicenseResponse,
-		LicenseActive: lcs_file.LicenseResponse.Active,
-		IsExpired: license_file.IsLicenseExpired(lcs_file),
+		LicenseActive:   lcs_file.LicenseResponse.Active,
+		IsExpired:       license_file.IsLicenseExpired(lcs_file),
 		IsClockTampered: license_file.IsClockTampered(lcs_file),
-		DeviceLicensed: c.HardwareId == lcs_file.LicenseResponse.HardwareId,
+		DeviceLicensed:  c.HardwareId == lcs_file.LicenseResponse.HardwareId,
 		ProductMismatch: product_mismatch,
 		FloatingExpired: license_file.IsFloatingExpired(lcs_file),
-		LicenseEnabled: lcs_file.LicenseEnabled,
+		LicenseEnabled:  lcs_file.LicenseEnabled,
 	}
 
 	return client.NewLocalResponse[LocalCheckResponse](local_check_response, nil)

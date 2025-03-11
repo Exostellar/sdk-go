@@ -63,6 +63,10 @@ func (c *LicenseClient) CheckLicense(ctx context.Context, request ActivationRequ
 		check_response.Value = check_response_value
 	}
 
+	if check_response.Value.HardwareId == "" {
+		check_response.Value.HardwareId = c.LicenseClientConfiguration.HardwareId
+	}
+
 	license_file.SaveLicense(c.CryptoProvider, c.DataLocation, check_response.Value.LicenseResponse, c.HardwareId, c.SharedKey)
 	return check_response
 }

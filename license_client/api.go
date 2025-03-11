@@ -54,6 +54,15 @@ func (c *LicenseClient) CheckLicense(ctx context.Context, request ActivationRequ
 	}
 
 	check_response := client.NewResponse[CheckResponse](body, nil)
+	check_response_value := check_response.Value
+
+	if check_response_value.LicenseActive {
+		new_license_resp := check_response_value.LicenseResponse
+		new_license_resp.Active = true
+		check_response_value.LicenseResponse = new_license_resp
+		check_response.Value = check_response_value
+	}
+
 	license_file.SaveLicense(c.CryptoProvider, c.DataLocation, check_response.Value.LicenseResponse, c.HardwareId, c.SharedKey)
 	return check_response
 }

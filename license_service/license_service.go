@@ -519,6 +519,22 @@ func (ls LicenseService) UpdateData(licenseResponse core_response.LicenseRespons
 		ld.PolicyID = licenseResponse.Id
 	}
 
+	if resetConsumption {
+		ld.FeatureManager.LicenseFeatures = licenseResponse.ProductFeatures
+	} else {
+		new_features := licenseResponse.ProductFeatures
+		if len(new_features) > 0 {
+			for _, new_feature := range new_features {
+				old_feature, err := ld.FeatureManager.GetFeature(new_feature.Code)
+				if err != nil {
+					continue
+				}
+				new_feature.LocalConsumptions = old_feature.LocalConsumptions
+			}
+		}
+		ld.FeatureManager.LicenseFeatures = new_features
+	}
+
 	// Handle consumption-based licenses
 	if !ld.IsDirty {
 		ld.TimesActivated = licenseResponse.TimesActivated
@@ -543,6 +559,10 @@ func (ls LicenseService) UpdateData(licenseResponse core_response.LicenseRespons
 
 	return ld, nil
 }
+
+// func (ls LicenseService) UpdateFeatures(licenseResponse core_response.LicenseResponse) {
+// 	list_of_features := licenseResponse.ProductFeatures
+// }
 
 // UpdateDataFromLicenseResponse updates local license data using the response from the activation API.
 //
@@ -1411,6 +1431,21 @@ func (ls *LicenseService) OfflineUpdate(path string, resetConsumption bool) erro
 
 // --- features --- //
 
+func (ls *LicenseService) SetFeatureConsumption(consumptionResponse core_response.FeatureConsumptionResponse) objects.LicenseFeature {
+	f := objects.LicenseFeature{}
+	f.LocalConsumptions = 0
+	f.TotalConsumptions = consumptionResponse.TotalConsumptions
+	f.MaxConsumption = consumptionResponse.MaxConsumptions
+	f.AllowOverages = consumptionResponse.AllowOverages
+	f.MaxOverages = consumptionResponse.MaxOverages
+	f.AllowUnlimitedConsumptions = consumptionResponse.AllowUnlimitedConsumptions
+	f.AllowNegativeConsumptions = consumptionResponse.AllowNegativeConsumptions
+	f.ResetConsumption = consumptionResponse.ResetConsumption
+	f.ConsumptionPeriod = consumptionResponse.ConsumptionPeriod
+
+	return f
+}
+
 func (ls *LicenseService) syncFeatureConsumption(ctx context.Context, featureCodes ...string) error {
 	if err := ls.validate(); err != nil {
 		return err
@@ -1442,7 +1477,7 @@ func (ls *LicenseService) syncFeatureConsumption(ctx context.Context, featureCod
 		}
 
 		cr := resp.Value
-		feature.SetFeatureConsumption(cr)
+		*feature = ls.SetFeatureConsumption(cr)
 
 		return nil
 	}

@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"gitlab.com/l3178/sdk-go/core/auth"
-	core_response "gitlab.com/l3178/sdk-go/core/models/response"
 )
 
 const (
@@ -86,7 +85,7 @@ type LicenseData struct {
 	// LicenseType specifies the type of license, such as "consumption", "subscription",
 	// "perpetual", or "time-limited". Other properties like floating or offline licenses
 	// are represented by separate fields.
-	LicenseType core_response.LicenseType
+	LicenseType LicenseType
 
 	// Trial and validity details:
 	IsTrial           bool       // True if the license is a trial license.

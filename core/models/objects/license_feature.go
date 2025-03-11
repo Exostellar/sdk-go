@@ -2,8 +2,6 @@ package objects
 
 import (
 	"time"
-
-	core_response "gitlab.com/l3178/sdk-go/core/models/response"
 )
 
 const (
@@ -42,16 +40,4 @@ func (feature *LicenseFeature) MaxPossibleConsumption() int {
 		return feature.MaxOverages + feature.MaxConsumption
 	}
 	return feature.MaxConsumption
-}
-
-func (f *LicenseFeature) SetFeatureConsumption(consumptionResponse core_response.FeatureConsumptionResponse) {
-	f.LocalConsumptions = 0
-	f.TotalConsumptions = consumptionResponse.TotalConsumptions
-	f.MaxConsumption = consumptionResponse.MaxConsumptions
-	f.AllowOverages = consumptionResponse.AllowOverages
-	f.MaxOverages = consumptionResponse.MaxOverages
-	f.AllowUnlimitedConsumptions = consumptionResponse.AllowUnlimitedConsumptions
-	f.AllowNegativeConsumptions = consumptionResponse.AllowNegativeConsumptions
-	f.ResetConsumption = consumptionResponse.ResetConsumption
-	f.ConsumptionPeriod = consumptionResponse.ConsumptionPeriod
 }

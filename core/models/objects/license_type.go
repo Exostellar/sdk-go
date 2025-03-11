@@ -1,4 +1,4 @@
-package core_response
+package objects
 
 type LicenseType string
 

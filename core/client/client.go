@@ -3,11 +3,12 @@ package client
 import (
 	"context"
 	"encoding/json"
+	"time"
+
 	"github.com/go-resty/resty/v2"
 	"github.com/pkg/errors"
 	"gitlab.com/l3178/sdk-go/core/configuration"
 	"gitlab.com/l3178/sdk-go/core/helpers"
-	"time"
 )
 
 type Client struct {
@@ -89,12 +90,27 @@ func (c *Client) buildUrl(endpoint string) string {
 	return c.config.UrlPrefix() + endpoint
 }
 
-func NewClient(config configuration.Config, verbose bool) *Client {
+type RestyClientOption func(*resty.Client)
+
+func WithRestyLogger(restyLogger resty.Logger) RestyClientOption {
+	return func(c *resty.Client) {
+		c.SetLogger(restyLogger)
+	}
+}
+
+func NewClient(config configuration.Config, verbose bool, opts ...RestyClientOption) *Client {
 	requestConfig := config.GetRequestConfig()
 	c := resty.New()
 	c.Debug = verbose
 	c.SetRetryCount(requestConfig.RetryCount)
 	c.SetTimeout(time.Duration(requestConfig.RequestTimeout) * time.Second)
+
+	for _, option := range opts {
+		if option != nil {
+			option(c)
+		}
+	}
+
 	return &Client{
 		c:      c,
 		config: config,

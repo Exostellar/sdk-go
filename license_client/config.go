@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/denisbrodbeck/machineid"
+	"github.com/go-resty/resty/v2"
+	"gitlab.com/l3178/sdk-go/core/client"
 	"gitlab.com/l3178/sdk-go/core/configuration"
 	"gitlab.com/l3178/sdk-go/license_file"
 )
@@ -39,6 +41,8 @@ type LicenseClientConfiguration struct {
 	AppVersion string
 
 	VerifySignature bool
+
+	RestyLogger client.RestyClientOption
 }
 
 func (config LicenseClientConfiguration) AuthHeader(date time.Time) string {
@@ -78,6 +82,14 @@ func WithCryptoProvider(cryptoProvider license_file.CryptoProvider) Configuratio
 func WithDataLocation(dataLocation license_file.DataLocation) ConfigurationOption {
 	return func(c *LicenseClientConfiguration) {
 		c.DataLocation = dataLocation
+	}
+}
+
+func WithRestyLogger(restyLogger resty.Logger) ConfigurationOption {
+	return func(c *LicenseClientConfiguration) {
+		c.RestyLogger = func(c *resty.Client) {
+			c.SetLogger(restyLogger)
+		}
 	}
 }
 

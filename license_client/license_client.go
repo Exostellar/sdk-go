@@ -10,10 +10,11 @@ type LicenseClient struct {
 }
 
 func NewLicenseClient(config LicenseClientConfiguration) LicenseClient {
-	return LicenseClient{
-		c:                          client.NewClient(config, config.Verbose),
+	license_client := LicenseClient{
+		c:                          client.NewClient(config, config.Verbose, config.RestyLogger),
 		LicenseClientConfiguration: config,
 	}
+	return license_client
 }
 
 type AirgapClient struct {

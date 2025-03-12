@@ -57,6 +57,14 @@ func ExampleOnlineActivation(productCode string) error {
 	//     license_client.WithDataLocation(license_file.DefaultDataLocation{}),
 	// )
 	//
+	// 5. With Resty Logger:
+	// clientConfig := license_client.NewLicenseClientConfiguration(
+	//     config.ApiKey,
+	//     config.SharedKey,
+	//     productCode,
+	//     license_client.WithRestyLogger(&CustomLogger{}),
+	// )
+	//
 	clientConfig := license_client.NewLicenseClientConfiguration(
 		config.ApiKey,
 		config.SharedKey,

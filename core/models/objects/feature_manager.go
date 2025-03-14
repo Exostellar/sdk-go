@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"time"
 )
 
 type FeatureManager struct {
@@ -52,10 +53,20 @@ func (fm *FeatureManager) UpdateFeatureConsumption(featureCode string, value int
 
 }
 
-func (fm *FeatureManager) RegisterFloatingFeature() {}
-func (fm *FeatureManager) ReleaseFloatingFeature()  {}
+func (fm *FeatureManager) RegisterFloatingFeature(featureCode string, floating_in_use_count int) error {
+	feature, err := fm.GetFeature(featureCode)
+	if err != nil {
+		return fmt.Errorf("failed to update feature consumption: %w", err)
+	}
+	feature.FloatingInUseCount = floating_in_use_count
+	time_now := time.Now().UTC()
+	feature.FloatingStartDateTime = &time_now
+	time_end := time.Now().Add(time.Duration(feature.FloatingTimeout) * time.Minute)
+	feature.FloatingEndDateTime = &time_end
+	return nil
+}
 
-// func (fm *FeatureManager) ReplaceFeature(feature *LicenseFeature) {}
+func (fm *FeatureManager) ReleaseFloatingFeature() {}
 
 func (fm *FeatureManager) GetFeature(featureCode string) (*LicenseFeature, error) {
 	for _, f := range fm.LicenseFeatures {

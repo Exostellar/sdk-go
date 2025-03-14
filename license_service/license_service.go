@@ -49,16 +49,17 @@ func NewLicenseService(apiKey, sharedKey, productCode string, authData auth.Auth
 	}
 	ls.LicenseData = license_data
 	config := license_client.NewLicenseClientConfiguration(apiKey, sharedKey, productCode)
+
+	// Apply provided configuration options
+	for _, option := range opts {
+		option(&config)
+	}
 	ls.LicenseClient = license_client.NewLicenseClient(config)
 	ls.DataStorage = license_file.DataStorage{
 		CryptoProvider: ls.LicenseClient.CryptoProvider,
 		DataLocation:   ls.LicenseClient.DataLocation,
 	}
 
-	// Apply provided configuration options
-	for _, option := range opts {
-		option(&ls)
-	}
 	return &ls
 }
 
@@ -82,133 +83,134 @@ func NewLicenseServiceOAuth(clientId, clientSecret, cryptoKey, productCode strin
 	}
 	ls.LicenseData = license_data
 	config := license_client.NewLicenseClientConfigurationOAuth(clientId, clientSecret, cryptoKey, productCode)
+
+	// Apply provided configuration options
+	for _, option := range opts {
+		option(&config)
+	}
 	ls.LicenseClient = license_client.NewLicenseClient(config)
 	ls.DataStorage = license_file.DataStorage{
 		CryptoProvider: ls.LicenseClient.CryptoProvider,
 		DataLocation:   ls.LicenseClient.DataLocation,
 	}
 
-	// Apply provided configuration options
-	for _, option := range opts {
-		option(&ls)
-	}
 	return &ls
 }
 
-// UpdateConfiguration updates the LicenseService instance with new configuration options.
-// This function applies the provided options and validates the updated configuration.
-//
-// Parameters:
-// - opts: Configuration options to update the LicenseService instance.
-//
-// Returns:
-// - An error if the validation fails; otherwise, nil.
-func (ls *LicenseService) UpdateConfiguration(opts ...ConfigurationOption) error {
-	err := ls.validate()
-	if err != nil {
-		return err
-	}
-	for _, option := range opts {
-		option(ls)
-	}
-	return nil
-}
+// // UpdateConfiguration updates the LicenseService instance with new configuration options.
+// // This function applies the provided options and validates the updated configuration.
+// //
+// // Parameters:
+// // - opts: Configuration options to update the LicenseService instance.
+// //
+// // Returns:
+// // - An error if the validation fails; otherwise, nil.
+// func (ls *LicenseService) UpdateConfiguration(opts ...ConfigurationOption) error {
+// 	err := ls.validate()
+// 	if err != nil {
+// 		return err
+// 	}
+// 	for _, option := range opts {
+// 		option(ls)
+// 	}
+// 	return nil
+// }
 
 // ConfigurationOption represents a functional option for configuring the LicenseService.
-type ConfigurationOption func(*LicenseService)
+type ConfigurationOption func(*license_client.LicenseClientConfiguration)
 
 // WithGracePeriod sets the grace period for license expiration.
 func WithGracePeriod(gracePeriod int) ConfigurationOption {
-	return func(s *LicenseService) {
-		s.LicenseClient.GracePeriod = gracePeriod
+	return func(l *license_client.LicenseClientConfiguration) {
+		l.GracePeriod = gracePeriod
 	}
 }
 
 // WithCryptoProvider sets a custom CryptoProvider for encryption and decryption.
 func WithCryptoProvider(cryptoProvider license_file.CryptoProvider) ConfigurationOption {
-	return func(s *LicenseService) {
-		s.LicenseClient.CryptoProvider = cryptoProvider
+	return func(l *license_client.LicenseClientConfiguration) {
+		l.CryptoProvider = cryptoProvider
 	}
 }
 
 // WithDataLocation sets a custom DataLocation module for storing license files.
 func WithDataLocation(dl license_file.DataLocation) ConfigurationOption {
-	return func(s *LicenseService) {
-		s.LicenseClient.DataLocation = dl
+	return func(l *license_client.LicenseClientConfiguration) {
+		l.DataLocation = dl
 	}
 }
 
 // WithSyncPeriod configures the synchronization period for license validation.
 func WithSyncPeriod(syncPeriod int) ConfigurationOption {
-	return func(s *LicenseService) {
-		s.LicenseClient.SyncPeriod = syncPeriod
+	return func(l *license_client.LicenseClientConfiguration) {
+		l.SyncPeriod = syncPeriod
 	}
 }
 
 // WithVerbose enables or disables verbose logging for debugging purposes.
 func WithVerbose(verbose bool) ConfigurationOption {
-	return func(s *LicenseService) {
-		s.LicenseClient.Verbose = verbose
+	return func(l *license_client.LicenseClientConfiguration) {
+		l.Verbose = verbose
 	}
 }
 
 // WithVerifySignature enables or disables signature verification for licenses.
 func WithVerifySignature(verifySig bool) ConfigurationOption {
-	return func(s *LicenseService) {
-		s.LicenseClient.VerifySignature = verifySig
+	return func(l *license_client.LicenseClientConfiguration) {
+		l.VerifySignature = verifySig
 	}
 }
 
 // WithEnableGuardFile enables or disables the use of a guard file for additional security.
 func WithEnableGuardFile(enableGuardFile bool) ConfigurationOption {
-	return func(s *LicenseService) {
-		s.LicenseClient.EnableGuardFile = enableGuardFile
+	return func(l *license_client.LicenseClientConfiguration) {
+		l.EnableGuardFile = enableGuardFile
 	}
 }
 
 // WithAPIKey sets the API key for license authentication.
 func WithAPIKey(apiKey string) ConfigurationOption {
-	return func(s *LicenseService) {
-		s.LicenseClient.ApiKey = apiKey
+	return func(l *license_client.LicenseClientConfiguration) {
+		l.ApiKey = apiKey
 	}
 }
 
 // WithSharedKey sets the shared key for secure license validation.
 func WithSharedKey(sharedKey string) ConfigurationOption {
-	return func(s *LicenseService) {
-		s.LicenseClient.SharedKey = sharedKey
+	return func(l *license_client.LicenseClientConfiguration) {
+		l.SharedKey = sharedKey
 	}
 }
 
 // WithProductCode sets the product code for license validation.
 func WithProductCode(productCode string) ConfigurationOption {
-	return func(s *LicenseService) {
-		s.LicenseClient.ProductCode = productCode
+	return func(l *license_client.LicenseClientConfiguration) {
+		l.ProductCode = productCode
 	}
 }
 
-// WithAuthData sets the authentication data for the license service.
-func WithAuthData(authData auth.Auth) ConfigurationOption {
-	return func(s *LicenseService) {
-		if s.LicenseData == nil {
-			s.LicenseData = &objects.LicenseData{AuthenticationData: authData}
-		} else {
-			s.LicenseData.AuthenticationData = authData
-		}
-	}
-}
+// // WithAuthData sets the authentication data for the license service.
+// func WithAuthData(authData auth.Auth) ConfigurationOption {
+// 	return func(s *LicenseService) {
+// 		if s.LicenseData == nil {
+// 			s.LicenseData = &objects.LicenseData{AuthenticationData: authData}
+// 		} else {
+// 			s.LicenseData.AuthenticationData = authData
+// 		}
+// 	}
+// }
 
 // WithClientID sets the OAuth client ID for authentication.
 func WithClientID(clientId string) ConfigurationOption {
-	return func(s *LicenseService) {
-		s.LicenseClient.OauthClientID = clientId
+	return func(l *license_client.LicenseClientConfiguration) {
+		l.OauthClientID = clientId
 	}
 }
 
 // WithClientSecret sets the OAuth client secret for authentication.
 func WithClientSecret(clientSecret string) ConfigurationOption {
-	return func(s *LicenseService) {
-		s.LicenseClient.OauthClientSecret = clientSecret
+	return func(l *license_client.LicenseClientConfiguration) {
+		l.OauthClientSecret = clientSecret
 	}
 }
 
@@ -559,10 +561,6 @@ func (ls LicenseService) UpdateData(licenseResponse core_response.LicenseRespons
 
 	return ld, nil
 }
-
-// func (ls LicenseService) UpdateFeatures(licenseResponse core_response.LicenseResponse) {
-// 	list_of_features := licenseResponse.ProductFeatures
-// }
 
 // UpdateDataFromLicenseResponse updates local license data using the response from the activation API.
 //
@@ -1468,7 +1466,7 @@ func (ls *LicenseService) syncFeatureConsumption(ctx context.Context, featureCod
 				Auth:       authData,
 			},
 			Feature:      feature.Code,
-			Consumptions: ld.LocalConsumptions,
+			Consumptions: feature.LocalConsumptions,
 		}
 
 		resp := ls.LicenseClient.AddFeatureConsumption(ctx, request)
@@ -1516,6 +1514,33 @@ func (ls *LicenseService) SyncFeatureConsumption(ctx context.Context, featureCod
 	return nil
 }
 
+func (ls *LicenseService) CheckLicenseFeature(ctx context.Context, featureCode string) error {
+
+	queryParams := map[string]string{
+		"hardware_id": ls.LicenseClient.HardwareId,
+		"product":     ls.LicenseClient.ProductCode,
+		"feature":     featureCode,
+	}
+
+	authData := ls.LicenseData.AuthenticationData
+	if authData.Key != "" {
+		queryParams["license_key"] = authData.Key
+	} else {
+		queryParams["username"] = authData.Username
+	}
+
+	resp := ls.LicenseClient.CheckLicenseFeature(ctx, featureCode, queryParams)
+	if resp.Error != nil {
+		return fmt.Errorf("failed to check license feature: %w", resp.Error)
+	}
+	floating_in_use := resp.Value.FloatingInUseDevices
+	err := ls.LicenseData.RegisterFloatingFeature(featureCode, floating_in_use)
+	if err != nil {
+		return fmt.Errorf("failed to check license feature: %w", err)
+	}
+	return nil
+}
+
 func (ls *LicenseService) UdapteFeatureConsumption(featureCode string, value int, saveLicense bool) error {
 	if value == 0 {
 		return nil
@@ -1532,7 +1557,5 @@ func (ls *LicenseService) UdapteFeatureConsumption(featureCode string, value int
 	}
 	return nil
 }
-
-func (ls *LicenseService) CheckLicenseFeature(featureCode string) {}
 
 func (ls *LicenseService) ReleaseFloatingLicenseFeature(fetureCode string) {}

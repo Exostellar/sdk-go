@@ -422,5 +422,12 @@ func (ld *LicenseData) UpdateFeatureConsumption(featureCode string, value int) e
 	return nil
 }
 
-func (ld *LicenseData) RegisterFloatingFeature(featureCode string, floating_in_use_count int) {}
-func (ld *LicenseData) ReleaseFloatingFeature(featureCode string)                             {}
+func (ld *LicenseData) RegisterFloatingFeature(featureCode string, floating_in_use_count int) error {
+	err := ld.FeatureManager.RegisterFloatingFeature(featureCode, floating_in_use_count)
+	if err != nil {
+		return err
+	}
+	ld.IsDirty = true
+	return nil
+}
+func (ld *LicenseData) ReleaseFloatingFeature(featureCode string) {}

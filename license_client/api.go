@@ -155,6 +155,12 @@ func (c *LicenseClient) AddFeatureConsumption(ctx context.Context, request Featu
 	return client.NewResponse[core_response.FeatureConsumptionResponse](body, err)
 }
 
+func (c *LicenseClient) CheckLicenseFeature(ctx context.Context, featureCode string, queryParams map[string]string) client.Response[core_response.CheckLicenseFeatureResponse] {
+
+	body, err := c.c.Get(ctx, "check_license_feature", nil, nil, nil, queryParams)
+	return client.NewResponse[core_response.CheckLicenseFeatureResponse](body, err)
+}
+
 func (c *LicenseClient) TrialKey(ctx context.Context, request TrialLicenseRequest) client.Response[core_response.TrialKeyResponse] {
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId

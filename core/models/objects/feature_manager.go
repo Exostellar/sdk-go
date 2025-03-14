@@ -46,9 +46,6 @@ func (fm *FeatureManager) UpdateFeatureConsumption(featureCode string, value int
 		feature.LocalConsumptions = local
 	}
 
-	// i think we don't need this function as long as we use pointers
-	// fm.ReplaceFeature(feature)
-
 	return nil
 
 }
@@ -56,7 +53,7 @@ func (fm *FeatureManager) UpdateFeatureConsumption(featureCode string, value int
 func (fm *FeatureManager) RegisterFloatingFeature(featureCode string, floating_in_use_count int) error {
 	feature, err := fm.GetFeature(featureCode)
 	if err != nil {
-		return fmt.Errorf("failed to update feature consumption: %w", err)
+		return fmt.Errorf("failed to retrieve license feature: %w", err)
 	}
 	feature.FloatingInUseCount = floating_in_use_count
 	time_now := time.Now().UTC()
@@ -66,7 +63,18 @@ func (fm *FeatureManager) RegisterFloatingFeature(featureCode string, floating_i
 	return nil
 }
 
-func (fm *FeatureManager) ReleaseFloatingFeature() {}
+func (fm *FeatureManager) ReleaseFloatingFeature(featureCode string) error {
+	feature, err := fm.GetFeature(featureCode)
+	if err != nil {
+		return fmt.Errorf("failed to update feature consumption: %w", err)
+	}
+	floating_in_use_count := feature.FloatingInUseCount
+	feature.FloatingInUseCount = int(math.Max(float64(floating_in_use_count-1), float64(0)))
+	feature.FloatingStartDateTime = nil
+	time_now := time.Now().UTC()
+	feature.FloatingEndDateTime = &time_now
+	return nil
+}
 
 func (fm *FeatureManager) GetFeature(featureCode string) (*LicenseFeature, error) {
 	for _, f := range fm.LicenseFeatures {

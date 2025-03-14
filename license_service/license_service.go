@@ -1514,6 +1514,23 @@ func (ls *LicenseService) SyncFeatureConsumption(ctx context.Context, featureCod
 	return nil
 }
 
+func (ls *LicenseService) UdapteFeatureConsumption(featureCode string, value int, saveLicense bool) error {
+	if value == 0 {
+		return nil
+	}
+	err := ls.LicenseData.UpdateFeatureConsumption(featureCode, value)
+	if err != nil {
+		return err
+	}
+	if saveLicense {
+		err = ls.DataStorage.SaveLicense(ls.LicenseData, ls.LicenseClient.LicenseClientConfiguration.HardwareId)
+		if err != nil {
+			return fmt.Errorf("failed to store license: %w", err)
+		}
+	}
+	return nil
+}
+
 func (ls *LicenseService) CheckLicenseFeature(ctx context.Context, featureCode string) error {
 
 	queryParams := map[string]string{
@@ -1536,26 +1553,41 @@ func (ls *LicenseService) CheckLicenseFeature(ctx context.Context, featureCode s
 	floating_in_use := resp.Value.FloatingInUseDevices
 	err := ls.LicenseData.RegisterFloatingFeature(featureCode, floating_in_use)
 	if err != nil {
+		return fmt.Errorf("failed to register floating feature: %w", err)
+	}
+	err = ls.DataStorage.SaveLicense(ls.LicenseData, ls.LicenseClient.LicenseClientConfiguration.HardwareId)
+	if err != nil {
+		return fmt.Errorf("failed to store license: %w", err)
+	}
+	return nil
+}
+
+func (ls *LicenseService) ReleaseFloatingLicenseFeature(ctx context.Context, featureCode string) error {
+
+	config := ls.LicenseClient.LicenseClientConfiguration
+	ld := ls.LicenseData
+	authData := ld.AuthenticationData
+
+	request := core_request.FloatingFeatureRequest{
+		LicenseRequest: core_request.LicenseRequest{
+			HardwareId: config.HardwareId,
+			Product:    config.ProductCode,
+			Auth:       authData,
+		},
+		Feature: featureCode,
+	}
+
+	err := ls.LicenseClient.ReleaseFloatingLicenseFeature(ctx, request)
+	if err != nil {
 		return fmt.Errorf("failed to check license feature: %w", err)
 	}
-	return nil
-}
-
-func (ls *LicenseService) UdapteFeatureConsumption(featureCode string, value int, saveLicense bool) error {
-	if value == 0 {
-		return nil
-	}
-	err := ls.LicenseData.UpdateFeatureConsumption(featureCode, value)
+	err = ls.LicenseData.ReleaseFloatingFeature(featureCode)
 	if err != nil {
-		return err
+		return fmt.Errorf("failed to check license feature: %w", err)
 	}
-	if saveLicense {
-		err = ls.DataStorage.SaveLicense(ls.LicenseData, ls.LicenseClient.LicenseClientConfiguration.HardwareId)
-		if err != nil {
-			return fmt.Errorf("failed to store license: %w", err)
-		}
+	err = ls.DataStorage.SaveLicense(ls.LicenseData, ls.LicenseClient.LicenseClientConfiguration.HardwareId)
+	if err != nil {
+		return fmt.Errorf("failed to store license: %w", err)
 	}
 	return nil
 }
-
-func (ls *LicenseService) ReleaseFloatingLicenseFeature(fetureCode string) {}

@@ -430,4 +430,11 @@ func (ld *LicenseData) RegisterFloatingFeature(featureCode string, floating_in_u
 	ld.IsDirty = true
 	return nil
 }
-func (ld *LicenseData) ReleaseFloatingFeature(featureCode string) {}
+func (ld *LicenseData) ReleaseFloatingFeature(featureCode string) error {
+	err := ld.FeatureManager.ReleaseFloatingFeature(featureCode)
+	if err != nil {
+		return err
+	}
+	ld.IsDirty = true
+	return nil
+}

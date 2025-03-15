@@ -1591,3 +1591,16 @@ func (ls *LicenseService) ReleaseFloatingLicenseFeature(ctx context.Context, fea
 	}
 	return nil
 }
+
+// --- load current license --- //
+
+func (ls *LicenseService) GetCurrentLicense(productCode string) (*objects.LicenseData, error) {
+	if ls.LicenseData.ProductCode == "" {
+		lcs_file, err := ls.DataStorage.LoadLicense(productCode)
+		if err != nil {
+			return nil, fmt.Errorf("failed to load license: %w", err)
+		}
+		ls.LicenseData = lcs_file.LicenseData
+	}
+	return ls.LicenseData, nil
+}

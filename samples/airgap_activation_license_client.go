@@ -1,0 +1,42 @@
+package samples
+
+import (
+	"fmt"
+
+	"gitlab.com/l3178/sdk-go/license_client"
+)
+
+func ExampleAirGapActivationLicenseClient(productCode, airgapPublicKey string) error {
+	config, err := ReadConfig()
+	if err != nil {
+		return err
+	}
+
+	productAuth, exists := config.Products[productCode]
+	if !exists {
+		return fmt.Errorf("product code '%s' not found in configuration", productCode)
+	}
+
+	clientConfig := license_client.NewLicenseClientConfiguration(
+		config.ApiKey,
+		config.SharedKey,
+		productCode,
+	)
+	clientConfig.Verbose = config.Verbose
+	clientConfig.VerifySignature = config.VerifySignature
+
+	client := license_client.NewAirgapClient(clientConfig, airgapPublicKey)
+
+	// activation_code, err := client.AirgapInitialization(productAuth.LicenseKey, "/yv1jlUklkVJK9g+sAO4brAt5g4D0feJFtI+utRI3uA=")
+	// if err != nil {
+	// 	fmt.Println("activation code error: ")
+	// 	fmt.Println(err)
+	// }
+	// fmt.Println("activation code: ")
+	// fmt.Println(activation_code)
+
+	client.AirgapActivation("", "", productAuth.LicenseKey, "")
+
+	return nil
+
+}

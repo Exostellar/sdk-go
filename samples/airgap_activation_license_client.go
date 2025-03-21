@@ -6,7 +6,7 @@ import (
 	"gitlab.com/l3178/sdk-go/license_client"
 )
 
-func ExampleAirGapActivationLicenseClient(productCode, airgapPublicKey string) error {
+func ExampleAirGapActivationLicenseClient(useOAuth bool, productCode, airgapPublicKey, initializationCode string) error {
 	config, err := ReadConfig()
 	if err != nil {
 		return err
@@ -25,17 +25,16 @@ func ExampleAirGapActivationLicenseClient(productCode, airgapPublicKey string) e
 	clientConfig.Verbose = config.Verbose
 	clientConfig.VerifySignature = config.VerifySignature
 
-	client := license_client.NewAirgapClient(clientConfig, airgapPublicKey)
+	client := license_client.NewLicenseClient(clientConfig)
+	client.LicenseClientConfiguration.AirGapPublicKey = airgapPublicKey
 
-	// activation_code, err := client.AirgapInitialization(productAuth.LicenseKey, "/yv1jlUklkVJK9g+sAO4brAt5g4D0feJFtI+utRI3uA=")
-	// if err != nil {
-	// 	fmt.Println("activation code error: ")
-	// 	fmt.Println(err)
-	// }
-	// fmt.Println("activation code: ")
-	// fmt.Println(activation_code)
-
-	client.AirgapActivation("", "", productAuth.LicenseKey, "")
+	activation_code, err := client.AirgapInitialization(productAuth.LicenseKey, "/yv1jlUklkVJK9g+sAO4brAt5g4D0feJFtI+utRI3uA=")
+	if err != nil {
+		fmt.Println("activation code error: ")
+		fmt.Println(err)
+	}
+	fmt.Println("activation code: ")
+	fmt.Println(activation_code)
 
 	return nil
 

@@ -1420,6 +1420,8 @@ func (ls *LicenseService) OfflineUpdate(path string, resetConsumption bool) erro
 }
 
 // --- air gap --- //
+
+// GetAirGapActivationCode
 func (ls *LicenseService) GetAirGapActivationCode(initializationCode, licenseKey string) (string, error) {
 	ret, err := ls.LicenseClient.AirgapInitialization(initializationCode, licenseKey)
 	if err != nil {
@@ -1433,6 +1435,7 @@ func (ls *LicenseService) GetAirGapActivationCode(initializationCode, licenseKey
 	return ret, nil
 }
 
+// ActivateAirGapLicense
 func (ls *LicenseService) ActivateAirGapLicense(confimationCode, policyPath, licenseKey, policyId string) error {
 	if !ls.LicenseClient.VerifyConfirmationCode(confimationCode, licenseKey, policyId) {
 		return fmt.Errorf("confimation code is invalid")

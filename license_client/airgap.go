@@ -7,7 +7,6 @@ import (
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
-	"encoding/pem"
 	"fmt"
 	"math/big"
 
@@ -15,7 +14,7 @@ import (
 	"gitlab.com/l3178/sdk-go/license_client/airgap"
 )
 
-func (c *AirgapClient) AirgapInitialization(licenseKey, signingKey string) (string, error) {
+func (c *LicenseClient) AirgapInitialization(signingKey, licenseKey string) (string, error) {
 	decoded, err := base64.StdEncoding.DecodeString(signingKey)
 	if err != nil {
 		return "", fmt.Errorf("invalid initialization code: %w", err)
@@ -27,7 +26,7 @@ func (c *AirgapClient) AirgapInitialization(licenseKey, signingKey string) (stri
 	return airgap.GenerateSignature(privateKey, signingString)
 }
 
-func (c *AirgapClient) AirgapActivation(licensePolicy, confirmationCode, licenseKey, policyId string) (core_models.LicenseResponse, error) {
+func (c *LicenseClient) AirgapActivation(licensePolicy, confirmationCode, licenseKey, policyId string) (core_models.LicenseResponse, error) {
 	lcsJson, err := base64.StdEncoding.DecodeString(licensePolicy)
 	if err != nil {
 		return core_models.LicenseResponse{}, fmt.Errorf("invalid license policy: %w", err)
@@ -38,7 +37,7 @@ func (c *AirgapClient) AirgapActivation(licensePolicy, confirmationCode, license
 	}
 
 	// c.verifyConfirmationCode(confirmationCode)
-	c.verifyConfCode2(confirmationCode, licenseKey, policyId)
+	c.VerifyConfirmationCode(confirmationCode, licenseKey, policyId)
 
 	var license core_models.LicenseResponse
 
@@ -54,25 +53,11 @@ func (c *AirgapClient) AirgapActivation(licensePolicy, confirmationCode, license
 	return license, nil
 }
 
-func (c *AirgapClient) verifyConfirmationCode(confirmationCode string) bool {
-	key := c.publicKey()
-
-	return ecdsa.VerifyASN1(key, []byte("LicenseSpring"), []byte(confirmationCode))
-}
-
-func (c *AirgapClient) publicKey() *ecdsa.PublicKey {
-	fullKey := fmt.Sprintf("-----BEGIN PUBLIC KEY-----\n%s\n-----END PUBLIC KEY-----", c.PublicKey)
-
-	decoded, _ := pem.Decode([]byte(fullKey))
-	publicKey, _ := x509.ParsePKIXPublicKey(decoded.Bytes)
-	return publicKey.(*ecdsa.PublicKey)
-}
-
-func (c *AirgapClient) verifyConfCode2(confirmationCodeBase64, licenseKey, policyID string) bool {
+func (c *LicenseClient) VerifyConfirmationCode(confirmationCodeBase64, licenseKey, policyID string) bool {
 
 	hardwareID := c.HardwareId
 	message := hardwareID + licenseKey + policyID
-	publicKeyBase64 := c.PublicKey
+	publicKeyBase64 := c.AirGapPublicKey
 
 	hash := sha256.Sum256([]byte(message))
 

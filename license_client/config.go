@@ -55,6 +55,7 @@ type LicenseClientConfiguration struct {
 	GracePeriod     int
 	SyncPeriod      int
 	EnableGuardFile bool
+	AirGapPublicKey string
 }
 
 func (config LicenseClientConfiguration) IsOauthAuth() bool {

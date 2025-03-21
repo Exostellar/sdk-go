@@ -6,6 +6,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -116,6 +119,13 @@ func (ls *LicenseService) UpdateConfiguration(opts ...ConfigurationOption) error
 
 // ConfigurationOption represents a functional option for configuring the LicenseService.
 type ConfigurationOption func(*LicenseService)
+
+// WithGracePeriod sets the grace period for license expiration.
+func WithAirGapPublicKey(airgappublickey string) ConfigurationOption {
+	return func(s *LicenseService) {
+		s.LicenseClient.AirGapPublicKey = airgappublickey
+	}
+}
 
 // WithGracePeriod sets the grace period for license expiration.
 func WithGracePeriod(gracePeriod int) ConfigurationOption {
@@ -1407,4 +1417,112 @@ func (ls *LicenseService) OfflineUpdate(path string, resetConsumption bool) erro
 	}
 
 	return nil
+}
+
+// --- air gap --- //
+func (ls *LicenseService) GetAirGapActivationCode(initializationCode, licenseKey string) (string, error) {
+	ret, err := ls.LicenseClient.AirgapInitialization(initializationCode, licenseKey)
+	if err != nil {
+		return "", fmt.Errorf("failed to initialize the air-gap process: %w", err)
+	}
+	guard := ls.CreateActivationGuard(licenseKey)
+	err = ls.DataStorage.SaveGuardFile(guard)
+	if err != nil {
+		return "", fmt.Errorf("failed to save the guard file: %w", err)
+	}
+	return ret, nil
+}
+
+func (ls *LicenseService) ActivateAirGapLicense(confimationCode, policyPath, licenseKey, policyId string) error {
+	if !ls.LicenseClient.VerifyConfirmationCode(confimationCode, licenseKey, policyId) {
+		return fmt.Errorf("confimation code is invalid")
+	}
+
+	activateAirGap := func(path string) error {
+
+		conf := ls.LicenseClient.LicenseClientConfiguration
+
+		// Load offline activation response
+		activationData, err := ls.DataStorage.LoadOfflineResponse(path, conf.EnableGuardFile, conf.SharedKey)
+		if err != nil {
+			return fmt.Errorf("failed to load the offline license response: %w", err)
+		}
+
+		// Decode the base64-encoded activation data
+		dataJSON, err := base64.StdEncoding.DecodeString(activationData.Data)
+		if err != nil {
+			return fmt.Errorf("failed to decode the offline license response: %w", err)
+		}
+
+		var licenseResponse core_response.OfflineLicenseResponse
+		err = json.Unmarshal(dataJSON, &licenseResponse)
+		if err != nil {
+			return fmt.Errorf("failed to unmarshal offline license response: %w", err)
+		}
+
+		if strconv.FormatInt(licenseResponse.Id, 10) != policyId {
+			return fmt.Errorf("policy file ID mismatch, please use another file")
+		}
+
+		// Validate the activation guard if required
+		if activationData.UseGuard {
+			err := ls.CheckActivationGuard(activationData.OfflineActivationGuard, licenseResponse.RequestId)
+			if err != nil {
+				return fmt.Errorf("failed to check the activation guard file: %w", err)
+			}
+		}
+
+		// Create license object from activation file
+		licenseData, err := ls.CreateLicense(licenseResponse.LicenseResponse, ls.LicenseData.AuthenticationData, true)
+		if err != nil {
+			return fmt.Errorf("failed to create a license from air-gap policy file: %w", err)
+		}
+
+		ls.LicenseData = licenseData
+		ld := ls.LicenseData
+		config := ls.LicenseClient.LicenseClientConfiguration
+
+		// Save the updated license data
+		err = ls.DataStorage.SaveLicense(ld, config.HardwareId)
+		if err != nil {
+			return fmt.Errorf("failed to store license: %w", err)
+		}
+
+		return nil
+	}
+
+	info, err := os.Stat(policyPath)
+	if err != nil {
+		return fmt.Errorf("error accessing path: %w", err)
+	}
+
+	// If it's a file
+	if !info.IsDir() {
+		err := activateAirGap(policyPath)
+		if err != nil {
+			return fmt.Errorf("failed to activate airgap license using policy file %s: %w", policyPath, err)
+		}
+		return nil
+	} else {
+		entries, err := os.ReadDir(policyPath)
+		if err != nil {
+			return fmt.Errorf("error reading directory: %w", err)
+		}
+
+		for _, entry := range entries {
+			if entry.IsDir() {
+				continue // skip subdirectories
+			}
+			filePath := filepath.Join(policyPath, entry.Name())
+			err = activateAirGap(filePath)
+			if err == nil {
+				break
+			}
+		}
+		if err != nil {
+			return fmt.Errorf("failed to activate an airgap license using any policy file in %s: %w", policyPath, err)
+		}
+	}
+	return nil
+
 }

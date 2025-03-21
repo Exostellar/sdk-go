@@ -97,24 +97,27 @@ func NewLicenseServiceOAuth(clientId, clientSecret, cryptoKey, productCode strin
 	return &ls
 }
 
-// // UpdateConfiguration updates the LicenseService instance with new configuration options.
-// // This function applies the provided options and validates the updated configuration.
-// //
-// // Parameters:
-// // - opts: Configuration options to update the LicenseService instance.
-// //
-// // Returns:
-// // - An error if the validation fails; otherwise, nil.
-// func (ls *LicenseService) UpdateConfiguration(opts ...ConfigurationOption) error {
-// 	err := ls.validate()
-// 	if err != nil {
-// 		return err
-// 	}
-// 	for _, option := range opts {
-// 		option(ls)
-// 	}
-// 	return nil
-// }
+// UpdateConfiguration updates the LicenseService instance with new configuration options.
+// This function applies the provided options and validates the updated configuration.
+//
+// Parameters:
+// - opts: Configuration options to update the LicenseService instance.
+//
+// Returns:
+// - An error if the validation fails; otherwise, nil.
+func (ls *LicenseService) UpdateConfiguration(opts ...ConfigurationOption) error {
+	err := ls.validate()
+	config := ls.LicenseClient.LicenseClientConfiguration
+	if err != nil {
+		return err
+	}
+	for _, option := range opts {
+		option(&config)
+	}
+	ls.LicenseClient = license_client.NewLicenseClient(config)
+
+	return nil
+}
 
 // ConfigurationOption represents a functional option for configuring the LicenseService.
 type ConfigurationOption func(*license_client.LicenseClientConfiguration)

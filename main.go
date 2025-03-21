@@ -45,4 +45,6 @@ func main() {
 	samples.ExampleOnlineActivationFeatureRelease(false, "your-online-floating-license-product-codet", "feature-code")
 	samples.ExampleOnlineFeatureConsumption(false, "your-online-floating-license-product-codet", "feature-code", 1)
 
+	//--- Get Current License using License File --- //
+	samples.ExampleCheckCurrentLicense(false, "your-locally-stored-product-code")
 }

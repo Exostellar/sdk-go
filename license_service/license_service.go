@@ -123,12 +123,12 @@ func (ls *LicenseService) UpdateConfiguration(opts ...ConfigurationOption) error
 }
 
 // ConfigurationOption represents a functional option for configuring the LicenseService.
-type ConfigurationOption func(*LicenseService)
+type ConfigurationOption func(*license_client.LicenseClientConfiguration)
 
 // WithGracePeriod sets the grace period for license expiration.
 func WithAirGapPublicKey(airgappublickey string) ConfigurationOption {
-	return func(s *LicenseService) {
-		s.LicenseClient.AirGapPublicKey = airgappublickey
+	return func(l *license_client.LicenseClientConfiguration) {
+		l.AirGapPublicKey = airgappublickey
 	}
 }
 

@@ -22,11 +22,11 @@ func ExampleOnlineActivationAddConsumption(useOAuth bool, productCode string) er
 	fmt.Println("License Data obtained from Activation: ")
 	PrintlnModule(ld)
 
-	ds := ls.DataStorage
+	dh := ls.DataHandler
 
 	ls.UpdateConsumption(1)
 
-	licenseFile, _ := ds.LoadLicense(productCode)
+	licenseFile, _ := dh.LoadLicense(productCode)
 
 	t := ld.TotalConsumptions
 	l := ld.LocalConsumptions
@@ -38,7 +38,7 @@ func ExampleOnlineActivationAddConsumption(useOAuth bool, productCode string) er
 
 	ls.SyncConsumption(ctx, false, 0)
 
-	licenseFile2, _ := ds.LoadLicense(productCode)
+	licenseFile2, _ := dh.LoadLicense(productCode)
 
 	t = licenseFile2.LicenseData.TotalConsumptions
 	l = licenseFile2.LicenseData.LocalConsumptions

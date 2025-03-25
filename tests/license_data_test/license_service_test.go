@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"gitlab.com/l3178/sdk-go/core/auth"
 	"gitlab.com/l3178/sdk-go/core/models/types"
-	"gitlab.com/l3178/sdk-go/license_file"
+	"gitlab.com/l3178/sdk-go/data_handler"
 	"gitlab.com/l3178/sdk-go/license_manager"
 )
 
@@ -59,8 +59,8 @@ func TestActivateLicense(t *testing.T) {
 		assert.NotNil(t, ld)
 		assert.True(t, ld.IsActive)
 
-		ds := ls.DataStorage
-		licenseFile, err := ds.LoadLicense("test")
+		dh := ls.DataHandler
+		licenseFile, err := dh.LoadLicense("test")
 
 		ld = licenseFile.LicenseData
 		assert.Nil(t, err)
@@ -85,8 +85,8 @@ func TestActivateLicense(t *testing.T) {
 		err = ls.DeactivateLicense(ctx, true)
 		assert.Nil(t, err)
 
-		ds := ls.DataStorage
-		_, err = ds.LoadLicense("test")
+		dh := ls.DataHandler
+		_, err = dh.LoadLicense("test")
 		assert.NotNil(t, err)
 
 	})
@@ -118,8 +118,8 @@ func TestLicenseConsumption(t *testing.T) {
 	})
 
 	t.Run("test consumption", func(t *testing.T) {
-		ds := ls.DataStorage
-		licenseFile, _ := ds.LoadLicense("testConsumption")
+		dh := ls.DataHandler
+		licenseFile, _ := dh.LoadLicense("testConsumption")
 		initial_consumption := licenseFile.LicenseData.TotalConsumptions
 
 		ls.UpdateConsumption(1)
@@ -129,7 +129,7 @@ func TestLicenseConsumption(t *testing.T) {
 		current_consumption := ls.LicenseData.TotalConsumptions
 		assert.Equal(t, initial_consumption+1, current_consumption)
 
-		licenseFile2, _ := ds.LoadLicense("testConsumption")
+		licenseFile2, _ := dh.LoadLicense("testConsumption")
 		stored_consumption := licenseFile2.LicenseData.TotalConsumptions
 
 		assert.Equal(t, stored_consumption, current_consumption)
@@ -157,8 +157,8 @@ func TestLicenseCheck(t *testing.T) {
 		current_floating_in_use_devices := ld.FloatingInUseDevices
 		assert.Equal(t, initial_floating_in_use_devices+1, current_floating_in_use_devices)
 
-		ds := ls.DataStorage
-		licenseFile, _ := ds.LoadLicense("test")
+		dh := ls.DataHandler
+		licenseFile, _ := dh.LoadLicense("test")
 		stored_floating_in_use_devices := licenseFile.LicenseData.FloatingInUseDevices
 		assert.Equal(t, stored_floating_in_use_devices, current_floating_in_use_devices)
 		assert.Equal(t, ld.GracePeriodStartDate, time.Time{})
@@ -199,8 +199,8 @@ func TestLicenseFloatingRelease(t *testing.T) {
 		floating_in_use_devices_after_release := ld.FloatingInUseDevices
 		assert.Equal(t, initial_floating_in_use_devices, floating_in_use_devices_after_release)
 
-		ds := ls.DataStorage
-		licenseFile, _ := ds.LoadLicense("test")
+		dh := ls.DataHandler
+		licenseFile, _ := dh.LoadLicense("test")
 		stored_floating_in_use_devices := licenseFile.LicenseData.FloatingInUseDevices
 		assert.Equal(t, stored_floating_in_use_devices, floating_in_use_devices_after_release)
 
@@ -263,7 +263,7 @@ func TestCustomLicenseManagerConfigWithoutOAuth(t *testing.T) {
 		license_manager.WithVerbose(false),
 		license_manager.WithVerifySignature(false))
 
-	assert.NotEqual(t, ls.DataStorage, license_file.DataStorage{})
+	assert.NotEqual(t, ls.DataHandler, data_handler.DataHandler{})
 	assert.NotNil(t, ls.LicenseData)
 	assert.NotNil(t, ls.LicenseClient)
 	ls_config := ls.LicenseClient.LicenseClientConfiguration
@@ -310,7 +310,7 @@ func TestCustomLicenseManagerConfigWithOAuth(t *testing.T) {
 		license_manager.WithVerbose(false),
 		license_manager.WithVerifySignature(false))
 
-	assert.NotEqual(t, ls.DataStorage, license_file.DataStorage{})
+	assert.NotEqual(t, ls.DataHandler, data_handler.DataHandler{})
 	assert.NotNil(t, ls.LicenseData)
 	assert.NotNil(t, ls.LicenseClient)
 	ls_config := ls.LicenseClient.LicenseClientConfiguration

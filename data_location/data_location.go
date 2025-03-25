@@ -1,4 +1,4 @@
-package license_file
+package data_location
 
 import (
 	"fmt"

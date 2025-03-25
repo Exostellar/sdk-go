@@ -4,7 +4,8 @@ import (
 	"time"
 
 	"gitlab.com/l3178/sdk-go/core/configuration"
-	"gitlab.com/l3178/sdk-go/license_file"
+	"gitlab.com/l3178/sdk-go/crypto_provider"
+	"gitlab.com/l3178/sdk-go/data_location"
 )
 
 const (
@@ -13,8 +14,8 @@ const (
 
 type FloatingClientConfiguration struct {
 	*configuration.CoreConfiguration
-	CryptoProvider license_file.CryptoProvider
-	DataLocation   license_file.DataLocation
+	CryptoProvider crypto_provider.CryptoProvider
+	DataLocation   data_location.DataLocation
 }
 
 func (config FloatingClientConfiguration) IsOauthAuth() bool {
@@ -32,17 +33,17 @@ func (config FloatingClientConfiguration) UrlPrefix() string {
 func NewFloatingClientConfiguration(url string) FloatingClientConfiguration {
 	config := configuration.NewClientConfig(url, apiPrefix)
 
-	cryptoProvider := license_file.DefaultCryptoProvider{}
+	cryptoProvider := crypto_provider.DefaultCryptoProvider{}
 	cryptoProvider.SetKey("")
 
 	return FloatingClientConfiguration{
 		CoreConfiguration: config,
 		CryptoProvider:    &cryptoProvider,
-		DataLocation:      license_file.DefaultDataLocation{},
+		DataLocation:      data_location.DefaultDataLocation{},
 	}
 }
 
-func NewFloatingClientConfigurationCustom(cryptoProvider license_file.CryptoProvider, dataLocation license_file.DataLocation, url string) FloatingClientConfiguration {
+func NewFloatingClientConfigurationCustom(cryptoProvider crypto_provider.CryptoProvider, dataLocation data_location.DataLocation, url string) FloatingClientConfiguration {
 	config := configuration.NewClientConfig(url, apiPrefix)
 
 	return FloatingClientConfiguration{

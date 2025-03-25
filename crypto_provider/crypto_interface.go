@@ -1,4 +1,4 @@
-package license_file
+package crypto_provider
 
 // CryptoProvider interface for custom encryption implementations
 type CryptoProvider interface {

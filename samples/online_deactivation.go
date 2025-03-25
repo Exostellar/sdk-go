@@ -24,9 +24,9 @@ func ExampleOnlineDeactivation(useOAuth bool, productCode string) error {
 	fmt.Println("License Data obtained from Activation: ")
 	PrintlnModule(ld)
 
-	ds := ls.DataStorage
+	dh := ls.DataHandler
 
-	licenseFile, _ := ds.LoadLicense(productCode)
+	licenseFile, _ := dh.LoadLicense(productCode)
 
 	stored_ld := licenseFile.LicenseData
 

@@ -1,4 +1,4 @@
-package license_file
+package data_handler
 
 import (
 	"encoding/json"
@@ -7,24 +7,28 @@ import (
 	"path/filepath"
 	"time"
 
+	"gitlab.com/l3178/sdk-go/crypto_provider"
+	"gitlab.com/l3178/sdk-go/data_location"
+
 	core_response "gitlab.com/l3178/sdk-go/core/models/response"
 	"gitlab.com/l3178/sdk-go/core/models/types"
+	"gitlab.com/l3178/sdk-go/core/models/types/license_file"
 )
 
-type DataStorage struct {
-	CryptoProvider CryptoProvider
-	DataLocation   DataLocation
+type DataHandler struct {
+	CryptoProvider crypto_provider.CryptoProvider
+	DataLocation   data_location.DataLocation
 }
 
-func (ds *DataStorage) SaveLicense(license interface{}, hardwareId string) error {
+func (dh *DataHandler) SaveLicense(license interface{}, hardwareId string) error {
 
-	var license_file interface{}
+	var lcs_file interface{}
 	var productCode string
-	data_location := ds.DataLocation
+	data_location := dh.DataLocation
 
 	//I have kept both license data and license response, for backward compatibility
 	if license_response, ok := license.(core_response.LicenseResponse); ok {
-		license_file = LicenseFileOld{
+		lcs_file = license_file.LicenseFileOld{
 			LicenseResponse: license_response,
 			LastUpdatedTime: time.Now().UTC(),
 			LicenseEnabled:  true,
@@ -32,14 +36,14 @@ func (ds *DataStorage) SaveLicense(license interface{}, hardwareId string) error
 		productCode = license_response.ProductDetails.ShortCode
 	} else if license_data, ok := license.(types.LicenseData); ok {
 		license_data.UpdateLastUsageDate()
-		license_file = LicenseFile{
+		lcs_file = license_file.LicenseFile{
 			LicenseData:     &license_data,
 			LastUpdatedTime: time.Now().UTC(),
 		}
 		productCode = license_data.ProductCode
 	} else if license_data, ok := license.(*types.LicenseData); ok {
 		license_data.UpdateLastUsageDate()
-		license_file = LicenseFile{
+		lcs_file = license_file.LicenseFile{
 			LicenseData:     license_data,
 			LastUpdatedTime: time.Now().UTC(),
 		}
@@ -55,7 +59,7 @@ func (ds *DataStorage) SaveLicense(license interface{}, hardwareId string) error
 
 	file_path := filepath.Join(data_dir, data_location.LicenseFileName(productCode))
 
-	encryptedData, err := ds.CryptoProvider.Encrypt(license_file)
+	encryptedData, err := dh.CryptoProvider.Encrypt(lcs_file)
 	if err != nil {
 		return fmt.Errorf("error encrypting JSON: %v", err)
 	}
@@ -70,31 +74,31 @@ func (ds *DataStorage) SaveLicense(license interface{}, hardwareId string) error
 	return nil
 }
 
-func (ds *DataStorage) LoadLicense(productCode string) (LicenseFile, error) {
+func (dh *DataHandler) LoadLicense(productCode string) (license_file.LicenseFile, error) {
 
-	data_location := ds.DataLocation
+	data_location := dh.DataLocation
 
 	data_dir, err := data_location.DataDirectory()
 	if err != nil {
-		return LicenseFile{}, fmt.Errorf("failed to find default directory: %v. Define custom directory", err)
+		return license_file.LicenseFile{}, fmt.Errorf("failed to find default directory: %v. Define custom directory", err)
 	}
 	file_path := filepath.Join(data_dir, data_location.LicenseFileName(productCode))
 
 	// Load encrypted data from file
-	var encryptedData EncryptedData
+	var encryptedData crypto_provider.EncryptedData
 	err = LoadEncryptedData(file_path, &encryptedData)
 	if err != nil {
-		return LicenseFile{}, fmt.Errorf("failed to load encrypted data: %v", err)
+		return license_file.LicenseFile{}, fmt.Errorf("failed to load encrypted data: %v", err)
 	}
 
 	// Decrypt the license data
-	decryptedData, err := ds.CryptoProvider.Decrypt(encryptedData)
+	decryptedData, err := dh.CryptoProvider.Decrypt(encryptedData)
 	if err != nil {
-		return LicenseFile{}, fmt.Errorf("failed to decrypt data: %v", err)
+		return license_file.LicenseFile{}, fmt.Errorf("failed to decrypt data: %v", err)
 	}
 
-	// Unmarshal the decrypted data back into LicenseFile struct
-	var licenseFile LicenseFile
+	// Unmarshal the decrypted data back into license_file.LicenseFile struct
+	var licenseFile license_file.LicenseFile
 	err = json.Unmarshal([]byte(decryptedData.(string)), &licenseFile)
 	if err != nil {
 		return licenseFile, fmt.Errorf("failed to unmarshal decrypted data: %v", err)
@@ -104,8 +108,8 @@ func (ds *DataStorage) LoadLicense(productCode string) (LicenseFile, error) {
 
 }
 
-func (ds *DataStorage) ClearLocalStorage(productCode string) error {
-	data_location := ds.DataLocation
+func (dh *DataHandler) ClearLocalStorage(productCode string) error {
+	data_location := dh.DataLocation
 
 	data_dir, err := data_location.DataDirectory()
 	if err != nil {
@@ -119,31 +123,31 @@ func (ds *DataStorage) ClearLocalStorage(productCode string) error {
 	return nil
 }
 
-func (ds *DataStorage) LoadLicenseOld(productCode, password string) (LicenseFileOld, error) {
+func (dh *DataHandler) LoadLicenseOld(productCode, password string) (license_file.LicenseFileOld, error) {
 
-	data_location := ds.DataLocation
+	data_location := dh.DataLocation
 
 	data_dir, err := data_location.DataDirectory()
 	if err != nil {
-		return LicenseFileOld{}, fmt.Errorf("failed to find default directory: %v. Define custom directory", err)
+		return license_file.LicenseFileOld{}, fmt.Errorf("failed to find default directory: %v. Define custom directory", err)
 	}
 	file_path := filepath.Join(data_dir, data_location.LicenseFileName(productCode))
 
 	// Load encrypted data from file
-	var encryptedData EncryptedData
+	var encryptedData crypto_provider.EncryptedData
 	err = LoadEncryptedData(file_path, &encryptedData)
 	if err != nil {
-		return LicenseFileOld{}, fmt.Errorf("failed to load encrypted data: %v", err)
+		return license_file.LicenseFileOld{}, fmt.Errorf("failed to load encrypted data: %v", err)
 	}
 
 	// Decrypt the license data
-	decryptedData, err := ds.CryptoProvider.Decrypt(encryptedData)
+	decryptedData, err := dh.CryptoProvider.Decrypt(encryptedData)
 	if err != nil {
-		return LicenseFileOld{}, fmt.Errorf("failed to decrypt data: %v", err)
+		return license_file.LicenseFileOld{}, fmt.Errorf("failed to decrypt data: %v", err)
 	}
 
-	// Unmarshal the decrypted data back into LicenseFile struct
-	var licenseFile LicenseFileOld
+	// Unmarshal the decrypted data back into license_file.LicenseFile struct
+	var licenseFile license_file.LicenseFileOld
 	err = json.Unmarshal([]byte(decryptedData.(string)), &licenseFile)
 	if err != nil {
 		return licenseFile, fmt.Errorf("failed to unmarshal decrypted data: %v", err)

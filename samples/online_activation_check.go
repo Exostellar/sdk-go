@@ -32,11 +32,11 @@ func ExampleOnlineActivationCheck(useOAuth bool, productCode string) error {
 	fmt.Println("License Data obtained from Activation: ")
 	PrintlnModule(new_ld)
 
-	ds := ls.DataStorage
+	dh := ls.DataHandler
 
 	ls.UpdateConsumption(1)
 
-	licenseFile, _ := ds.LoadLicense(productCode)
+	licenseFile, _ := dh.LoadLicense(productCode)
 
 	// If Floating, check the number of floating devices
 	fmt.Println("License Data stored in license file after LicenseCheck")

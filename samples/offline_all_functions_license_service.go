@@ -32,8 +32,8 @@ func ExampleActivateOfflineWithFile(useOAuth bool, productCode, path string) err
 
 	fmt.Println(err)
 
-	ds := ls.DataStorage
-	licenseFile, _ := ds.LoadLicense(productCode)
+	dh := ls.DataHandler
+	licenseFile, _ := dh.LoadLicense(productCode)
 
 	ld := licenseFile.LicenseData
 	PrintlnModule(ld)
@@ -59,8 +59,8 @@ func ExampleRefreshOfflineWithFile(useOAuth bool, productCode, path string) erro
 
 	fmt.Println(err)
 
-	ds := ls.DataStorage
-	licenseFile, _ := ds.LoadLicense(productCode)
+	dh := ls.DataHandler
+	licenseFile, _ := dh.LoadLicense(productCode)
 
 	ld := licenseFile.LicenseData
 	PrintlnModule(ld)

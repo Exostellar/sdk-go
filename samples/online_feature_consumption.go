@@ -33,9 +33,9 @@ func ExampleOnlineFeatureConsumption(useOAuth bool, productCode, feature string,
 	fmt.Println("License Data After Feature Consumption Sync: ")
 	PrintlnModule(ld)
 
-	ds := ls.DataStorage
+	dh := ls.DataHandler
 
-	licenseFile, _ := ds.LoadLicense(productCode)
+	licenseFile, _ := dh.LoadLicense(productCode)
 
 	stored_ld := licenseFile.LicenseData
 

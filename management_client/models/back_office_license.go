@@ -3,7 +3,7 @@ package management_models
 import (
 	"time"
 
-	core_response "gitlab.com/l3178/sdk-go/core/models/response"
+	"gitlab.com/l3178/sdk-go/core/models/types"
 )
 
 type BackOfficeLicense struct {
@@ -29,7 +29,7 @@ type BackOfficeLicense struct {
 	TimesActivated          int                        `json:"times_activated,omitempty"`
 	ValidDuration           string                     `json:"valid_duration,omitempty"`
 	ValidityPeriod          string                     `json:"validity_period,omitempty"`
-	LicenseType             core_response.LicenseType  `json:"license_type,omitempty"`
+	LicenseType             types.LicenseType          `json:"license_type,omitempty"`
 	EnableMaintenancePeriod bool                       `json:"enable_maintenance_period,omitempty"`
 	MaintenanceDuration     string                     `json:"maintenance_duration,omitempty"`
 	MaintenancePeriod       string                     `json:"maintenance_period,omitempty"`

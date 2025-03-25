@@ -6,13 +6,13 @@ func main() {
 
 	// the first parameter of the sample functions determine whether you want to use OAuth as you authenticaiton mode or not.
 	// If using OAuth, don't forget to configure the client id, clietn secret, and the crypto key, whether usig the config.yaml
-	// file or later by updating the LicenseService instance directly.
+	// file or later by updating the LicenseManager instance directly.
 
 	//--- offline activation and deactivation using license client ---//
 	samples.ExampleOfflineActivationLicenseClient("your-offline-product-code")
 	samples.ExampleOfflineDeactivationLicenseClient("your-offline-product-code")
 
-	//--- offline request generation, activation, and deactivation in the new module: LicenseService --- //
+	//--- offline request generation, activation, and deactivation in the new module: LicenseManager --- //
 	samples.ExampleOfflineActivationReqGenerate(false, "your-offline-product-code")
 
 	// Default for offline license activation file path is ~/Desktop/ls_activation.lic
@@ -20,27 +20,27 @@ func main() {
 	samples.ExampleOfflineDeactivation(false, "your-offline-product-code")
 	samples.ExampleRefreshOfflineWithFile(false, "your-offline-product-code", "license refresh file path") // no default location!
 
-	//--- license activation using new licenseService Module ---//
+	//--- license activation using new LicenseManager Module ---//
 	samples.ExampleOnlineActivation(false, "your-online-license-product-code")
 	samples.ExampleOnlineDeactivation(false, "your-online-product-code")
 
-	//--- consumption licenses using new licenseService Module ---//
+	//--- consumption licenses using new LicenseManager Module ---//
 	samples.ExampleOnlineActivationAddConsumption(false, "your-consumption-license-product-code")
 
-	//--- license check using new licenseService Module ---//
+	//--- license check using new LicenseManager Module ---//
 	samples.ExampleOnlineActivationCheck(false, "your-online-license-product-code")
 
-	//--- online activation using new licenseService Module ---//
+	//--- online activation using new LicenseManager Module ---//
 	samples.ExampleOnlineActivation(false, "your-online-product-code")
 
 	//--- offline and online activation with local license check ---//
 	samples.ExampleOnlineActivationAndLocalCheck("your-online-product-code")
 	samples.ExampleOfflineActivationAndLocalCheck("your-offline-product-code")
 
-	//--- online floating release using the new licenseService module ---//
+	//--- online floating release using the new LicenseManager module ---//
 	samples.ExampleFloatingRelease(false, "your-online-floating-license-product-codet")
 
-	//--- online floating feature functions using the new licenseService module ---//
+	//--- online floating feature functions using the new LicenseManager module ---//
 	samples.ExampleOnlineActivationFeatureCheck(false, "your-online-floating-license-product-codet", "feature-code")
 	samples.ExampleOnlineActivationFeatureRelease(false, "your-online-floating-license-product-codet", "feature-code")
 	samples.ExampleOnlineFeatureConsumption(false, "your-online-floating-license-product-codet", "feature-code", 1)

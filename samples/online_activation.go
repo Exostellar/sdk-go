@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"gitlab.com/l3178/sdk-go/core/models/objects"
+	"gitlab.com/l3178/sdk-go/core/models/types"
 )
 
 func ExampleOnlineActivation(useOAuth bool, productCode string) error {
@@ -13,7 +13,7 @@ func ExampleOnlineActivation(useOAuth bool, productCode string) error {
 		return fmt.Errorf("unexpected error: %v", err) // Logs the error and stops the test if err is not nil
 	}
 	ctx := context.Background()
-	var ld *objects.LicenseData
+	var ld *types.LicenseData
 	ld, err = ls.ActivateLicense(ctx)
 	if err != nil {
 		return err

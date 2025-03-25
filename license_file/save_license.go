@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"gitlab.com/l3178/sdk-go/core/models/objects"
 	core_response "gitlab.com/l3178/sdk-go/core/models/response"
+	"gitlab.com/l3178/sdk-go/core/models/types"
 )
 
 type DataStorage struct {
@@ -30,14 +30,14 @@ func (ds *DataStorage) SaveLicense(license interface{}, hardwareId string) error
 			LicenseEnabled:  true,
 		}
 		productCode = license_response.ProductDetails.ShortCode
-	} else if license_data, ok := license.(objects.LicenseData); ok {
+	} else if license_data, ok := license.(types.LicenseData); ok {
 		license_data.UpdateLastUsageDate()
 		license_file = LicenseFile{
 			LicenseData:     &license_data,
 			LastUpdatedTime: time.Now().UTC(),
 		}
 		productCode = license_data.ProductCode
-	} else if license_data, ok := license.(*objects.LicenseData); ok {
+	} else if license_data, ok := license.(*types.LicenseData); ok {
 		license_data.UpdateLastUsageDate()
 		license_file = LicenseFile{
 			LicenseData:     license_data,

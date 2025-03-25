@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"gitlab.com/l3178/sdk-go/core/models/objects"
+	"gitlab.com/l3178/sdk-go/core/models/types"
 )
 
 func ExampleFloatingRelease(useOAuth bool, productCode string) error {
@@ -14,7 +14,7 @@ func ExampleFloatingRelease(useOAuth bool, productCode string) error {
 	}
 
 	ctx := context.Background()
-	var ld *objects.LicenseData
+	var ld *types.LicenseData
 
 	ld, err = ls.ActivateLicense(ctx)
 	if err != nil {

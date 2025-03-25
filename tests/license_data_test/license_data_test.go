@@ -7,18 +7,18 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
-	core_response "gitlab.com/l3178/sdk-go/core/models/response"
+	"gitlab.com/l3178/sdk-go/core/models/types"
 )
 
 func TestLicenseDataFunctions(t *testing.T) {
 	// testing a perpetual license
-	license_service, license_data, err := SetupClient(false, "test")
+	license_manager, license_data, err := SetupClient(false, "test")
 
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
-	license_data, err = license_service.ActivateLicense(context.Background())
+	license_data, err = license_manager.ActivateLicense(context.Background())
 
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -26,7 +26,7 @@ func TestLicenseDataFunctions(t *testing.T) {
 
 	assert.Nil(t, err)
 
-	license_config := license_service.LicenseClient.LicenseClientConfiguration
+	license_config := license_manager.LicenseClient.LicenseClientConfiguration
 
 	t.Run("Check IsActive", func(t *testing.T) {
 		assert.True(t, license_data.IsActive)
@@ -37,7 +37,7 @@ func TestLicenseDataFunctions(t *testing.T) {
 	})
 
 	t.Run("Check Is Perpetual", func(t *testing.T) {
-		assert.Equal(t, core_response.LicenseType("perpetual"), license_data.LicenseType)
+		assert.Equal(t, types.LicenseType("perpetual"), license_data.LicenseType)
 		assert.False(t, license_data.IsTrial)
 		assert.Equal(t, 0, license_data.TrialPeriod)
 		assert.Nil(t, license_data.ValidityPeriod)
@@ -131,13 +131,13 @@ func TestLicenseDataFunctions(t *testing.T) {
 
 func TestConsumptionLicenseDataFunctions(t *testing.T) {
 	// testing a consumption license
-	license_service, license_data, err := SetupClient(false, "testConsumption")
+	license_manager, license_data, err := SetupClient(false, "testConsumption")
 
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
-	license_data, err = license_service.ActivateLicense(context.Background())
+	license_data, err = license_manager.ActivateLicense(context.Background())
 
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -145,7 +145,7 @@ func TestConsumptionLicenseDataFunctions(t *testing.T) {
 
 	assert.Nil(t, err)
 
-	license_config := license_service.LicenseClient.LicenseClientConfiguration
+	license_config := license_manager.LicenseClient.LicenseClientConfiguration
 
 	t.Run("Check IsActive", func(t *testing.T) {
 		assert.True(t, license_data.IsActive)
@@ -156,7 +156,7 @@ func TestConsumptionLicenseDataFunctions(t *testing.T) {
 	})
 
 	t.Run("Check Is Consumption", func(t *testing.T) {
-		assert.Equal(t, core_response.LicenseType("consumption"), license_data.LicenseType)
+		assert.Equal(t, types.LicenseType("consumption"), license_data.LicenseType)
 		assert.False(t, license_data.IsTrial)
 		assert.Equal(t, 0, license_data.TrialPeriod)
 		assert.Nil(t, license_data.ValidityPeriod)

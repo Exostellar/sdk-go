@@ -3,7 +3,7 @@ package management_models
 import (
 	"time"
 
-	core_response "gitlab.com/l3178/sdk-go/core/models/response"
+	"gitlab.com/l3178/sdk-go/core/models/types"
 )
 
 type BackOfficeProduct struct {
@@ -30,7 +30,7 @@ type BackOfficeProduct struct {
 	IsFloatingCloud             bool                         `json:"is_floating_cloud,omitempty"`
 	FloatingUsers               int                          `json:"floating_users,omitempty"`
 	FloatingTimeout             int                          `json:"floating_timeout,omitempty"`
-	DefaultLicenseType          core_response.LicenseType    `json:"default_license_type,omitempty"`
+	DefaultLicenseType          types.LicenseType            `json:"default_license_type,omitempty"`
 	IsUserLocked                bool                         `json:"is_user_locked,omitempty"`
 	IsNodeLocked                bool                         `json:"is_node_locked,omitempty"`
 	MaxConsumptions             int                          `json:"max_consumptions,omitempty"`

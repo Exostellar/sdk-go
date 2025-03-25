@@ -1,4 +1,4 @@
-// Package objects defines structures for managing license data and files.
+// Package types defines structures for managing license data and files.
 //
 // LicenseData represents the base license object, including fields returned
 // by the platform's license JSON response, as well as additional fields
@@ -7,7 +7,7 @@
 // LicenseFile extends LicenseData by incorporating the timestamp of the
 // last update, enabling the license data to be stored locally and persist
 // across program restarts.
-package objects
+package types
 
 import (
 	"errors"

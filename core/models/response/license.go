@@ -3,7 +3,7 @@ package core_response
 import (
 	"time"
 
-	"gitlab.com/l3178/sdk-go/core/models/objects"
+	"gitlab.com/l3178/sdk-go/core/models/types"
 )
 
 type LicenseResponse struct {
@@ -13,14 +13,14 @@ type LicenseResponse struct {
 	MaintenancePeriod *time.Time `json:"maintenance_period"`
 	HardwareId        string     `json:"hardware_id"`
 
-	LicenseType objects.LicenseType `json:"license_type,omitempty"`
-	LicenseKey  string              `json:"license_key,omitempty"`
+	LicenseType types.LicenseType `json:"license_type,omitempty"`
+	LicenseKey  string            `json:"license_key,omitempty"`
 
 	IsTrial bool `json:"is_trial,omitempty"`
 
 	Active bool `json:"active,omitempty"`
 
-	ProductFeatures []*objects.LicenseFeature `json:"product_features,omitempty"`
+	ProductFeatures []*types.LicenseFeature `json:"product_features,omitempty"`
 
 	CustomFields []CustomFields `json:"custom_fields,omitempty"`
 

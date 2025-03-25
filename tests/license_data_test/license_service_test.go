@@ -9,12 +9,12 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"gitlab.com/l3178/sdk-go/core/auth"
-	"gitlab.com/l3178/sdk-go/core/models/objects"
+	"gitlab.com/l3178/sdk-go/core/models/types"
 	"gitlab.com/l3178/sdk-go/license_file"
-	"gitlab.com/l3178/sdk-go/license_service"
+	"gitlab.com/l3178/sdk-go/license_manager"
 )
 
-func SetupClient(useOAuth bool, productCode string) (*license_service.LicenseService, *objects.LicenseData, error) {
+func SetupClient(useOAuth bool, productCode string) (*license_manager.LicenseManager, *types.LicenseData, error) {
 
 	config_file, err := ReadConfig()
 	if err != nil {
@@ -27,14 +27,14 @@ func SetupClient(useOAuth bool, productCode string) (*license_service.LicenseSer
 		return nil, nil, fmt.Errorf("product code '%s' not found in configuration", productCode)
 	}
 
-	var ls *license_service.LicenseService
+	var ls *license_manager.LicenseManager
 	// change for user-based licenses
 	if useOAuth {
 		// don't forget to set up the crypto key in OAuth mode
-		ls = license_service.NewLicenseServiceOAuth(config_file.ClientId, config_file.ClientSecret, config_file.CryptoProviderKey, productCode, auth.FromKey(productAuth.LicenseKey))
+		ls = license_manager.NewLicenseManagerOAuth(config_file.ClientId, config_file.ClientSecret, config_file.CryptoProviderKey, productCode, auth.FromKey(productAuth.LicenseKey))
 	} else {
 		// in this mode, the crypto key is the same as the shared key. You can change it later
-		ls = license_service.NewLicenseService(config_file.ApiKey, config_file.SharedKey, productCode, auth.FromKey(productAuth.LicenseKey))
+		ls = license_manager.NewLicenseManager(config_file.ApiKey, config_file.SharedKey, productCode, auth.FromKey(productAuth.LicenseKey))
 	}
 
 	license_data := ls.LicenseData
@@ -97,7 +97,7 @@ func TestActivateLicense(t *testing.T) {
 // This happens because Go reuses cached test results for identical inputs, which is standard behavior for efficiency.
 // For example, you might see the file state change during the first test run, but it remains the same in repeated runs
 // due to caching. To disable caching and ensure the tests always execute afresh, run the following command:
-// go test ./tests/license_data_test/license_service_test.go -count=1 -v
+// go test ./tests/license_data_test/license_manager_test.go -count=1 -v
 func TestLicenseConsumption(t *testing.T) {
 
 	ls, _, err := SetupClient(false, "testConsumption")
@@ -106,7 +106,7 @@ func TestLicenseConsumption(t *testing.T) {
 	}
 
 	ctx := context.Background()
-	var ld *objects.LicenseData
+	var ld *types.LicenseData
 
 	t.Run("check activate", func(t *testing.T) {
 		ld, err = ls.ActivateLicense(ctx)
@@ -144,7 +144,7 @@ func TestLicenseCheck(t *testing.T) {
 	}
 
 	ctx := context.Background()
-	var ld *objects.LicenseData
+	var ld *types.LicenseData
 	t.Run("test license online check", func(t *testing.T) {
 
 		ld, err = ls.ActivateLicense(ctx)
@@ -182,7 +182,7 @@ func TestLicenseFloatingRelease(t *testing.T) {
 	}
 
 	ctx := context.Background()
-	var ld *objects.LicenseData
+	var ld *types.LicenseData
 
 	t.Run("test license floating release", func(t *testing.T) {
 
@@ -217,7 +217,7 @@ func TestLicenseFloatingBorrow(t *testing.T) {
 	}
 
 	ctx := context.Background()
-	var ld *objects.LicenseData
+	var ld *types.LicenseData
 
 	t.Run("test license floating release", func(t *testing.T) {
 
@@ -237,11 +237,11 @@ func TestLicenseFloatingBorrow(t *testing.T) {
 	})
 }
 
-// Test Customizable Configuration validates the correct setup of the LicenseService configuration.
+// Test Customizable Configuration validates the correct setup of the LicenseManager configuration.
 //
-// This sample test ensures that the LicenseService is properly configured with custom parameters.
+// This sample test ensures that the LicenseManager is properly configured with custom parameters.
 // Make sure to include the API and Shared keys in `config.yaml` before running this test.
-func TestCustomLicenseServiceConfigWithoutOAuth(t *testing.T) {
+func TestCustomLicenseManagerConfigWithoutOAuth(t *testing.T) {
 
 	productCode := "test"
 	config_file, err := ReadConfig()
@@ -256,12 +256,12 @@ func TestCustomLicenseServiceConfigWithoutOAuth(t *testing.T) {
 	}
 
 	// in this mode, the crypto key is the same as the shared key. You can change it later
-	ls := license_service.NewLicenseService(config_file.ApiKey, config_file.SharedKey, productCode, auth.FromKey(productAuth.LicenseKey),
-		license_service.WithGracePeriod(72),
-		license_service.WithEnableGuardFile(false),
-		license_service.WithSyncPeriod(6),
-		license_service.WithVerbose(false),
-		license_service.WithVerifySignature(false))
+	ls := license_manager.NewLicenseManager(config_file.ApiKey, config_file.SharedKey, productCode, auth.FromKey(productAuth.LicenseKey),
+		license_manager.WithGracePeriod(72),
+		license_manager.WithEnableGuardFile(false),
+		license_manager.WithSyncPeriod(6),
+		license_manager.WithVerbose(false),
+		license_manager.WithVerifySignature(false))
 
 	assert.NotEqual(t, ls.DataStorage, license_file.DataStorage{})
 	assert.NotNil(t, ls.LicenseData)
@@ -276,19 +276,19 @@ func TestCustomLicenseServiceConfigWithoutOAuth(t *testing.T) {
 	assert.Equal(t, ls_config.GracePeriod, 72)
 	assert.Equal(t, ls_config.SyncPeriod, 6)
 
-	ls.UpdateConfiguration(license_service.WithAPIKey("ABC"),
-		license_service.WithGracePeriod(24))
+	ls.UpdateConfiguration(license_manager.WithAPIKey("ABC"),
+		license_manager.WithGracePeriod(24))
 	ls_config = ls.LicenseClient.LicenseClientConfiguration
 	assert.Equal(t, ls_config.GracePeriod, 24)
 	assert.Equal(t, ls_config.ApiKey, "ABC")
 
 }
 
-// Test Customizable Configuration validates the correct setup of the LicenseService configuration.
+// Test Customizable Configuration validates the correct setup of the LicenseManager configuration.
 //
-// This sample test ensures that the LicenseService is properly configured with custom parameters.
+// This sample test ensures that the LicenseManager is properly configured with custom parameters.
 // Make sure to include the client ID and secret in `config.yaml` before running this test.
-func TestCustomLicenseServiceConfigWithOAuth(t *testing.T) {
+func TestCustomLicenseManagerConfigWithOAuth(t *testing.T) {
 
 	productCode := "test"
 	config_file, err := ReadConfig()
@@ -303,12 +303,12 @@ func TestCustomLicenseServiceConfigWithOAuth(t *testing.T) {
 	}
 
 	// in this mode, the crypto key is the same as the shared key. You can change it later
-	ls := license_service.NewLicenseServiceOAuth(config_file.ClientId, config_file.ClientSecret, config_file.CryptoProviderKey, productCode, auth.FromKey(productAuth.LicenseKey),
-		license_service.WithGracePeriod(72),
-		license_service.WithEnableGuardFile(false),
-		license_service.WithSyncPeriod(6),
-		license_service.WithVerbose(false),
-		license_service.WithVerifySignature(false))
+	ls := license_manager.NewLicenseManagerOAuth(config_file.ClientId, config_file.ClientSecret, config_file.CryptoProviderKey, productCode, auth.FromKey(productAuth.LicenseKey),
+		license_manager.WithGracePeriod(72),
+		license_manager.WithEnableGuardFile(false),
+		license_manager.WithSyncPeriod(6),
+		license_manager.WithVerbose(false),
+		license_manager.WithVerifySignature(false))
 
 	assert.NotEqual(t, ls.DataStorage, license_file.DataStorage{})
 	assert.NotNil(t, ls.LicenseData)

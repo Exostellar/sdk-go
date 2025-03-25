@@ -5,11 +5,11 @@ import (
 	"fmt"
 
 	"gitlab.com/l3178/sdk-go/core/auth"
-	"gitlab.com/l3178/sdk-go/core/models/objects"
-	"gitlab.com/l3178/sdk-go/license_service"
+	"gitlab.com/l3178/sdk-go/core/models/types"
+	"gitlab.com/l3178/sdk-go/license_manager"
 )
 
-func SetupClient(useOAuth bool, productCode string) (*license_service.LicenseService, *objects.LicenseData, error) {
+func SetupClient(useOAuth bool, productCode string) (*license_manager.LicenseManager, *types.LicenseData, error) {
 
 	config_file, err := ReadConfig()
 	if err != nil {
@@ -22,19 +22,19 @@ func SetupClient(useOAuth bool, productCode string) (*license_service.LicenseSer
 		return nil, nil, fmt.Errorf("product code '%s' not found in configuration", productCode)
 	}
 
-	var ls *license_service.LicenseService
+	var ls *license_manager.LicenseManager
 	if useOAuth {
 		// don't forget to set up the crypto key in OAuth mode
-		ls = license_service.NewLicenseServiceOAuth(config_file.ClientId, config_file.ClientSecret, config_file.CryptoProviderKey, productCode,
+		ls = license_manager.NewLicenseManagerOAuth(config_file.ClientId, config_file.ClientSecret, config_file.CryptoProviderKey, productCode,
 			auth.FromKey(productAuth.LicenseKey),
-			license_service.WithVerbose(config_file.Verbose),
-			license_service.WithVerifySignature(config_file.VerifySignature))
+			license_manager.WithVerbose(config_file.Verbose),
+			license_manager.WithVerifySignature(config_file.VerifySignature))
 	} else {
 		// in this mode, the crypto key is the same as the shared key. You can change it later
-		ls = license_service.NewLicenseService(config_file.ApiKey, config_file.SharedKey, productCode,
+		ls = license_manager.NewLicenseManager(config_file.ApiKey, config_file.SharedKey, productCode,
 			auth.FromKey(productAuth.LicenseKey),
-			license_service.WithVerbose(config_file.Verbose),
-			license_service.WithVerifySignature(config_file.VerifySignature))
+			license_manager.WithVerbose(config_file.Verbose),
+			license_manager.WithVerifySignature(config_file.VerifySignature))
 	}
 
 	license_data := ls.LicenseData

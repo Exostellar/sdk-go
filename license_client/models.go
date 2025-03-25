@@ -6,9 +6,9 @@ import (
 	"time"
 
 	"gitlab.com/l3178/sdk-go/core/auth"
-	core_object "gitlab.com/l3178/sdk-go/core/models/objects"
 	core_request "gitlab.com/l3178/sdk-go/core/models/request"
 	core_response "gitlab.com/l3178/sdk-go/core/models/response"
+	core_types "gitlab.com/l3178/sdk-go/core/models/types"
 )
 
 type ActivationRequest = core_request.ActivationRequest
@@ -46,10 +46,10 @@ func (req *OfflineRequest) Encode() (string, error) {
 	return encoded, nil
 }
 
-func (req *OfflineRequest) SetFeatures(features []*core_object.LicenseFeature) {
+func (req *OfflineRequest) SetFeatures(features []*core_types.LicenseFeature) {
 	featureConsumptionRequests := []FeatureConsumptionRequest{}
 	for _, f := range features {
-		if f.FeatureType != core_object.FeatureTypeConsumption || f.LocalConsumptions == 0 {
+		if f.FeatureType != core_types.FeatureTypeConsumption || f.LocalConsumptions == 0 {
 			continue
 		}
 		featureConsumptionRequests = append(featureConsumptionRequests,

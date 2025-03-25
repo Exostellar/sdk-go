@@ -35,8 +35,8 @@ type DefaultCryptoProvider struct {
 // Encrypt method for AES-256-CBC encryption
 func (d DefaultCryptoProvider) Encrypt(license_file interface{}) (interface{}, error) {
 
-	// if _, ok := license_file.(objects.LicenseFile); ok {
-	// } else if _, ok := license_file.(objects.LicenseFileOld); !ok {
+	// if _, ok := license_file.(types.LicenseFile); ok {
+	// } else if _, ok := license_file.(types.LicenseFileOld); !ok {
 	// 	return nil, fmt.Errorf("license file of invalid type")
 	// }
 

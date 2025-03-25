@@ -1212,7 +1212,7 @@ func (ls *LicenseService) CheckActivationGuard(activationGuard objects.OfflineAc
 // 3. Uses OAuth credentials (client ID) or API key based on the authentication method.
 // 4. Encodes the request in base64 format and returns it as an `OfflineActivationData` object.
 //
-// TODO: Once feature and variable managers are added, update this function to handle those values appropriately.
+// TODO: Once variable managers are added, update this function to handle those values appropriately.
 //
 // Parameters:
 // - localConsumptions: The number of local consumptions associated with the license.
@@ -1222,7 +1222,7 @@ func (ls *LicenseService) CheckActivationGuard(activationGuard objects.OfflineAc
 // Returns:
 // - objects.OfflineActivationData: The generated offline deactivation request data.
 // - error: An error if validation or request generation fails.
-func (ls *LicenseService) GetOfflineDeactivateData(localConsumptions int, features, customVariables interface{}) (objects.OfflineActivationData, error) {
+func (ls *LicenseService) GetOfflineDeactivateData(localConsumptions int, customVariables interface{}) (objects.OfflineActivationData, error) {
 	if err := ls.validate(); err != nil {
 		return objects.OfflineActivationData{}, err
 	}
@@ -1252,9 +1252,10 @@ func (ls *LicenseService) GetOfflineDeactivateData(localConsumptions int, featur
 		RequestId:         uuid.New().String(),
 		ActivationRequest: activationReq,
 		LocalConsumptions: localConsumptions,
-		Features:          features,
 		Variables:         customVariables,
 	}
+
+	generatedRequest.SetFeatures(ls.LicenseData.LicenseFeatures)
 
 	// Include appropriate credentials based on authentication method
 	if conf.IsOauth {
@@ -1319,8 +1320,8 @@ func (ls *LicenseService) DeactivateOffline(customFilePath string) (string, erro
 		}
 	}
 
-	// TODO: Add proper features and variable data once implemented
-	offlineDeactivationData, err := ls.GetOfflineDeactivateData(ld.LocalConsumptions, nil, nil)
+	// TODO: Add proper variable data once implemented
+	offlineDeactivationData, err := ls.GetOfflineDeactivateData(ld.LocalConsumptions, nil)
 	if err != nil {
 		return "", fmt.Errorf("failed to get offline deactivation data: %w", err)
 	}

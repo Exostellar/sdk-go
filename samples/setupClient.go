@@ -25,10 +25,16 @@ func SetupClient(useOAuth bool, productCode string) (*license_service.LicenseSer
 	var ls *license_service.LicenseService
 	if useOAuth {
 		// don't forget to set up the crypto key in OAuth mode
-		ls = license_service.NewLicenseServiceOAuth(config_file.ClientId, config_file.ClientSecret, config_file.CryptoProviderKey, productCode, auth.FromKey(productAuth.LicenseKey))
+		ls = license_service.NewLicenseServiceOAuth(config_file.ClientId, config_file.ClientSecret, config_file.CryptoProviderKey, productCode,
+			auth.FromKey(productAuth.LicenseKey),
+			license_service.WithVerbose(config_file.Verbose),
+			license_service.WithVerifySignature(config_file.VerifySignature))
 	} else {
 		// in this mode, the crypto key is the same as the shared key. You can change it later
-		ls = license_service.NewLicenseService(config_file.ApiKey, config_file.SharedKey, productCode, auth.FromKey(productAuth.LicenseKey))
+		ls = license_service.NewLicenseService(config_file.ApiKey, config_file.SharedKey, productCode,
+			auth.FromKey(productAuth.LicenseKey),
+			license_service.WithVerbose(config_file.Verbose),
+			license_service.WithVerifySignature(config_file.VerifySignature))
 	}
 
 	license_data := ls.LicenseData

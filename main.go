@@ -39,4 +39,12 @@ func main() {
 
 	//--- online floating release using the new licenseService module ---//
 	samples.ExampleFloatingRelease(false, "your-online-floating-license-product-codet")
+
+	//--- online floating feature functions using the new licenseService module ---//
+	samples.ExampleOnlineActivationFeatureCheck(false, "your-online-floating-license-product-codet", "feature-code")
+	samples.ExampleOnlineActivationFeatureRelease(false, "your-online-floating-license-product-codet", "feature-code")
+	samples.ExampleOnlineFeatureConsumption(false, "your-online-floating-license-product-codet", "feature-code", 1)
+
+	//--- Get Current License using License File --- //
+	samples.ExampleCheckCurrentLicense(false, "your-locally-stored-product-code")
 }

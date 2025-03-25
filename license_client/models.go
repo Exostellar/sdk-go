@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"gitlab.com/l3178/sdk-go/core/auth"
+	core_object "gitlab.com/l3178/sdk-go/core/models/objects"
 	core_request "gitlab.com/l3178/sdk-go/core/models/request"
 	core_response "gitlab.com/l3178/sdk-go/core/models/response"
 )
@@ -14,6 +15,7 @@ type ActivationRequest = core_request.ActivationRequest
 type LicenseRequest = core_request.LicenseRequest
 type ConsumptionRequest = core_request.ConsumptionRequest
 type FeatureConsumptionRequest = core_request.FeatureConsumptionRequest
+type FloatingFeatureRequest = core_request.FloatingFeatureRequest
 type TrialLicenseRequest = core_request.TrialLicenseRequest
 type ProductDetailsRequest = core_request.ProductDetailsRequest
 type DeviceVariablesRequest = core_request.DeviceVariablesRequest
@@ -23,15 +25,15 @@ type OAuthTokenRequest = core_request.OAuthTokenRequest
 type OfflineRequest struct {
 	ActivationRequest
 
-	ApiKey            string             `json:"api_key,omitempty"`
-	ClientId          string             `json:"client_id,omitempty"`
-	Date              string             `json:"date"`
-	Request           OfflineRequestType `json:"request"`
-	Signature         string             `json:"signature"`
-	RequestId         string             `json:"request_id"`
-	LocalConsumptions int                `json:"consumptions,omitempty"`
-	Features          interface{}        `json:"product_features,omitempty"`
-	Variables         interface{}        `json:"variables,omitempty"`
+	ApiKey            string                      `json:"api_key,omitempty"`
+	ClientId          string                      `json:"client_id,omitempty"`
+	Date              string                      `json:"date"`
+	Request           OfflineRequestType          `json:"request"`
+	Signature         string                      `json:"signature"`
+	RequestId         string                      `json:"request_id"`
+	LocalConsumptions int                         `json:"consumptions,omitempty"`
+	Features          []FeatureConsumptionRequest `json:"product_features,omitempty"`
+	Variables         interface{}                 `json:"variables,omitempty"`
 }
 
 func (req *OfflineRequest) Encode() (string, error) {
@@ -42,6 +44,21 @@ func (req *OfflineRequest) Encode() (string, error) {
 
 	encoded := base64.StdEncoding.EncodeToString(jsn)
 	return encoded, nil
+}
+
+func (req *OfflineRequest) SetFeatures(features []*core_object.LicenseFeature) {
+	featureConsumptionRequests := []FeatureConsumptionRequest{}
+	for _, f := range features {
+		if f.FeatureType != core_object.FeatureTypeConsumption || f.LocalConsumptions == 0 {
+			continue
+		}
+		featureConsumptionRequests = append(featureConsumptionRequests,
+			core_request.FeatureConsumptionRequest{
+				Feature:      f.Code,
+				Consumptions: f.LocalConsumptions,
+			})
+	}
+	req.Features = featureConsumptionRequests
 }
 
 type OfflineRequestType string

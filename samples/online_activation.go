@@ -21,6 +21,17 @@ func ExampleOnlineActivation(useOAuth bool, productCode string) error {
 	fmt.Println("License Data obtained from Activation: ")
 	PrintlnModule(ld)
 
+	err = ls.LicenseData.UpdateFeatureConsumption("c1", -1)
+	fmt.Println("error:")
+	fmt.Println(err)
+
+	err = ls.SyncFeatureConsumption(ctx)
+
+	fmt.Println("error:")
+	fmt.Println(err)
+
+	PrintlnModule(ld)
+
 	ds := ls.DataStorage
 
 	licenseFile, _ := ds.LoadLicense(productCode)

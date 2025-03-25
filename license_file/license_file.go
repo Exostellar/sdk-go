@@ -1,13 +1,14 @@
-package objects
+package license_file
 
 import (
 	"time"
 
+	"gitlab.com/l3178/sdk-go/core/models/objects"
 	core_response "gitlab.com/l3178/sdk-go/core/models/response"
 )
 
 type LicenseFile struct {
-	LicenseData     *LicenseData
+	LicenseData     *objects.LicenseData
 	LastUpdatedTime time.Time `json:"last_updated,omitempty"` // LastUsageDate in C++
 }
 

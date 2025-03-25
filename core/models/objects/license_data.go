@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"gitlab.com/l3178/sdk-go/core/auth"
-	core_response "gitlab.com/l3178/sdk-go/core/models/response"
 )
 
 const (
@@ -86,7 +85,7 @@ type LicenseData struct {
 	// LicenseType specifies the type of license, such as "consumption", "subscription",
 	// "perpetual", or "time-limited". Other properties like floating or offline licenses
 	// are represented by separate fields.
-	LicenseType core_response.LicenseType
+	LicenseType LicenseType
 
 	// Trial and validity details:
 	IsTrial           bool       // True if the license is a trial license.
@@ -129,6 +128,8 @@ type LicenseData struct {
 	// Customer and user details:
 	Customer Customer // Customer assigned at the time of license creation.
 	User     User     // Current user of the license within this software.
+
+	FeatureManager
 }
 
 type CustomFields struct {
@@ -397,11 +398,43 @@ func (ld *LicenseData) IsFloatingorFloatingCloud() bool {
 	return ld.IsFloating || ld.IsFloatingCloud
 }
 
-// func InitiateLicenseData(gracePeriod, syncPeriod int) *LicenseData {
-// 	return &LicenseData{
-// 		LicenseDataConfiguration{
-// 			GracePeriod: gracePeriod,
-// 			SyncPeriod:  syncPeriod,
-// 		},
-// 	}
-// }
+// --- feature manager --- //
+
+func (ld *LicenseData) GetFeature(featureCode string) *LicenseFeature {
+	return nil
+}
+func (ld *LicenseData) GetFeatures(featureCode string) []*LicenseFeature {
+	return nil
+}
+func (ld *LicenseData) FeatureCount() int {
+	if ld.FeatureManager.LicenseFeatures == nil {
+		return 0
+	}
+	return len(ld.FeatureManager.LicenseFeatures)
+}
+
+func (ld *LicenseData) UpdateFeatureConsumption(featureCode string, value int) error {
+	err := ld.FeatureManager.UpdateFeatureConsumption(featureCode, value)
+	if err != nil {
+		return err
+	}
+	ld.IsDirty = true
+	return nil
+}
+
+func (ld *LicenseData) RegisterFloatingFeature(featureCode string, floating_in_use_count int) error {
+	err := ld.FeatureManager.RegisterFloatingFeature(featureCode, floating_in_use_count)
+	if err != nil {
+		return err
+	}
+	ld.IsDirty = true
+	return nil
+}
+func (ld *LicenseData) ReleaseFloatingFeature(featureCode string) error {
+	err := ld.FeatureManager.ReleaseFloatingFeature(featureCode)
+	if err != nil {
+		return err
+	}
+	ld.IsDirty = true
+	return nil
+}

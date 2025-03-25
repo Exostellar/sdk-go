@@ -16,7 +16,7 @@ type Client struct {
 	config configuration.Config
 }
 
-func (c *Client) Get(ctx context.Context, endpoint string, pathParams map[string]string, data interface{}, headerOptions *HeaderOptions) (*resty.Response, error) {
+func (c *Client) Get(ctx context.Context, endpoint string, pathParams map[string]string, data interface{}, headerOptions *HeaderOptions, queryParams ...map[string]string) (*resty.Response, error) {
 	values, err := helpers.Values(data)
 	if err != nil {
 		return nil, err
@@ -27,6 +27,10 @@ func (c *Client) Get(ctx context.Context, endpoint string, pathParams map[string
 		SetPathParams(pathParams).
 		SetQueryParamsFromValues(values).
 		SetHeaders(c.buildHeaders(nil))
+
+	if len(queryParams) > 0 {
+		c.addQueryParams(req, queryParams[0])
+	}
 
 	return c.send(endpoint, false, resty.MethodGet, req)
 }
@@ -92,6 +96,13 @@ func (c *Client) send(endpoint string, fullURL bool, method string, req *resty.R
 
 func (c *Client) buildUrl(endpoint string) string {
 	return c.config.UrlPrefix() + endpoint
+}
+
+func (c *Client) addQueryParams(req *resty.Request, queryParams map[string]string) *resty.Request {
+	for k, v := range queryParams {
+		req.SetQueryParam(k, v)
+	}
+	return req
 }
 
 func NewClient(config configuration.Config, verbose bool) *Client {

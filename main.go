@@ -47,4 +47,7 @@ func main() {
 
 	//--- Get Current License using License File --- //
 	samples.ExampleCheckCurrentLicense(false, "your-locally-stored-product-code")
+
+	// --- Use Algorithms to generate hardware ID --- //
+	samples.ExampleOnlineActivationWithNewHardwareID(false, "your-online-license-product-code")
 }

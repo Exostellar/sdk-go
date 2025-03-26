@@ -24,11 +24,15 @@ func ExampleOfflineActivationAndLocalCheck(productCode string) error {
 		return fmt.Errorf("product code '%s' not found in configuration", productCode)
 	}
 
-	clientConfig := license_client.NewLicenseClientConfiguration(
+	clientConfig, err := license_client.NewLicenseClientConfiguration(
 		config.ApiKey,
 		config.SharedKey,
 		productCode,
 	)
+	if err != nil {
+		fmt.Println("new client configuration error: ")
+		fmt.Println(err)
+	}
 	clientConfig.Verbose = config.Verbose
 	clientConfig.VerifySignature = config.VerifySignature
 

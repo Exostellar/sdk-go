@@ -31,10 +31,10 @@ func SetupClient(useOAuth bool, productCode string) (*license_manager.LicenseMan
 	// change for user-based licenses
 	if useOAuth {
 		// don't forget to set up the crypto key in OAuth mode
-		ls = license_manager.NewLicenseManagerOAuth(config_file.ClientId, config_file.ClientSecret, config_file.CryptoProviderKey, productCode, auth.FromKey(productAuth.LicenseKey))
+		ls, _ = license_manager.NewLicenseManagerOAuth(config_file.ClientId, config_file.ClientSecret, config_file.CryptoProviderKey, productCode, auth.FromKey(productAuth.LicenseKey))
 	} else {
 		// in this mode, the crypto key is the same as the shared key. You can change it later
-		ls = license_manager.NewLicenseManager(config_file.ApiKey, config_file.SharedKey, productCode, auth.FromKey(productAuth.LicenseKey))
+		ls, _ = license_manager.NewLicenseManager(config_file.ApiKey, config_file.SharedKey, productCode, auth.FromKey(productAuth.LicenseKey))
 	}
 
 	license_data := ls.LicenseData
@@ -256,7 +256,7 @@ func TestCustomLicenseManagerConfigWithoutOAuth(t *testing.T) {
 	}
 
 	// in this mode, the crypto key is the same as the shared key. You can change it later
-	ls := license_manager.NewLicenseManager(config_file.ApiKey, config_file.SharedKey, productCode, auth.FromKey(productAuth.LicenseKey),
+	ls, _ := license_manager.NewLicenseManager(config_file.ApiKey, config_file.SharedKey, productCode, auth.FromKey(productAuth.LicenseKey),
 		license_manager.WithGracePeriod(72),
 		license_manager.WithEnableGuardFile(false),
 		license_manager.WithSyncPeriod(6),
@@ -303,7 +303,7 @@ func TestCustomLicenseManagerConfigWithOAuth(t *testing.T) {
 	}
 
 	// in this mode, the crypto key is the same as the shared key. You can change it later
-	ls := license_manager.NewLicenseManagerOAuth(config_file.ClientId, config_file.ClientSecret, config_file.CryptoProviderKey, productCode, auth.FromKey(productAuth.LicenseKey),
+	ls, _ := license_manager.NewLicenseManagerOAuth(config_file.ClientId, config_file.ClientSecret, config_file.CryptoProviderKey, productCode, auth.FromKey(productAuth.LicenseKey),
 		license_manager.WithGracePeriod(72),
 		license_manager.WithEnableGuardFile(false),
 		license_manager.WithSyncPeriod(6),

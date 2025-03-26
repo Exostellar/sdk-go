@@ -8,11 +8,11 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/denisbrodbeck/machineid"
 	"gitlab.com/l3178/sdk-go/core/client"
 	"gitlab.com/l3178/sdk-go/core/configuration"
 	"gitlab.com/l3178/sdk-go/crypto_provider"
 	"gitlab.com/l3178/sdk-go/data_location"
+	"gitlab.com/l3178/sdk-go/hardware_id"
 )
 
 const (
@@ -114,10 +114,14 @@ func (config LicenseClientConfiguration) UrlPrefix() string {
 	return config.CoreConfiguration.UrlPrefix()
 }
 
-func NewLicenseClientConfiguration(apiKey, sharedKey, productCode string) LicenseClientConfiguration {
+func NewLicenseClientConfiguration(apiKey, sharedKey, productCode string) (LicenseClientConfiguration, error) {
 	config := configuration.NewClientConfig(baseUrl, apiPrefix)
 
-	hardwareId, _ := machineid.ProtectedID(configuration.SdkName)
+	var err error
+	hardwareId, err := hardware_id.DefaultHardwareId()
+	if err != nil {
+		err = fmt.Errorf("error retrieving default hardware id: %w", err)
+	}
 
 	cryptoProvider := crypto_provider.DefaultCryptoProvider{}
 	cryptoProvider.SetKey(sharedKey)
@@ -133,14 +137,18 @@ func NewLicenseClientConfiguration(apiKey, sharedKey, productCode string) Licens
 		HardwareId:        hardwareId,
 		VerifySignature:   true,
 		GracePeriod:       48,
-	}
+	}, err
 }
 
-func NewLicenseClientConfigurationOAuth(clientId, clientSecret, cryptoKey, productCode string) LicenseClientConfiguration {
+func NewLicenseClientConfigurationOAuth(clientId, clientSecret, cryptoKey, productCode string) (LicenseClientConfiguration, error) {
 
 	config := configuration.NewClientConfig(baseUrl, apiPrefix)
 
-	hardwareId, _ := machineid.ProtectedID(configuration.SdkName)
+	var err error
+	hardwareId, err := hardware_id.DefaultHardwareId()
+	if err != nil {
+		err = fmt.Errorf("error retrieving default hardware id: %w", err)
+	}
 
 	cryptoProvider := crypto_provider.DefaultCryptoProvider{}
 	cryptoProvider.SetKey(cryptoKey)
@@ -156,5 +164,5 @@ func NewLicenseClientConfigurationOAuth(clientId, clientSecret, cryptoKey, produ
 		HardwareId:        hardwareId,
 		VerifySignature:   true,
 		GracePeriod:       48,
-	}
+	}, err
 }

@@ -13,7 +13,7 @@ const (
 )
 
 func Setup() license_client.LicenseClient {
-	config := license_client.NewLicenseClientConfiguration(apiKey, sharedKey, product)
+	config, _ := license_client.NewLicenseClientConfiguration(apiKey, sharedKey, product)
 	config.BaseUrl = baseUrl
 	config.HardwareId = hardwareID
 	return license_client.NewLicenseClient(config)

@@ -10,7 +10,6 @@ import (
 	"gitlab.com/l3178/sdk-go/license_client"
 )
 
-
 func ExampleOnlineActivationAndLocalCheck(productCode string) error {
 	config, err := ReadConfig()
 	if err != nil {
@@ -22,27 +21,29 @@ func ExampleOnlineActivationAndLocalCheck(productCode string) error {
 		return fmt.Errorf("product code '%s' not found in configuration", productCode)
 	}
 
-	clientConfig := license_client.NewLicenseClientConfiguration(
+	clientConfig, err := license_client.NewLicenseClientConfiguration(
 		config.ApiKey,
 		config.SharedKey,
 		productCode,
 	)
+	if err != nil {
+		fmt.Println("new client configuration error: ")
+		fmt.Println(err)
+	}
 	clientConfig.Verbose = config.Verbose
 	clientConfig.VerifySignature = config.VerifySignature
 
 	client := license_client.NewLicenseClient(clientConfig)
 
-
 	resp := client.ActivateLicense(context.Background(), license_client.ActivationRequest{
 		LicenseRequest: core_request.LicenseRequest{
 			Product: productCode,
-			Auth: auth.FromKey(productAuth.LicenseKey),
+			Auth:    auth.FromKey(productAuth.LicenseKey),
 			// Auth: auth.FromUsername(productAuth.Username, productAuth.Password),
 		},
 	})
 	fmt.Println(resp.Error)
 	fmt.Println(string(resp.Payload))
-
 
 	resp2 := client.LocalLicenseCheck(context.Background(), license_client.LocalLicenseCheckRequest{Product: productCode})
 	fmt.Println("Local Check Error: ", resp2.Error)
@@ -51,6 +52,4 @@ func ExampleOnlineActivationAndLocalCheck(productCode string) error {
 
 	return nil
 
-
 }
-

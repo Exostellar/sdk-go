@@ -47,13 +47,16 @@ type LicenseManager struct {
 // Notes:
 // - The function automatically applies the default CryptoProvider and DataLocation.
 // - If using OAuth, use NewLicenseManagerOAuth instead.
-func NewLicenseManager(apiKey, sharedKey, productCode string, authData auth.Auth, opts ...ConfigurationOption) *LicenseManager {
+func NewLicenseManager(apiKey, sharedKey, productCode string, authData auth.Auth, opts ...ConfigurationOption) (*LicenseManager, error) {
 	ls := LicenseManager{}
 	license_data := &types.LicenseData{
 		AuthenticationData: authData,
 	}
 	ls.LicenseData = license_data
-	config := license_client.NewLicenseClientConfiguration(apiKey, sharedKey, productCode)
+	config, err := license_client.NewLicenseClientConfiguration(apiKey, sharedKey, productCode)
+	if err != nil {
+		return nil, fmt.Errorf("failed to initiate license client config: %w", err)
+	}
 
 	// Apply provided configuration options
 	for _, option := range opts {
@@ -65,7 +68,7 @@ func NewLicenseManager(apiKey, sharedKey, productCode string, authData auth.Auth
 		DataLocation:   ls.LicenseClient.DataLocation,
 	}
 
-	return &ls
+	return &ls, nil
 }
 
 // NewLicenseManagerOAuth initializes a LicenseManager instance using OAuth authentication.
@@ -81,14 +84,16 @@ func NewLicenseManager(apiKey, sharedKey, productCode string, authData auth.Auth
 //
 // Returns:
 // - A pointer to the initialized LicenseManager instance.
-func NewLicenseManagerOAuth(clientId, clientSecret, cryptoKey, productCode string, authData auth.Auth, opts ...ConfigurationOption) *LicenseManager {
+func NewLicenseManagerOAuth(clientId, clientSecret, cryptoKey, productCode string, authData auth.Auth, opts ...ConfigurationOption) (*LicenseManager, error) {
 	ls := LicenseManager{}
 	license_data := &types.LicenseData{
 		AuthenticationData: authData,
 	}
 	ls.LicenseData = license_data
-	config := license_client.NewLicenseClientConfigurationOAuth(clientId, clientSecret, cryptoKey, productCode)
-
+	config, err := license_client.NewLicenseClientConfigurationOAuth(clientId, clientSecret, cryptoKey, productCode)
+	if err != nil {
+		return nil, fmt.Errorf("failed to initiate license client config: %w", err)
+	}
 	// Apply provided configuration options
 	for _, option := range opts {
 		option(&config)
@@ -99,7 +104,7 @@ func NewLicenseManagerOAuth(clientId, clientSecret, cryptoKey, productCode strin
 		DataLocation:   ls.LicenseClient.DataLocation,
 	}
 
-	return &ls
+	return &ls, nil
 }
 
 // UpdateConfiguration updates the LicenseManager instance with new configuration options.
@@ -204,17 +209,6 @@ func WithProductCode(productCode string) ConfigurationOption {
 	}
 }
 
-// // WithAuthData sets the authentication data for the license service.
-// func WithAuthData(authData auth.Auth) ConfigurationOption {
-// 	return func(s *LicenseManager) {
-// 		if s.LicenseData == nil {
-// 			s.LicenseData = &types.LicenseData{AuthenticationData: authData}
-// 		} else {
-// 			s.LicenseData.AuthenticationData = authData
-// 		}
-// 	}
-// }
-
 // WithClientID sets the OAuth client ID for authentication.
 func WithClientID(clientId string) ConfigurationOption {
 	return func(l *license_client.LicenseClientConfiguration) {
@@ -226,6 +220,13 @@ func WithClientID(clientId string) ConfigurationOption {
 func WithClientSecret(clientSecret string) ConfigurationOption {
 	return func(l *license_client.LicenseClientConfiguration) {
 		l.OauthClientSecret = clientSecret
+	}
+}
+
+// WithHardwareId sets the hardware id of the client config
+func WithHardwareId(hardwareId string) ConfigurationOption {
+	return func(l *license_client.LicenseClientConfiguration) {
+		l.HardwareId = hardwareId
 	}
 }
 

@@ -56,4 +56,6 @@ func main() {
 	samples.ExampleAirGapActivationCodeGeneration(false, "product code", "airgap public key", "initialization code")
 	samples.ExampleAirGapActivation(false, "product code", "airgap public key", "confirmation code", "path to license policy", "policy id")
 
+	// --- floating borrow --- //
+	samples.ExampleOnlineActivationBorrow(false, "your-product-code-with-borrow-allowed")
 }

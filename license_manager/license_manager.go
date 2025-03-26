@@ -781,7 +781,6 @@ func (ls *LicenseManager) Borrow(ctx context.Context, borrowed_until *time.Time)
 		return err
 	}
 
-	// TODO: Fix borrow time format
 	ld := ls.LicenseData
 
 	if !ld.IsFloatingorFloatingCloud() {
@@ -848,7 +847,7 @@ func (ls *LicenseManager) BorrowHoursAndDays(ctx context.Context, hours, days in
 		return fmt.Errorf("either hours or days have negative values")
 	}
 
-	borrowed_until := time.Now().Add(time.Duration(hours+24*days) * time.Hour)
+	borrowed_until := time.Now().Add(time.Duration(hours+24*days) * time.Hour).UTC()
 	return ls.Borrow(ctx, &borrowed_until)
 }
 

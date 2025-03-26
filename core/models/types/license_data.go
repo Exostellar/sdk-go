@@ -349,7 +349,7 @@ func (ld *LicenseData) ValidityWithGracePeriod() *time.Time {
 // UpdateFloatingPeriod calculates and updates the FloatingPeriod, representing
 // the expiration time of a floating license.
 func (ld *LicenseData) UpdateFloatingPeriod() {
-	floatingPeriod := time.Now().Add(time.Duration(ld.FloatingTimeout) * time.Minute)
+	floatingPeriod := time.Now().Add(time.Duration(ld.FloatingTimeout) * time.Minute).UTC()
 	ld.FloatingPeriod = &floatingPeriod
 }
 

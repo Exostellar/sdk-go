@@ -33,7 +33,7 @@ func (c *LicenseClient) ActivateLicense(ctx context.Context, request ActivationR
 	}
 
 	if err := c.verifySignature(body); err != nil {
-		return client.ErrorResponse[core_response.LicenseResponse](err)
+		return client.ErrorResponse[core_response.LicenseResponse](&client.Error{Message: err.Error()})
 	}
 
 	license_response := client.NewResponse[core_response.LicenseResponse](body, nil)
@@ -56,6 +56,9 @@ func (c *LicenseClient) CheckLicense(ctx context.Context, request ActivationRequ
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId
 	body, err := c.c.Get(ctx, "check_license", nil, request, nil)
+	if err != nil {
+		return client.ErrorResponse[core_response.CheckResponse](err)
+	}
 	if c.verifySignature(body) != nil {
 		return client.ErrorResponse[core_response.CheckResponse](err)
 	}
@@ -95,14 +98,13 @@ func (c *LicenseClient) GenerateOfflineLicenseRequest(request ActivationRequest,
 	return client.Response[OfflineRequest]{
 		Payload: payload,
 		Value:   generatedRequest,
-		Error:   err,
+		Error:   &client.Error{Message: err.Error()},
 	}
 }
 
 func (c *LicenseClient) ActivateOffline(ctx context.Context, request OfflineRequest) client.Response[core_response.LicenseResponse] {
 	if request.Request != OfflineActivationRequest {
-		err := errors.New("Activate offline request needs to be of activate type")
-		return client.ErrorResponse[core_response.LicenseResponse](err)
+		return client.ErrorResponse[core_response.LicenseResponse](&client.Error{Message: "Activate offline request needs to be of activate type"})
 	}
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId
@@ -290,14 +292,14 @@ func (c *LicenseClient) verifySignatureOffline(resp *resty.Response) error {
 func (c *LicenseClient) LocalLicenseCheck(ctx context.Context, request LocalLicenseCheckRequest) client.Response[core_response.LocalCheckResponse] {
 
 	if request.Product != c.ProductCode {
-		return client.ErrorResponse[core_response.LocalCheckResponse](fmt.Errorf("product does not match"))
+		return client.ErrorResponse[core_response.LocalCheckResponse](&client.Error{Message: "product does not match"})
 	}
 
 	ds := data_handler.DataHandler{CryptoProvider: c.CryptoProvider, DataLocation: c.DataLocation}
 
 	lcs_file, err := ds.LoadLicenseOld(request.Product, c.SharedKey)
 	if err != nil {
-		return client.ErrorResponse[core_response.LocalCheckResponse](err)
+		return client.ErrorResponse[core_response.LocalCheckResponse](&client.Error{Message: err.Error()})
 	}
 
 	product_mismatch := (lcs_file.LicenseResponse.ProductDetails.ShortCode != c.ProductCode)

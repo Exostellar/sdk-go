@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"gitlab.com/l3178/sdk-go/core/auth"
+	"gitlab.com/l3178/sdk-go/core/client"
 )
 
 const (
@@ -175,32 +176,23 @@ type ProductDetails struct {
 	MaxOverages         int    `json:"max_overages,omitempty"`
 }
 
-func (ld *LicenseData) UpdateStatusFromError(err error) {
+func (ld *LicenseData) UpdateStatusFromError(err *client.Error) {
 
-	if err.Error() == "The license is not active." {
-		ld.UpdateActiveFlag(false)
+	if err == nil || err.Code == "" {
+		return
 	}
-	// {
-	//     bool isErrorRecognized = true;
-
-	//     switch( errorCode )
-	//     {
-	//     case eLicenseNotFound:
-	//     case eLicenseDisabled:
-	//         updateFlag( Enabled, false ); break;
-	//     case eLicenseInactive:
-	//         updateFlag( Active, false ); break;
-	//     case eLicenseExpired:
-	//         updateFlag( Expired, true ); break;
-	//     case eDeviceError:
-	//     case eDeviceBlacklisted:
-	//         updateFlag( UnlicensedCopy, true ); break;
-	//     default:
-	//         isErrorRecognized = false; break;
-	//     }
-
-	//     return isErrorRecognized;
-	// }
+	if err.Code == "license_not_found" || err.Code == "license_not_enabled" {
+		ld.IsEnabled = false
+	}
+	if err.Code == "license_not_active" {
+		ld.IsActive = false
+	}
+	if err.Code == "trial_expired" || err.Code == "license_expired" {
+		ld.IsExpired = true
+	}
+	if err.Code == "device_not_found" || err.Code == "blacklisted" {
+		ld.IsUnlicensedCopy = true
+	}
 
 }
 

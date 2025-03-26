@@ -50,4 +50,10 @@ func main() {
 
 	// --- Use Algorithms to generate hardware ID --- //
 	samples.ExampleOnlineActivationWithNewHardwareID(false, "your-online-license-product-code")
+
+	// --- air gap license activation --- //
+
+	samples.ExampleAirGapActivationCodeGeneration(false, "product code", "airgap public key", "initialization code")
+	samples.ExampleAirGapActivation(false, "product code", "airgap public key", "confirmation code", "path to license policy", "policy id")
+
 }

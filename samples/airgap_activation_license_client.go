@@ -33,7 +33,7 @@ func ExampleAirGapActivationLicenseClient(useOAuth bool, productCode, airgapPubl
 	client := license_client.NewLicenseClient(clientConfig)
 	client.LicenseClientConfiguration.AirGapPublicKey = airgapPublicKey
 
-	activation_code, err := client.AirgapInitialization(productAuth.LicenseKey, "/yv1jlUklkVJK9g+sAO4brAt5g4D0feJFtI+utRI3uA=")
+	activation_code, err := client.AirgapInitialization(initializationCode, productAuth.LicenseKey)
 	if err != nil {
 		fmt.Println("activation code error: ")
 		fmt.Println(err)

@@ -391,6 +391,11 @@ func (ls *LicenseManager) CheckLicense(ctx context.Context) (*types.LicenseData,
 		return nil, fmt.Errorf("failed to sync consumption: %w", err)
 	}
 
+	err = ls.SyncFeatureConsumption(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("failed to sync feature consumption: %w", err)
+	}
+
 	// Create a license check request
 	request := core_request.ActivationRequest{
 		LicenseRequest: core_request.LicenseRequest{
@@ -408,6 +413,10 @@ func (ls *LicenseManager) CheckLicense(ctx context.Context) (*types.LicenseData,
 		} else {
 			ld.UpdateStatusFromError(resp.Error)
 		}
+		err = ls.DataHandler.SaveLicense(ld, config.HardwareId)
+		if err != nil {
+			return nil, fmt.Errorf("failed to store license: %w", err)
+		}
 		return nil, fmt.Errorf("failed to check license: %w", resp.Error)
 	}
 
@@ -419,6 +428,10 @@ func (ls *LicenseManager) CheckLicense(ctx context.Context) (*types.LicenseData,
 	if err != nil {
 		return nil, fmt.Errorf("failed to update license data from check response: %w", err)
 	}
+
+	// after using the resposen to update the local license data, we can also check for the validity period to
+	// see if the license is expired.
+	ls.CheckLicenseStatus()
 
 	// Update floating license details if applicable
 	if ld.IsFloatingorFloatingCloud() {
@@ -732,6 +745,17 @@ func (ls *LicenseManager) ReleaseFloatingLicense(ctx context.Context) error {
 	}
 	ld := ls.LicenseData
 
+	isActive, isEnabled, isExpired := ls.CheckLicenseStatus()
+	if !isEnabled {
+		return fmt.Errorf("license is not enabled")
+	}
+	if !isActive {
+		return fmt.Errorf("license is not active")
+	}
+	if isExpired {
+		return fmt.Errorf("license is expired")
+	}
+
 	if !ld.IsFloatingorFloatingCloud() {
 		return fmt.Errorf("license is not floating or floating cloud")
 	}
@@ -861,14 +885,18 @@ func (ls *LicenseManager) LocalCheck(verifySignature bool) core_response.LocalCh
 	var local_check_response core_response.LocalCheckResponse
 
 	local_check_response.ProductMismatch = (ld.ProductCode != config.ProductCode)
-	device_licensed := (ld.HardwareID != config.HardwareId)
+
+	device_licensed := (ld.HardwareID == config.HardwareId)
 	local_check_response.DeviceLicensed = device_licensed
 	ld.IsUnlicensedCopy = !device_licensed
+
+	ls.CheckLicenseStatus()
+
 	local_check_response.LicenseActive = ld.IsActive
 	local_check_response.IsExpired = ld.IsExpired
 	local_check_response.LicenseEnabled = ld.IsEnabled
 	local_check_response.FloatingExpired = ls.IsFloatingPeriodExpired()
-	local_check_response.IsClockTampered = time.Now().After(ld.LastUsageData)
+	local_check_response.IsClockTampered = time.Now().UTC().After(ld.LastUsageData)
 
 	return local_check_response
 
@@ -877,6 +905,25 @@ func (ls *LicenseManager) LocalCheck(verifySignature bool) core_response.LocalCh
 func (ls *LicenseManager) IsFloatingPeriodExpired() bool {
 	ld := ls.LicenseData
 	return time.Now().After(*ld.FloatingPeriod)
+}
+
+func (ls *LicenseManager) CheckLicenseStatus() (isActive, isEnabled, isExpired bool) {
+	isActive = ls.LicenseData.IsActive
+	isEnabled = ls.LicenseData.IsEnabled
+	isExpired = ls.isValidityPeriodExpired()
+	return isActive, isEnabled, isExpired
+}
+
+func (ls *LicenseManager) isValidityPeriodExpired() bool {
+	if ls.LicenseData.IsExpired {
+		return true
+	}
+	if time.Now().UTC().After(*ls.LicenseData.ValidityWithGracePeriod()) {
+		ls.LicenseData.IsExpired = true
+		ls.DataHandler.SaveLicense(ls.LicenseData, ls.LicenseClient.HardwareId)
+		return true
+	}
+	return false
 }
 
 // GetOfflineActivateData generates an offline license activation request based on the current LicenseManager configuration.
@@ -1498,7 +1545,10 @@ func (ls *LicenseManager) syncFeatureConsumption(ctx context.Context, featureCod
 
 	if len(featureCodes) == 0 {
 		for _, feature := range ls.LicenseData.LicenseFeatures {
-			updateFeature(feature)
+			err := updateFeature(feature)
+			if err != nil {
+				// log.Error(err)
+			}
 		}
 	} else {
 		for _, featureCode := range featureCodes {

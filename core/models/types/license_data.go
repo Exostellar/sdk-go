@@ -206,7 +206,7 @@ func (ld *LicenseData) UpdateStatusFromError(err error) {
 
 // UpdateLastUsageDate updates the LastUsageDate to the current time. This function is called when the licens is written to the file.
 func (ld *LicenseData) UpdateLastUsageDate() {
-	ld.LastUsageData = time.Now()
+	ld.LastUsageData = time.Now().UTC()
 }
 
 // SetDefaultValues initializes the status variables of LicenseData to their default values.
@@ -340,10 +340,11 @@ func (ld *LicenseData) GracePeriodEnd(gracePeriodHours int) time.Time {
 // including the subscription grace period.
 func (ld *LicenseData) ValidityWithGracePeriod() *time.Time {
 	if ld.SubscriptionGracePeriod > 0 && ld.ValidityPeriod != nil {
-		extendedValidity := ld.ValidityPeriod.Add(time.Duration(ld.SubscriptionGracePeriod) * time.Hour)
+		extendedValidity := ld.ValidityPeriod.Add(time.Duration(ld.SubscriptionGracePeriod) * time.Hour).UTC()
 		return &extendedValidity
 	}
-	return nil
+	extendedValidity := ld.ValidityPeriod.UTC()
+	return &extendedValidity
 }
 
 // UpdateFloatingPeriod calculates and updates the FloatingPeriod, representing

@@ -95,8 +95,7 @@ type ChangePasswordRequest struct {
 }
 
 type CustomerLicenseUsersRequest struct {
-	Product  string `json:"product,omitempty"`
-	Customer string `json:"customer,omitempty"`
+	core_types.Customer
 }
 
 type CustomerLicenseUsersResponse struct {

@@ -1783,3 +1783,18 @@ func (ls *LicenseManager) ActivateAirGapLicense(confimationCode, policyPath, lic
 	return nil
 
 }
+
+// --- license customer users --- //
+func (ls *LicenseManager) GetLicenseUsers(customer types.Customer) ([]core_response.User, error) {
+	request := license_client.CustomerLicenseUsersRequest{
+		Customer: customer,
+	}
+
+	ctx := context.Background()
+	resp := ls.LicenseClient.CustomerLicenseUsers(ctx, request)
+	if resp.Error != nil {
+		return nil, fmt.Errorf("failed to get users: %w", resp.Error)
+	}
+	return resp.Value.Users, nil
+
+}

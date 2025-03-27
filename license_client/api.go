@@ -233,9 +233,22 @@ func (c *LicenseClient) InstallationFile(ctx context.Context, request LicenseReq
 }
 
 func (c *LicenseClient) CustomerLicenseUsers(ctx context.Context, request CustomerLicenseUsersRequest) client.Response[CustomerLicenseUsersResponse] {
-	request.Product = c.ProductCode
-	body, err := c.c.Get(ctx, "customer_license_users", nil, request, nil)
-	return client.NewResponse[CustomerLicenseUsersResponse](body, err)
+	// request.Product = c.ProductCode
+	queryParams := map[string]string{}
+
+	jsonBytes, err := json.Marshal(request)
+	if err != nil {
+		return client.NewResponse[CustomerLicenseUsersResponse](nil, &client.Error{Message: err.Error()})
+	}
+	err = json.Unmarshal(jsonBytes, &queryParams)
+	if err != nil {
+		return client.NewResponse[CustomerLicenseUsersResponse](nil, &client.Error{Message: err.Error()})
+	}
+
+	queryParams["customer"] = queryParams["email"]
+
+	body, err2 := c.c.Get(ctx, "customer_license_users", nil, request, nil, queryParams)
+	return client.NewResponse[CustomerLicenseUsersResponse](body, err2)
 }
 
 func (c *LicenseClient) SSOUrl(ctx context.Context, request SSOUrlRequest) client.Response[SSOUrlResponse] {

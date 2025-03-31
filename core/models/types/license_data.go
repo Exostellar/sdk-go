@@ -131,9 +131,10 @@ type LicenseData struct {
 	User     User     // Current user of the license within this software.
 
 	FeatureManager
+	VariablesManager
 }
 
-type CustomFields struct {
+type CustomField struct {
 	Name  string `json:"name,omitempty"`
 	Value string `json:"value,omitempty"`
 }

@@ -14,6 +14,7 @@ import (
 
 	"github.com/google/uuid"
 	"gitlab.com/l3178/sdk-go/core/auth"
+	core_client "gitlab.com/l3178/sdk-go/core/client"
 	core_request "gitlab.com/l3178/sdk-go/core/models/request"
 	core_response "gitlab.com/l3178/sdk-go/core/models/response"
 	"gitlab.com/l3178/sdk-go/core/models/types"
@@ -1797,4 +1798,203 @@ func (ls *LicenseManager) GetLicenseUsers(customer types.Customer) ([]core_respo
 	}
 	return resp.Value.Users, nil
 
+}
+
+func (ls *LicenseManager) GetDeviceVariables(ctx context.Context, getFromBackend bool) ([]*types.DeviceVariable, error) {
+	if err := ls.validate(); err != nil {
+		return nil, err
+	}
+
+	if !getFromBackend {
+		return ls.LicenseData.VariablesManager.Variables, nil
+	}
+
+	config := ls.LicenseClient.LicenseClientConfiguration
+	authData := ls.LicenseData.AuthenticationData
+
+	// Create a request using the configuration
+	request := core_request.LicenseRequest{
+		HardwareId: config.HardwareId,
+		Product:    config.ProductCode,
+		Auth:       authData,
+	}
+
+	resp := ls.LicenseClient.GetDeviceVariables(ctx, request)
+	if resp.Error != nil {
+		return nil, fmt.Errorf("failed to activate license: %w", resp.Error)
+	}
+
+	variables := resp.Value
+
+	return variables, nil
+}
+
+func (ls *LicenseManager) SendDeviceVariables() error {
+
+	data := ls.LicenseData.GetVariablesForSending()
+	if len(data) == 0 {
+		return fmt.Errorf("no variables found")
+	}
+	ls.CheckLicenseStatus()
+
+	authData := ls.LicenseData.AuthenticationData
+	config := ls.LicenseClient.LicenseClientConfiguration
+	request := core_request.DeviceVariablesRequest{
+		LicenseRequest: core_request.LicenseRequest{
+			HardwareId: config.HardwareId,
+			Product:    config.ProductCode,
+			Auth:       authData,
+		},
+		Variables: data,
+	}
+	err := ls.LicenseClient.TrackDeviceVariables(context.Background(), request)
+	if err != nil {
+		return fmt.Errorf("failed to send device variables to LS: %w", err)
+	}
+	ls.LicenseData.ResetGracePeriodStartDate()
+	return nil
+}
+
+func (ls *LicenseManager) SendDeviceData(customFields []core_response.CustomFields) error {
+	for _, customField := range customFields {
+		ls.LicenseData.AddDeviceVariable(types.DeviceVariable{Name: customField.Name, Value: customField.Value})
+	}
+	err := ls.SendDeviceVariables()
+	if err != nil {
+		return fmt.Errorf("failed to send device variables: %w", err)
+	}
+	return nil
+}
+
+// if self hosted, set veryfSignature to false
+func (ls *LicenseManager) GetProductDetails(includeLatestVersion, veryfSignature bool) (*core_response.ProductDetails, error) {
+	var resp core_client.Response[core_response.ProductDetails]
+	if includeLatestVersion {
+		resp = ls.LicenseClient.ProductDetails(context.Background(), veryfSignature, map[string]string{"include_latest_version": "true"})
+	} else {
+		resp = ls.LicenseClient.ProductDetails(context.Background(), veryfSignature)
+	}
+	if resp.Error != nil {
+		return nil, fmt.Errorf("failed to get product details: %w", resp.Error)
+	}
+	return &resp.Value, nil
+}
+
+func (ls *LicenseManager) GetInstallationFile(version string, filter core_request.InstallationFileFilter) (*core_response.InstallationFileResponse, error) {
+	authData := ls.LicenseData.AuthenticationData
+	config := ls.LicenseClient.LicenseClientConfiguration
+	request := core_request.LicenseRequest{
+		HardwareId: config.HardwareId,
+		Product:    config.ProductCode,
+		Auth:       authData,
+	}
+	params := map[string]string{}
+	if version != "" {
+		params["version"] = version
+	}
+	if filter.Channel != "" {
+		params["channel"] = filter.Channel
+	}
+	if filter.Environment != "" {
+		params["env"] = filter.Environment
+	}
+	var resp core_client.Response[core_response.InstallationFileResponse]
+	if len(params) > 0 {
+		resp = ls.LicenseClient.InstallationFile(context.Background(), request, params)
+	} else {
+		resp = ls.LicenseClient.InstallationFile(context.Background(), request)
+	}
+	if resp.Error != nil {
+		return nil, fmt.Errorf("failed to get installation file: %w", resp.Error)
+	}
+	return &resp.Value, nil
+
+}
+
+func (ls *LicenseManager) GetSSOUrl(customerAccount string, useAuthCode bool) (*license_client.SSOUrlResponse, error) {
+
+	params := map[string]string{
+		"customer_account_code": customerAccount,
+	}
+	if useAuthCode {
+		params["response_type"] = "code"
+	}
+	resp := ls.LicenseClient.SSOUrl(context.Background(), params)
+	if resp.Error != nil {
+		return nil, fmt.Errorf("failed to get sso url: %w", resp.Error)
+	}
+	return &resp.Value, nil
+}
+
+func (ls *LicenseManager) GetTrialKey(customer types.Customer, licensePolicy string) (*core_response.TrialKeyResponse, error) {
+
+	authData := ls.LicenseData.AuthenticationData
+	config := ls.LicenseClient.LicenseClientConfiguration
+	request := core_request.TrialLicenseRequest{
+		LicenseRequest: core_request.LicenseRequest{
+			HardwareId: config.HardwareId,
+			Product:    config.ProductCode,
+			Auth:       authData,
+		},
+		Email:     customer.Email,
+		FirstName: customer.FirstName,
+		LastName:  customer.LastName,
+		// CompanyName: customer.CompanyName,
+		Phone:     customer.Phone,
+		Address:   customer.Address,
+		PostCode:  customer.Postcode,
+		State:     customer.State,
+		Country:   customer.Country,
+		City:      customer.City,
+		Reference: customer.Reference,
+	}
+
+	resp := ls.LicenseClient.TrialKey(context.Background(), request)
+
+	if resp.Error != nil {
+		return nil, fmt.Errorf("failed to get trial key: %w", resp.Error)
+	}
+
+	return &resp.Value, nil
+}
+
+func (ls *LicenseManager) GetTrialKeyByEmail(email string, licensePolicy string) (*core_response.TrialKeyResponse, error) {
+
+	authData := ls.LicenseData.AuthenticationData
+	config := ls.LicenseClient.LicenseClientConfiguration
+	request := core_request.TrialLicenseRequest{
+		LicenseRequest: core_request.LicenseRequest{
+			HardwareId: config.HardwareId,
+			Product:    config.ProductCode,
+			Auth:       authData,
+		},
+		Email: email,
+	}
+
+	resp := ls.LicenseClient.TrialKey(context.Background(), request)
+
+	if resp.Error != nil {
+		return nil, fmt.Errorf("failed to get trial key: %w", resp.Error)
+	}
+
+	return &resp.Value, nil
+}
+
+func (ls *LicenseManager) GetVersionList(email string, licensePolicy string) (*[]core_response.Version, error) {
+
+	authData := ls.LicenseData.AuthenticationData
+	config := ls.LicenseClient.LicenseClientConfiguration
+	request := core_request.LicenseRequest{
+		HardwareId: config.HardwareId,
+		Product:    config.ProductCode,
+		Auth:       authData,
+	}
+
+	resp := ls.LicenseClient.Versions(context.Background(), request)
+
+	if resp.Error != nil {
+		return nil, fmt.Errorf("failed to get version list: %w", resp.Error)
+	}
+
+	return &resp.Value, nil
 }

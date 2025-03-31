@@ -13,6 +13,7 @@ import (
 	"gitlab.com/l3178/sdk-go/core/auth"
 	"gitlab.com/l3178/sdk-go/core/client"
 	core_response "gitlab.com/l3178/sdk-go/core/models/response"
+	"gitlab.com/l3178/sdk-go/core/models/types"
 	"gitlab.com/l3178/sdk-go/core/models/types/license_file"
 	"gitlab.com/l3178/sdk-go/crypto_provider"
 	"gitlab.com/l3178/sdk-go/data_handler"
@@ -179,9 +180,14 @@ func (c *LicenseClient) TrialKey(ctx context.Context, request TrialLicenseReques
 	return client.NewResponse[core_response.TrialKeyResponse](body, err)
 }
 
-func (c *LicenseClient) ProductDetails(ctx context.Context) client.Response[core_response.ProductDetails] {
+func (c *LicenseClient) ProductDetails(ctx context.Context, verifySignature bool, params ...map[string]string) client.Response[core_response.ProductDetails] {
 	request := ProductDetailsRequest{Product: c.ProductCode}
-	body, err := c.c.Get(ctx, "product_details", nil, request, nil)
+	body, err := c.c.Get(ctx, "product_details", nil, request, nil, params...)
+	if verifySignature {
+		if err := c.verifySignature(body); err != nil {
+			return client.ErrorResponse[core_response.ProductDetails](&client.Error{Message: err.Error()})
+		}
+	}
 	return client.NewResponse[core_response.ProductDetails](body, err)
 }
 
@@ -192,11 +198,11 @@ func (c *LicenseClient) TrackDeviceVariables(ctx context.Context, request Device
 	return err
 }
 
-func (c *LicenseClient) GetDeviceVariables(ctx context.Context, request LicenseRequest) client.Response[[]DeviceVariable] {
+func (c *LicenseClient) GetDeviceVariables(ctx context.Context, request LicenseRequest) client.Response[[]*types.DeviceVariable] {
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId
 	body, err := c.c.Get(ctx, "get_device_variables", nil, request, nil)
-	return client.NewResponse[[]DeviceVariable](body, err)
+	return client.NewResponse[[]*types.DeviceVariable](body, err)
 }
 
 func (c *LicenseClient) FloatingBorrow(ctx context.Context, request FloatingBorrowRequest) client.Response[FloatingBorrowResponse] {
@@ -225,10 +231,10 @@ func (c *LicenseClient) Versions(ctx context.Context, request LicenseRequest) cl
 	return client.NewResponse[[]core_response.Version](body, err)
 }
 
-func (c *LicenseClient) InstallationFile(ctx context.Context, request LicenseRequest) client.Response[core_response.InstallationFileResponse] {
+func (c *LicenseClient) InstallationFile(ctx context.Context, request LicenseRequest, params ...map[string]string) client.Response[core_response.InstallationFileResponse] {
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId
-	body, err := c.c.Get(ctx, "installation_file", nil, request, nil)
+	body, err := c.c.Get(ctx, "installation_file", nil, request, nil, params...)
 	return client.NewResponse[core_response.InstallationFileResponse](body, err)
 }
 
@@ -251,9 +257,9 @@ func (c *LicenseClient) CustomerLicenseUsers(ctx context.Context, request Custom
 	return client.NewResponse[CustomerLicenseUsersResponse](body, err2)
 }
 
-func (c *LicenseClient) SSOUrl(ctx context.Context, request SSOUrlRequest) client.Response[SSOUrlResponse] {
-	request.Product = c.ProductCode
-	body, err := c.c.Get(ctx, "sso_url", nil, request, nil)
+func (c *LicenseClient) SSOUrl(ctx context.Context, params map[string]string) client.Response[SSOUrlResponse] {
+	// request.Product = c.ProductCode
+	body, err := c.c.Get(ctx, "sso_url", nil, nil, nil, params)
 	return client.NewResponse[SSOUrlResponse](body, err)
 }
 

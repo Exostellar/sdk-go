@@ -68,14 +68,6 @@ const (
 	OfflineDeactivationRequest = "deactivation"
 )
 
-type DeviceVariable struct {
-	Id        int       `json:"id,omitempty"`
-	Value     string    `json:"value,omitempty"`
-	Variable  string    `json:"variable,omitempty"`
-	CreatedAt time.Time `json:"created_at"`
-	DeviceId  int64     `json:"device_id,omitempty"`
-}
-
 type FloatingBorrowRequest struct {
 	LicenseRequest
 

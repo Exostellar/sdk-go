@@ -2018,3 +2018,21 @@ func (ls *LicenseManager) GetVersionList(ctx context.Context, filter core_reques
 
 	return &resp.Value, nil
 }
+
+func (ls *LicenseManager) ChangePassword(ctx context.Context, newPassword string) error {
+
+	authData := ls.LicenseData.AuthenticationData
+
+	request := license_client.ChangePasswordRequest{
+		BasicAuth:   authData.BasicAuth,
+		NewPassword: newPassword,
+	}
+
+	resp := ls.LicenseClient.ChangePassword(ctx, request)
+
+	if resp.Error != nil {
+		return fmt.Errorf("failed to get version list: %w", resp.Error)
+	}
+
+	return nil
+}

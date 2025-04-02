@@ -131,11 +131,35 @@ type User struct {
 }
 
 type ProductDetails struct {
-	ProductId           int64  `json:"product_id,omitempty"`
-	ProductName         string `json:"product_name,omitempty"`
-	ShortCode           string `json:"short_code,omitempty"`
-	TrialDays           int    `json:"trial_days,omitempty"`
-	AuthorizationMethod string `json:"authorization_method,omitempty"`
-	AllowOverages       bool   `json:"allow_overages,omitempty"`
-	MaxOverages         int    `json:"max_overages,omitempty"`
+	ProductID           int64          `json:"product_id,omitempty"`
+	ProductName         string         `json:"product_name,omitempty"`
+	ShortCode           string         `json:"short_code,omitempty"`
+	AllowTrial          bool           `json:"allow_trial,omitempty"`
+	TrialDays           int            `json:"trial_days,omitempty"`
+	AuthorizationMethod string         `json:"authorization_method,omitempty"`
+	AllowOverages       bool           `json:"allow_overages,omitempty"`
+	MaxOverages         int            `json:"max_overages,omitempty"`
+	PreventVM           bool           `json:"prevent_vm,omitempty"`
+	FloatingTimeout     int            `json:"floating_timeout,omitempty"`
+	Metadata            map[string]any `json:"metadata,omitempty"`
+	LatestVersion       LatestVersion  `json:"latest_version,omitempty"`
+}
+
+type LatestVersion struct {
+	ID               int    `json:"id,omitempty"`
+	CreatedAt        string `json:"created_at,omitempty"`
+	UpdatedAt        string `json:"updated_at,omitempty"`
+	Version          string `json:"version,omitempty"`
+	FullLink         string `json:"full_link,omitempty"`
+	Filename         string `json:"filename,omitempty"`
+	ReleaseDate      string `json:"release_date,omitempty"`
+	Enabled          bool   `json:"enabled,omitempty"`
+	HashMD5          string `json:"hash_md5,omitempty"`
+	ProductID        int64  `json:"product_id,omitempty"`
+	Environment      string `json:"environment,omitempty"`
+	EulaLink         string `json:"eula_link,omitempty"`
+	ReleaseNotesLink string `json:"release_notes_link,omitempty"`
+	Size             string `json:"size,omitempty"`
+	RequiresVersion  string `json:"requires_version,omitempty"`
+	Channel          string `json:"channel,omitempty"`
 }

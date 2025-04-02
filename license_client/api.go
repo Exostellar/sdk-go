@@ -176,8 +176,20 @@ func (c *LicenseClient) ReleaseFloatingLicenseFeature(ctx context.Context, reque
 func (c *LicenseClient) TrialKey(ctx context.Context, request TrialLicenseRequest) client.Response[core_response.TrialKeyResponse] {
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId
-	body, err := c.c.Get(ctx, "trial_key", nil, request, nil)
-	return client.NewResponse[core_response.TrialKeyResponse](body, err)
+
+	queryParams := map[string]string{}
+
+	jsonBytes, err := json.Marshal(request)
+	if err != nil {
+		return client.NewResponse[core_response.TrialKeyResponse](nil, &client.Error{Message: err.Error()})
+	}
+	err = json.Unmarshal(jsonBytes, &queryParams)
+	if err != nil {
+		return client.NewResponse[core_response.TrialKeyResponse](nil, &client.Error{Message: err.Error()})
+	}
+	body, err2 := c.c.Get(ctx, "trial_key", nil, request, nil, queryParams)
+	return client.NewResponse[core_response.TrialKeyResponse](body, err2)
+
 }
 
 func (c *LicenseClient) ProductDetails(ctx context.Context, verifySignature bool, params ...map[string]string) client.Response[core_response.ProductDetails] {
@@ -191,18 +203,18 @@ func (c *LicenseClient) ProductDetails(ctx context.Context, verifySignature bool
 	return client.NewResponse[core_response.ProductDetails](body, err)
 }
 
-func (c *LicenseClient) TrackDeviceVariables(ctx context.Context, request DeviceVariablesRequest) error {
+func (c *LicenseClient) TrackDeviceVariables(ctx context.Context, request DeviceVariablesRequest) *client.Error {
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId
 	_, err := c.c.Post(ctx, "track_device_variables", nil, request, nil)
 	return err
 }
 
-func (c *LicenseClient) GetDeviceVariables(ctx context.Context, request LicenseRequest) client.Response[[]*types.DeviceVariable] {
+func (c *LicenseClient) GetDeviceVariables(ctx context.Context, request LicenseRequest) client.Response[[]types.DeviceVariable] {
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId
 	body, err := c.c.Get(ctx, "get_device_variables", nil, request, nil)
-	return client.NewResponse[[]*types.DeviceVariable](body, err)
+	return client.NewResponse[[]types.DeviceVariable](body, err)
 }
 
 func (c *LicenseClient) FloatingBorrow(ctx context.Context, request FloatingBorrowRequest) client.Response[FloatingBorrowResponse] {
@@ -224,11 +236,19 @@ func (c *LicenseClient) ChangePassword(ctx context.Context, request ChangePasswo
 	return err
 }
 
-func (c *LicenseClient) Versions(ctx context.Context, request LicenseRequest) client.Response[[]core_response.Version] {
-	request.Product = c.ProductCode
-	request.HardwareId = c.HardwareId
-	body, err := c.c.Get(ctx, "versions", nil, request, nil)
-	return client.NewResponse[[]core_response.Version](body, err)
+func (c *LicenseClient) Versions(ctx context.Context, request Version) client.Response[[]core_response.Version] {
+	queryParams := map[string]string{}
+
+	jsonBytes, err := json.Marshal(request)
+	if err != nil {
+		return client.NewResponse[[]core_response.Version](nil, &client.Error{Message: err.Error()})
+	}
+	err = json.Unmarshal(jsonBytes, &queryParams)
+	if err != nil {
+		return client.NewResponse[[]core_response.Version](nil, &client.Error{Message: err.Error()})
+	}
+	body, err2 := c.c.Get(ctx, "versions", nil, request, nil, queryParams)
+	return client.NewResponse[[]core_response.Version](body, err2)
 }
 
 func (c *LicenseClient) InstallationFile(ctx context.Context, request LicenseRequest, params ...map[string]string) client.Response[core_response.InstallationFileResponse] {
@@ -239,7 +259,7 @@ func (c *LicenseClient) InstallationFile(ctx context.Context, request LicenseReq
 }
 
 func (c *LicenseClient) CustomerLicenseUsers(ctx context.Context, request CustomerLicenseUsersRequest) client.Response[CustomerLicenseUsersResponse] {
-	// request.Product = c.ProductCode
+	request.Product = c.ProductCode
 	queryParams := map[string]string{}
 
 	jsonBytes, err := json.Marshal(request)

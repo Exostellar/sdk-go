@@ -8,6 +8,7 @@ import (
 	"gitlab.com/l3178/sdk-go/core/auth"
 	core_request "gitlab.com/l3178/sdk-go/core/models/request"
 	core_response "gitlab.com/l3178/sdk-go/core/models/response"
+
 	core_types "gitlab.com/l3178/sdk-go/core/models/types"
 )
 
@@ -21,6 +22,7 @@ type ProductDetailsRequest = core_request.ProductDetailsRequest
 type DeviceVariablesRequest = core_request.DeviceVariablesRequest
 type Auth = auth.Auth
 type OAuthTokenRequest = core_request.OAuthTokenRequest
+type Version = core_request.Version
 
 type OfflineRequest struct {
 	ActivationRequest
@@ -33,7 +35,7 @@ type OfflineRequest struct {
 	RequestId         string                      `json:"request_id"`
 	LocalConsumptions int                         `json:"consumptions,omitempty"`
 	Features          []FeatureConsumptionRequest `json:"product_features,omitempty"`
-	Variables         interface{}                 `json:"variables,omitempty"`
+	Variables         []core_types.DeviceVariable `json:"variables,omitempty"`
 }
 
 func (req *OfflineRequest) Encode() (string, error) {
@@ -87,12 +89,13 @@ type ChangePasswordRequest struct {
 }
 
 type CustomerLicenseUsersRequest struct {
+	Product string `json:"product"`
 	core_types.Customer
 }
 
 type CustomerLicenseUsersResponse struct {
-	core_response.Customer
-	Users []core_response.User `json:"users,omitempty"`
+	Customer core_response.Customer `json:"customer,omitempty"`
+	Users    []core_response.User   `json:"users,omitempty"`
 }
 
 type SSOUrlRequest struct {

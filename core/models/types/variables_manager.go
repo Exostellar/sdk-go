@@ -16,16 +16,16 @@ type DeviceVariable struct {
 }
 
 type VariablesManager struct {
-	Variables []*DeviceVariable `json:"variables,omitempty"`
+	Variables []DeviceVariable `json:"variables,omitempty"`
 }
 
-func (vm *VariablesManager) GetVariable(name string) (*DeviceVariable, error) {
+func (vm *VariablesManager) GetVariable(name string) (DeviceVariable, error) {
 	for _, v := range vm.Variables {
 		if v.Name == name {
 			return v, nil
 		}
 	}
-	return nil, fmt.Errorf("device variable with name %s not found", name)
+	return DeviceVariable{}, fmt.Errorf("device variable with name %s not found", name)
 }
 
 func (vm *VariablesManager) GetVariableValue(name string) (string, error) {
@@ -51,15 +51,15 @@ func (vm *VariablesManager) AddDeviceVariable(variable DeviceVariable) error {
 	}
 	for i, v := range vm.Variables {
 		if v.Name == variable.Name {
-			vm.Variables[i] = &variable
+			vm.Variables[i] = variable
 			return nil
 		}
 	}
-	vm.Variables = append(vm.Variables, &variable)
+	vm.Variables = append(vm.Variables, variable)
 	return nil
 
 }
 
-func (vm *VariablesManager) UpdateVariables(variables []*DeviceVariable) {
+func (vm *VariablesManager) UpdateVariables(variables []DeviceVariable) {
 	vm.Variables = variables
 }

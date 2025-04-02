@@ -10,11 +10,16 @@ type NilTime struct {
 }
 
 type InstallationFileResponse struct {
-	InstallationFile string  `json:"installation_file,omitempty"`
-	Version          string  `json:"version,omitempty"`
-	RequiresVersion  string  `json:"requires_version,omitempty"`
-	HashMd5          string  `json:"hash_md_5,omitempty"`
-	ReleaseDate      NilTime `json:"release_date,omitempty"`
+	InstallationFileUrl         string  `json:"installation_file,omitempty"`
+	InstallationFileFullLink    string  `json:"full_link,omitempty"`
+	Version                     string  `json:"version,omitempty"`
+	RequiresVersion             string  `json:"requires_version,omitempty"`
+	HashMd5                     string  `json:"hash_md_5,omitempty"`
+	ReleaseDate                 NilTime `json:"release_date,omitempty"`
+	Environment                 string  `json:"environment,omitempty"`
+	InstallationFileEulaLink    string  `json:"eula_link,omitempty"`
+	InstallFileReleaseNotesLink string  `json:"release_notes_link,omitempty"`
+	Channel                     string  `json:"channel,omitempty"`
 }
 
 func (t *NilTime) UnmarshalJSON(data []byte) (err error) {

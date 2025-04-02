@@ -7,6 +7,7 @@ import (
 
 	"github.com/go-resty/resty/v2"
 	"gitlab.com/l3178/sdk-go/core/configuration"
+	"gitlab.com/l3178/sdk-go/core/errors"
 	"gitlab.com/l3178/sdk-go/core/helpers"
 )
 
@@ -15,10 +16,10 @@ type Client struct {
 	config configuration.Config
 }
 
-func (c *Client) Get(ctx context.Context, endpoint string, pathParams map[string]string, data interface{}, headerOptions *HeaderOptions, queryParams ...map[string]string) (*resty.Response, *Error) {
+func (c *Client) Get(ctx context.Context, endpoint string, pathParams map[string]string, data interface{}, headerOptions *HeaderOptions, queryParams ...map[string]string) (*resty.Response, *errors.Error) {
 	values, err := helpers.Values(data)
 	if err != nil {
-		return nil, &Error{Message: err.Error()}
+		return nil, &errors.Error{Message: err.Error()}
 	}
 
 	req := c.c.R().
@@ -34,7 +35,7 @@ func (c *Client) Get(ctx context.Context, endpoint string, pathParams map[string
 	return c.send(endpoint, false, resty.MethodGet, req)
 }
 
-func (c *Client) Post(ctx context.Context, endpoint string, pathParams map[string]string, data interface{}, headerOptions *HeaderOptions) (*resty.Response, *Error) {
+func (c *Client) Post(ctx context.Context, endpoint string, pathParams map[string]string, data interface{}, headerOptions *HeaderOptions) (*resty.Response, *errors.Error) {
 	req := c.c.R().
 		SetContext(ctx).
 		SetPathParams(pathParams).
@@ -43,7 +44,7 @@ func (c *Client) Post(ctx context.Context, endpoint string, pathParams map[strin
 	return c.send(endpoint, false, resty.MethodPost, req)
 }
 
-func (c *Client) PostFullURL(ctx context.Context, url string, pathParams map[string]string, data map[string]string, headerOptions *HeaderOptions) (*resty.Response, *Error) {
+func (c *Client) PostFullURL(ctx context.Context, url string, pathParams map[string]string, data map[string]string, headerOptions *HeaderOptions) (*resty.Response, *errors.Error) {
 	req := c.c.R().
 		SetContext(ctx).
 		SetPathParams(pathParams).
@@ -52,7 +53,7 @@ func (c *Client) PostFullURL(ctx context.Context, url string, pathParams map[str
 	return c.send(url, true, resty.MethodPost, req)
 }
 
-func (c *Client) Patch(ctx context.Context, endpoint string, pathParams map[string]string, data interface{}) (*resty.Response, *Error) {
+func (c *Client) Patch(ctx context.Context, endpoint string, pathParams map[string]string, data interface{}) (*resty.Response, *errors.Error) {
 	req := c.c.R().
 		SetContext(ctx).
 		SetPathParams(pathParams).
@@ -61,7 +62,7 @@ func (c *Client) Patch(ctx context.Context, endpoint string, pathParams map[stri
 	return c.send(endpoint, false, resty.MethodPatch, req)
 }
 
-func (c *Client) Delete(ctx context.Context, endpoint string, pathParams map[string]string) (*resty.Response, *Error) {
+func (c *Client) Delete(ctx context.Context, endpoint string, pathParams map[string]string) (*resty.Response, *errors.Error) {
 	req := c.c.R().
 		SetContext(ctx).
 		SetPathParams(pathParams).
@@ -69,7 +70,7 @@ func (c *Client) Delete(ctx context.Context, endpoint string, pathParams map[str
 	return c.send(endpoint, false, resty.MethodDelete, req)
 }
 
-func (c *Client) send(endpoint string, fullURL bool, method string, req *resty.Request) (*resty.Response, *Error) {
+func (c *Client) send(endpoint string, fullURL bool, method string, req *resty.Request) (*resty.Response, *errors.Error) {
 	if fullURL {
 		req.URL = endpoint
 	} else {
@@ -78,14 +79,14 @@ func (c *Client) send(endpoint string, fullURL bool, method string, req *resty.R
 	req.Method = method
 	resp, err := req.Send()
 	if err != nil {
-		return nil, &Error{Message: err.Error()}
+		return nil, &errors.Error{Message: err.Error()}
 	}
 
 	if resp.StatusCode() > 299 {
-		var Err Error
+		var Err errors.Error
 		jsonErr := json.Unmarshal(resp.Body(), &Err)
 		if jsonErr != nil {
-			return nil, &Error{Message: "unable to unmarshal JSON"}
+			return nil, &errors.Error{Message: "unable to unmarshal JSON"}
 		}
 		return nil, &Err
 	}

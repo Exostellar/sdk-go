@@ -10,12 +10,11 @@
 package types
 
 import (
-	"errors"
 	"math"
 	"time"
 
 	"gitlab.com/l3178/sdk-go/core/auth"
-	"gitlab.com/l3178/sdk-go/core/client"
+	errors "gitlab.com/l3178/sdk-go/core/errors"
 )
 
 const (
@@ -177,21 +176,21 @@ type ProductDetails struct {
 	MaxOverages         int    `json:"max_overages,omitempty"`
 }
 
-func (ld *LicenseData) UpdateStatusFromError(err *client.Error) {
+func (ld *LicenseData) UpdateStatusFromError(err *errors.Error) {
 
 	if err == nil || err.Code == "" {
 		return
 	}
-	if err.Code == "license_not_found" || err.Code == "license_not_enabled" {
+	if err.Code == errors.NotFound || err.Code == errors.NotEnabled {
 		ld.IsEnabled = false
 	}
-	if err.Code == "license_not_active" {
+	if err.Code == errors.NotActive {
 		ld.IsActive = false
 	}
-	if err.Code == "trial_expired" || err.Code == "license_expired" {
+	if err.Code == errors.TrialExpired || err.Code == errors.Expired {
 		ld.IsExpired = true
 	}
-	if err.Code == "device_not_found" || err.Code == "blacklisted" {
+	if err.Code == errors.DeviceNotFound || err.Code == errors.BlockListed {
 		ld.IsUnlicensedCopy = true
 	}
 
@@ -230,9 +229,9 @@ func (ld *LicenseData) MaxPossibleConsumption() int {
 
 // UpdateConsumption adjusts the LocalConsumptions value based on the input.
 // Ensures the license type supports consumption and validates the resulting value.
-func (ld *LicenseData) UpdateConsumption(value int) error {
+func (ld *LicenseData) UpdateConsumption(value int) *errors.Error {
 	if ld.LicenseType != LicenseTypeConsumption {
-		return errors.New("operation valid only for Consumption license type")
+		return &errors.Error{Message: "operation valid only for Consumption license type"}
 	}
 
 	local := ld.LocalConsumptions
@@ -247,7 +246,7 @@ func (ld *LicenseData) UpdateConsumption(value int) error {
 	}
 
 	if local < 0 && !ld.AllowNegativeConsumptions {
-		return errors.New("negative consumption is not allowed")
+		return &errors.Error{Message: "negative consumption is not allowed"}
 	}
 
 	if ld.AllowUnlimitedConsumptions {
@@ -255,7 +254,7 @@ func (ld *LicenseData) UpdateConsumption(value int) error {
 	} else {
 		total := ld.TotalConsumptions + local
 		if total > ld.MaxPossibleConsumption() {
-			return errors.New("not enough consumption left")
+			return &errors.Error{Message: "not enough consumption left"}
 		}
 		ld.LocalConsumptions = local
 	}
@@ -407,27 +406,27 @@ func (ld *LicenseData) FeatureCount() int {
 	return len(ld.FeatureManager.LicenseFeatures)
 }
 
-func (ld *LicenseData) UpdateFeatureConsumption(featureCode string, value int) error {
+func (ld *LicenseData) UpdateFeatureConsumption(featureCode string, value int) *errors.Error {
 	err := ld.FeatureManager.UpdateFeatureConsumption(featureCode, value)
 	if err != nil {
-		return err
+		return &errors.Error{Message: err.Error()}
 	}
 	ld.IsDirty = true
 	return nil
 }
 
-func (ld *LicenseData) RegisterFloatingFeature(featureCode string, floating_in_use_count int) error {
+func (ld *LicenseData) RegisterFloatingFeature(featureCode string, floating_in_use_count int) *errors.Error {
 	err := ld.FeatureManager.RegisterFloatingFeature(featureCode, floating_in_use_count)
 	if err != nil {
-		return err
+		return &errors.Error{Message: err.Error()}
 	}
 	ld.IsDirty = true
 	return nil
 }
-func (ld *LicenseData) ReleaseFloatingFeature(featureCode string) error {
+func (ld *LicenseData) ReleaseFloatingFeature(featureCode string) *errors.Error {
 	err := ld.FeatureManager.ReleaseFloatingFeature(featureCode)
 	if err != nil {
-		return err
+		return &errors.Error{Message: err.Error()}
 	}
 	ld.IsDirty = true
 	return nil

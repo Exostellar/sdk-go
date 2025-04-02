@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
-	"errors"
+
 	"fmt"
 	"os"
 	"path/filepath"
@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 	"gitlab.com/l3178/sdk-go/core/auth"
 	core_client "gitlab.com/l3178/sdk-go/core/client"
+	"gitlab.com/l3178/sdk-go/core/errors"
 	core_request "gitlab.com/l3178/sdk-go/core/models/request"
 	core_response "gitlab.com/l3178/sdk-go/core/models/response"
 	"gitlab.com/l3178/sdk-go/core/models/types"
@@ -56,7 +57,7 @@ func NewLicenseManager(apiKey, sharedKey, productCode string, authData auth.Auth
 	ls.LicenseData = license_data
 	config, err := license_client.NewLicenseClientConfiguration(apiKey, sharedKey, productCode)
 	if err != nil {
-		return nil, fmt.Errorf("failed to initiate license client config: %w", err)
+		return nil, errors.LicenseClientInitiateFail()
 	}
 
 	// Apply provided configuration options
@@ -93,7 +94,7 @@ func NewLicenseManagerOAuth(clientId, clientSecret, cryptoKey, productCode strin
 	ls.LicenseData = license_data
 	config, err := license_client.NewLicenseClientConfigurationOAuth(clientId, clientSecret, cryptoKey, productCode)
 	if err != nil {
-		return nil, fmt.Errorf("failed to initiate license client config: %w", err)
+		return nil, errors.LicenseClientInitiateFail()
 	}
 	// Apply provided configuration options
 	for _, option := range opts {
@@ -244,13 +245,13 @@ func WithHardwareId(hardwareId string) ConfigurationOption {
 // - error: An error if `LicenseClient`, `DataHandler`, or `LicenseData` is missing; otherwise, nil.
 func (ls *LicenseManager) validate() error {
 	if (ls.LicenseClient == license_client.LicenseClient{}) {
-		return errors.New("LicenseManager.LicenseClient is empty. Please call the Configure function before using it")
+		return errors.LicenseManagerMalConfigured()
 	}
 	if (ls.DataHandler == data_handler.DataHandler{}) {
-		return errors.New("LicenseManager.DataHandler is empty. Please call the Configure function before using it")
+		return errors.LicenseManagerMalConfigured()
 	}
 	if ls.LicenseData == nil {
-		return errors.New("LicenseManager.LicenseData is empty. Please call the Configure function before using it")
+		return errors.LicenseManagerMalConfigured()
 	}
 	return nil
 }
@@ -290,7 +291,7 @@ func (ls *LicenseManager) ActivateLicense(ctx context.Context) (*types.LicenseDa
 
 	resp := ls.LicenseClient.ActivateLicense(ctx, request)
 	if resp.Error != nil {
-		return nil, fmt.Errorf("failed to activate license: %w", resp.Error)
+		return nil, errors.LicenseActivationFail()
 	}
 
 	lr := resp.Value
@@ -298,13 +299,13 @@ func (ls *LicenseManager) ActivateLicense(ctx context.Context) (*types.LicenseDa
 	// Create and initialize the license data module
 	ld, err := ls.CreateLicense(lr, authData, true)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create a license data module: %w", err)
+		return nil, errors.LicenseDataCreationFailed()
 	}
 
 	// Save the license data to storage
 	err = ls.DataHandler.SaveLicense(ld, config.HardwareId)
 	if err != nil {
-		return nil, fmt.Errorf("failed to store license: %w", err)
+		return nil, errors.LicenseDataStorageFailed()
 	}
 
 	return ld, nil
@@ -340,7 +341,7 @@ func (ls *LicenseManager) DeactivateLicense(ctx context.Context, removeLocalData
 
 	err := ls.LicenseClient.DeactivateLicense(ctx, request)
 	if err != nil {
-		return fmt.Errorf("failed to deactivate license: %w", err)
+		return errors.LicenseDeActivationFail()
 	}
 
 	// Update local license data
@@ -348,7 +349,7 @@ func (ls *LicenseManager) DeactivateLicense(ctx context.Context, removeLocalData
 	ld.DecrementTimesActivated()
 	err = ls.DataHandler.SaveLicense(ld, config.HardwareId)
 	if err != nil {
-		return fmt.Errorf("failed to store license: %w", err)
+		return errors.LicenseDataStorageFailed()
 	}
 
 	// Remove local license data if requested
@@ -722,9 +723,9 @@ func (ls *LicenseManager) UpdateConsumption(consumptions int) error {
 		return fmt.Errorf("failed to update local consumptions: %w", err)
 	}
 
-	err = ls.DataHandler.SaveLicense(ls.LicenseData, ls.LicenseClient.LicenseClientConfiguration.HardwareId)
-	if err != nil {
-		return fmt.Errorf("failed to store license: %w", err)
+	err2 := ls.DataHandler.SaveLicense(ls.LicenseData, ls.LicenseClient.LicenseClientConfiguration.HardwareId)
+	if err2 != nil {
+		return fmt.Errorf("failed to store license: %w", err2)
 	}
 
 	return nil
@@ -1587,9 +1588,9 @@ func (ls *LicenseManager) UdapteFeatureConsumption(featureCode string, value int
 		return err
 	}
 	if saveLicense {
-		err = ls.DataHandler.SaveLicense(ls.LicenseData, ls.LicenseClient.LicenseClientConfiguration.HardwareId)
-		if err != nil {
-			return fmt.Errorf("failed to store license: %w", err)
+		err2 := ls.DataHandler.SaveLicense(ls.LicenseData, ls.LicenseClient.LicenseClientConfiguration.HardwareId)
+		if err2 != nil {
+			return fmt.Errorf("failed to store license: %w", err2)
 		}
 	}
 	return nil
@@ -1619,9 +1620,9 @@ func (ls *LicenseManager) CheckLicenseFeature(ctx context.Context, featureCode s
 	if err != nil {
 		return fmt.Errorf("failed to register floating feature: %w", err)
 	}
-	err = ls.DataHandler.SaveLicense(ls.LicenseData, ls.LicenseClient.LicenseClientConfiguration.HardwareId)
-	if err != nil {
-		return fmt.Errorf("failed to store license: %w", err)
+	err2 := ls.DataHandler.SaveLicense(ls.LicenseData, ls.LicenseClient.LicenseClientConfiguration.HardwareId)
+	if err2 != nil {
+		return fmt.Errorf("failed to store license: %w", err2)
 	}
 	return nil
 }

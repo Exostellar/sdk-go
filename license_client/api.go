@@ -9,7 +9,6 @@ import (
 
 	"github.com/go-resty/resty/v2"
 	"github.com/google/uuid"
-	"github.com/pkg/errors"
 	"gitlab.com/l3178/sdk-go/core/auth"
 	"gitlab.com/l3178/sdk-go/core/client"
 	core_response "gitlab.com/l3178/sdk-go/core/models/response"
@@ -18,6 +17,8 @@ import (
 	"gitlab.com/l3178/sdk-go/crypto_provider"
 	"gitlab.com/l3178/sdk-go/data_handler"
 	"gitlab.com/l3178/sdk-go/data_location"
+
+	errors "gitlab.com/l3178/sdk-go/core/errors"
 )
 
 const (
@@ -34,7 +35,7 @@ func (c *LicenseClient) ActivateLicense(ctx context.Context, request ActivationR
 	}
 
 	if err := c.verifySignature(body); err != nil {
-		return client.ErrorResponse[core_response.LicenseResponse](&client.Error{Message: err.Error()})
+		return client.ErrorResponse[core_response.LicenseResponse](&errors.Error{Message: err.Error()})
 	}
 
 	license_response := client.NewResponse[core_response.LicenseResponse](body, nil)
@@ -99,13 +100,13 @@ func (c *LicenseClient) GenerateOfflineLicenseRequest(request ActivationRequest,
 	return client.Response[OfflineRequest]{
 		Payload: payload,
 		Value:   generatedRequest,
-		Error:   &client.Error{Message: err.Error()},
+		Error:   &errors.Error{Message: err.Error()},
 	}
 }
 
 func (c *LicenseClient) ActivateOffline(ctx context.Context, request OfflineRequest) client.Response[core_response.LicenseResponse] {
 	if request.Request != OfflineActivationRequest {
-		return client.ErrorResponse[core_response.LicenseResponse](&client.Error{Message: "Activate offline request needs to be of activate type"})
+		return client.ErrorResponse[core_response.LicenseResponse](&errors.Error{Message: "Activate offline request needs to be of activate type"})
 	}
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId
@@ -133,7 +134,7 @@ func (c *LicenseClient) ActivateOffline(ctx context.Context, request OfflineRequ
 
 func (c *LicenseClient) DeactivateOffline(ctx context.Context, request OfflineRequest) error {
 	if request.Request != OfflineDeactivationRequest {
-		return errors.New("Deactivate offline request needs to be of deactivate type")
+		return errors.Error{Message: "Deactivate offline request needs to be of deactivate type"}
 	}
 
 	request.Product = c.ProductCode
@@ -181,11 +182,11 @@ func (c *LicenseClient) TrialKey(ctx context.Context, request TrialLicenseReques
 
 	jsonBytes, err := json.Marshal(request)
 	if err != nil {
-		return client.NewResponse[core_response.TrialKeyResponse](nil, &client.Error{Message: err.Error()})
+		return client.NewResponse[core_response.TrialKeyResponse](nil, &errors.Error{Message: err.Error()})
 	}
 	err = json.Unmarshal(jsonBytes, &queryParams)
 	if err != nil {
-		return client.NewResponse[core_response.TrialKeyResponse](nil, &client.Error{Message: err.Error()})
+		return client.NewResponse[core_response.TrialKeyResponse](nil, &errors.Error{Message: err.Error()})
 	}
 	body, err2 := c.c.Get(ctx, "trial_key", nil, request, nil, queryParams)
 	return client.NewResponse[core_response.TrialKeyResponse](body, err2)
@@ -197,13 +198,13 @@ func (c *LicenseClient) ProductDetails(ctx context.Context, verifySignature bool
 	body, err := c.c.Get(ctx, "product_details", nil, request, nil, params...)
 	if verifySignature {
 		if err := c.verifySignature(body); err != nil {
-			return client.ErrorResponse[core_response.ProductDetails](&client.Error{Message: err.Error()})
+			return client.ErrorResponse[core_response.ProductDetails](&errors.Error{Message: err.Error()})
 		}
 	}
 	return client.NewResponse[core_response.ProductDetails](body, err)
 }
 
-func (c *LicenseClient) TrackDeviceVariables(ctx context.Context, request DeviceVariablesRequest) *client.Error {
+func (c *LicenseClient) TrackDeviceVariables(ctx context.Context, request DeviceVariablesRequest) *errors.Error {
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId
 	_, err := c.c.Post(ctx, "track_device_variables", nil, request, nil)
@@ -241,11 +242,11 @@ func (c *LicenseClient) Versions(ctx context.Context, request Version) client.Re
 
 	jsonBytes, err := json.Marshal(request)
 	if err != nil {
-		return client.NewResponse[[]core_response.Version](nil, &client.Error{Message: err.Error()})
+		return client.NewResponse[[]core_response.Version](nil, &errors.Error{Message: err.Error()})
 	}
 	err = json.Unmarshal(jsonBytes, &queryParams)
 	if err != nil {
-		return client.NewResponse[[]core_response.Version](nil, &client.Error{Message: err.Error()})
+		return client.NewResponse[[]core_response.Version](nil, &errors.Error{Message: err.Error()})
 	}
 	body, err2 := c.c.Get(ctx, "versions", nil, request, nil, queryParams)
 	return client.NewResponse[[]core_response.Version](body, err2)
@@ -264,11 +265,11 @@ func (c *LicenseClient) CustomerLicenseUsers(ctx context.Context, request Custom
 
 	jsonBytes, err := json.Marshal(request)
 	if err != nil {
-		return client.NewResponse[CustomerLicenseUsersResponse](nil, &client.Error{Message: err.Error()})
+		return client.NewResponse[CustomerLicenseUsersResponse](nil, &errors.Error{Message: err.Error()})
 	}
 	err = json.Unmarshal(jsonBytes, &queryParams)
 	if err != nil {
-		return client.NewResponse[CustomerLicenseUsersResponse](nil, &client.Error{Message: err.Error()})
+		return client.NewResponse[CustomerLicenseUsersResponse](nil, &errors.Error{Message: err.Error()})
 	}
 
 	queryParams["customer"] = queryParams["email"]
@@ -331,14 +332,14 @@ func (c *LicenseClient) verifySignatureOffline(resp *resty.Response) error {
 func (c *LicenseClient) LocalLicenseCheck(ctx context.Context, request LocalLicenseCheckRequest) client.Response[core_response.LocalCheckResponse] {
 
 	if request.Product != c.ProductCode {
-		return client.ErrorResponse[core_response.LocalCheckResponse](&client.Error{Message: "product does not match"})
+		return client.ErrorResponse[core_response.LocalCheckResponse](&errors.Error{Message: "product does not match"})
 	}
 
 	ds := data_handler.DataHandler{CryptoProvider: c.CryptoProvider, DataLocation: c.DataLocation}
 
 	lcs_file, err := ds.LoadLicenseOld(request.Product, c.SharedKey)
 	if err != nil {
-		return client.ErrorResponse[core_response.LocalCheckResponse](&client.Error{Message: err.Error()})
+		return client.ErrorResponse[core_response.LocalCheckResponse](&errors.Error{Message: err.Error()})
 	}
 
 	product_mismatch := (lcs_file.LicenseResponse.ProductDetails.ShortCode != c.ProductCode)

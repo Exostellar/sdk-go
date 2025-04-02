@@ -58,4 +58,12 @@ func main() {
 
 	// --- floating borrow --- //
 	samples.ExampleOnlineActivationBorrow(false, "your-product-code-with-borrow-allowed")
+
+	// --- trials, versions, installation files, users, product details, device var --- //
+	samples.ExampleTrialKey(false, "your-trial-allowed-product-code")
+	samples.ExampleGetVersions(false, "your-product-with-versions")
+	samples.ExampleGetInstallFile(false, "your-product-with-install-file")
+	samples.ExampleGetProductDetails(false, "your-product-code")
+	samples.ExampleLicenseUser(false, "your-user-based-license", "email")
+	samples.ExampleDeviceVarSendGet(false, "your-product-code")
 }

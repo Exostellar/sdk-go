@@ -22,7 +22,7 @@ func ExampleAirGapActivationCodeGeneration(useOAuth bool, productCode, airgapPub
 
 	dh := ls.DataHandler
 
-	licenseFile, _ := dh.LoadLicense(productCode)
+	licenseFile, _ := dh.Load(productCode)
 
 	stored_ld := licenseFile.LicenseData
 
@@ -51,7 +51,7 @@ func ExampleAirGapActivation(useOAuth bool, productCode, airgapPublicKey, confim
 
 	dh := ls.DataHandler
 
-	licenseFile, _ := dh.LoadLicense(productCode)
+	licenseFile, _ := dh.Load(productCode)
 
 	stored_ld := licenseFile.LicenseData
 

@@ -26,7 +26,7 @@ func ExampleOnlineDeactivation(useOAuth bool, productCode string) error {
 
 	dh := ls.DataHandler
 
-	licenseFile, _ := dh.LoadLicense(productCode)
+	licenseFile, _ := dh.Load(productCode)
 
 	stored_ld := licenseFile.LicenseData
 

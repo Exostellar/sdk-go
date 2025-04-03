@@ -35,7 +35,7 @@ func ExampleOnlineFeatureConsumption(useOAuth bool, productCode, feature string,
 
 	dh := ls.DataHandler
 
-	licenseFile, _ := dh.LoadLicense(productCode)
+	licenseFile, _ := dh.Load(productCode)
 
 	stored_ld := licenseFile.LicenseData
 

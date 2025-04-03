@@ -18,9 +18,10 @@ import (
 type DataHandler struct {
 	CryptoProvider crypto_provider.CryptoProvider
 	DataLocation   data_location.DataLocation
+	Storage        StorageHandler
 }
 
-func (dh *DataHandler) SaveLicense(license interface{}, hardwareId string) error {
+func (dh *DataHandler) Save(license interface{}) error {
 
 	var lcs_file interface{}
 	var productCode string
@@ -51,10 +52,13 @@ func (dh *DataHandler) SaveLicense(license interface{}, hardwareId string) error
 	}
 
 	data_dir, err := data_location.DataDirectory()
-	CreateDirectory(data_dir)
-
 	if err != nil {
 		return fmt.Errorf("failed to find default directory: %v. Define custom directory", err)
+	}
+	err = dh.CreateDirectory(data_dir)
+
+	if err != nil {
+		return fmt.Errorf("failed to find or create default directory: %v. Define custom directory", err)
 	}
 
 	file_path := filepath.Join(data_dir, data_location.LicenseFileName(productCode))
@@ -64,7 +68,7 @@ func (dh *DataHandler) SaveLicense(license interface{}, hardwareId string) error
 		return fmt.Errorf("error encrypting JSON: %v", err)
 	}
 
-	err = StoreEncryptedData(file_path, encryptedData)
+	err = dh.Storage.StoreEncryptedData(file_path, encryptedData)
 	if err != nil {
 		return fmt.Errorf("error storing encrypted data: %v", err)
 	}
@@ -74,7 +78,7 @@ func (dh *DataHandler) SaveLicense(license interface{}, hardwareId string) error
 	return nil
 }
 
-func (dh *DataHandler) LoadLicense(productCode string) (license_file.LicenseFile, error) {
+func (dh *DataHandler) Load(productCode string) (license_file.LicenseFile, error) {
 
 	data_location := dh.DataLocation
 
@@ -86,7 +90,7 @@ func (dh *DataHandler) LoadLicense(productCode string) (license_file.LicenseFile
 
 	// Load encrypted data from file
 	var encryptedData crypto_provider.EncryptedData
-	err = LoadEncryptedData(file_path, &encryptedData)
+	err = dh.Storage.LoadEncryptedData(file_path, &encryptedData)
 	if err != nil {
 		return license_file.LicenseFile{}, fmt.Errorf("failed to load encrypted data: %v", err)
 	}
@@ -108,7 +112,7 @@ func (dh *DataHandler) LoadLicense(productCode string) (license_file.LicenseFile
 
 }
 
-func (dh *DataHandler) ClearLocalStorage(productCode string) error {
+func (dh *DataHandler) ClearLocalLicenseData(productCode string) error {
 	data_location := dh.DataLocation
 
 	data_dir, err := data_location.DataDirectory()
@@ -135,7 +139,7 @@ func (dh *DataHandler) LoadLicenseOld(productCode, password string) (license_fil
 
 	// Load encrypted data from file
 	var encryptedData crypto_provider.EncryptedData
-	err = LoadEncryptedData(file_path, &encryptedData)
+	err = dh.Storage.LoadEncryptedData(file_path, &encryptedData)
 	if err != nil {
 		return license_file.LicenseFileOld{}, fmt.Errorf("failed to load encrypted data: %v", err)
 	}
@@ -157,7 +161,7 @@ func (dh *DataHandler) LoadLicenseOld(productCode, password string) (license_fil
 
 }
 
-func CreateDirectory(location string) error {
+func (dh *DataHandler) CreateDirectory(location string) error {
 
 	if _, err := os.Stat(location); err == nil {
 		return nil

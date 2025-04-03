@@ -39,7 +39,7 @@ func ExampleFloatingRelease(useOAuth bool, productCode string) error {
 	fmt.Printf("License Data floating in use devices after floating release: %d \n", f)
 
 	dh := ls.DataHandler
-	licenseFile, _ := dh.LoadLicense("test")
+	licenseFile, _ := dh.Load("test")
 	f = licenseFile.LicenseData.FloatingInUseDevices
 	fmt.Printf("Stored License Data floating in use devices after floating release: %d \n", f)
 

@@ -12,6 +12,7 @@ type DataLocation interface {
 	LicenseFileName(string) string
 	OfflineGuardPath() (string, error)
 	GetDesktopFolder() (string, error)
+	DefaultOfflineResponsePath(string) string
 }
 
 type DefaultDataLocation struct{}
@@ -82,4 +83,15 @@ func (d DefaultDataLocation) GetDesktopFolder() (string, error) {
 	default:
 		return "", fmt.Errorf("unsupported operating system: %s", runtime.GOOS)
 	}
+}
+
+func (d DefaultDataLocation) DefaultOfflineResponsePath(path string) string {
+	if path == "" {
+		data_dir, err := d.GetDesktopFolder()
+		if err != nil {
+			return ""
+		}
+		path = filepath.Join(data_dir, "ls_activation.lic")
+	}
+	return path
 }

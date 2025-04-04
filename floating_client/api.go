@@ -19,6 +19,7 @@ func (c *FloatingClient) Register(ctx context.Context, request FloatingRegistrat
 	// }
 
 	license_response := client.NewResponse[core_response.LicenseResponse](body, nil)
+	// license_file.SaveLicense(c.CryptoProvider, c.DataLocation, license_response.Value, "", "")
 	return license_response
 }
 

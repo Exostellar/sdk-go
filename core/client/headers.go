@@ -1,7 +1,6 @@
 package client
 
 import (
-	"fmt"
 	"time"
 )
 
@@ -27,7 +26,6 @@ type HeaderOptions struct {
 
 func (c *Client) buildHeaders(headerOptions *HeaderOptions) map[string]string {
 	date := time.Now()
-	fmt.Println("date", date.String())
 	var headers map[string]string
 
 	//default

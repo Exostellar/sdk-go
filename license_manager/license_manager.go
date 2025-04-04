@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/go-resty/resty/v2"
 	"github.com/google/uuid"
 	"gitlab.com/l3178/sdk-go/core/auth"
 	core_client "gitlab.com/l3178/sdk-go/core/client"
@@ -145,6 +146,14 @@ func (ls *LicenseManager) UpdateConfiguration(opts ...ConfigurationOption) error
 // ConfigurationOption represents a functional option for configuring the LicenseManager.
 type ConfigurationOption func(*license_client.LicenseClientConfiguration)
 
+func WithRestyLogger(restyLogger resty.Logger) ConfigurationOption {
+	return func(l *license_client.LicenseClientConfiguration) {
+		l.RestyLogger = func(c *resty.Client) {
+			c.SetLogger(restyLogger)
+		}
+	}
+}
+
 // WithGracePeriod sets the grace period for license expiration.
 func WithAirGapPublicKey(airgappublickey string) ConfigurationOption {
 	return func(l *license_client.LicenseClientConfiguration) {
@@ -255,9 +264,9 @@ func WithHardwareId(hardwareId string) ConfigurationOption {
 // Returns:
 // - error: An error if `LicenseClient`, `DataHandler`, or `LicenseData` is missing; otherwise, nil.
 func (ls *LicenseManager) validate() error {
-	if (ls.LicenseClient == license_client.LicenseClient{}) {
-		return errors.LicenseManagerMalConfigured()
-	}
+	// if (ls.LicenseClient == license_client.LicenseClient{}) {
+	// 	return errors.LicenseManagerMalConfigured()
+	// }
 	if (ls.DataHandler == data_handler.DataHandler{}) {
 		return errors.LicenseManagerMalConfigured()
 	}

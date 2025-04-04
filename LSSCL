@@ -1,0 +1,32 @@
+LicenseSpring SDK Source Code License (LSSCL)
+
+Preamble: This LicenseSpring SDK Source Code License (LSSCL) allows you to access, study, and modify the software provided by LicenseSpring, subject to the terms and conditions below. This license applies specifically to the LicenseSpring SDKs, which are designed to facilitate the integration of LicenseSpring's license management service into your applications.
+
+1. Permissions:
+You are permitted to access, read, and modify the source code of the Standard Development Kit (SDK).
+You may create derivative works which include this SDK.
+
+2. Distribution:
+You may distribute the original or modified versions of software that uses the SDK, provided that all distributed versions retain this LSSCL license.
+Any distributed versions, including modifications, must be used to make it easier to use the LicenseSpring service and not be provided as a managed service or integrated into other services which may compete with LicenseSpring's software licensing service or that do not use the LicenseSpring Service.
+
+
+3. Usage Restrictions:
+The software, in its original or modified form, can only be used as part of the LicenseSpring service.
+You are prohibited from using the software independently.
+
+4. Prohibited Actions:
+You may not circumvent any technical measures that control access to the software.
+You must not remove or obscure any license notices, copyright notices, or other proprietary notices from the software.
+
+
+5. Contributions and Feedback:
+By submitting suggestions, improvement ideas, feature requests, or any other feedback ("Contributions"), you grant LicenseSpring a perpetual, worldwide, royalty-free, irrevocable license to use, reproduce, modify, distribute, and incorporate the Contributions into the main codebase or any other products or services of LicenseSpring.
+LicenseSpring retains sole ownership and rights to the main codebase and any incorporated Contributions.
+
+6. Termination:
+Any violation of these terms will automatically terminate your rights under this license.
+Upon termination, you must cease all use and distribution of the software and destroy all copies in your possession.
+Copyright © 2025 Cense Data Inc DBA LicenseSpring
+
+Contact: support@licensespring.com

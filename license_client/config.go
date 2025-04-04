@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/go-resty/resty/v2"
 	"gitlab.com/l3178/sdk-go/core/client"
 	"gitlab.com/l3178/sdk-go/core/configuration"
 	"gitlab.com/l3178/sdk-go/crypto_provider"
@@ -52,6 +53,8 @@ type LicenseClientConfiguration struct {
 	AppVersion string
 
 	VerifySignature bool
+
+	RestyLogger client.RestyClientOption
 
 	GracePeriod     int
 	SyncPeriod      int
@@ -114,6 +117,49 @@ func (config LicenseClientConfiguration) UrlPrefix() string {
 	return config.CoreConfiguration.UrlPrefix()
 }
 
+type ConfigurationOption func(*LicenseClientConfiguration)
+
+func WithCryptoProvider(cryptoProvider crypto_provider.CryptoProvider) ConfigurationOption {
+	return func(c *LicenseClientConfiguration) {
+		c.CryptoProvider = cryptoProvider
+	}
+}
+
+func WithDataLocation(dataLocation data_location.DataLocation) ConfigurationOption {
+	return func(c *LicenseClientConfiguration) {
+		c.DataLocation = dataLocation
+	}
+}
+
+func WithRestyLogger(restyLogger resty.Logger) ConfigurationOption {
+	return func(c *LicenseClientConfiguration) {
+		c.RestyLogger = func(c *resty.Client) {
+			c.SetLogger(restyLogger)
+		}
+	}
+}
+
+// NewLicenseClientConfiguration creates a new LicenseClientConfiguration instance with default settings.
+// It initializes the core configuration, generates a hardware ID, and applies optional configuration options.
+//
+// Parameters:
+// - apiKey: The API key for authentication.
+// - sharedKey: The shared key for secure communication.
+// - productCode: The product code associated with the license.
+// - opts: Optional configuration parameters (e.g., custom CryptoProvider, DataLocation).
+//
+// Returns:
+// A configured LicenseClientConfiguration instance.
+//
+// Example usage:
+//
+//	clientConfig := NewLicenseClientConfiguration(
+//	    config.ApiKey,
+//	    config.SharedKey,
+//	    productCode,
+//	    license_client.WithCryptoProvider(license_file.DefaultCryptoProvider{}),
+//	    license_client.WithDataLocation(license_file.DefaultDataLocation{}),
+//	)
 func NewLicenseClientConfiguration(apiKey, sharedKey, productCode string) (LicenseClientConfiguration, error) {
 	config := configuration.NewClientConfig(baseUrl, apiPrefix)
 

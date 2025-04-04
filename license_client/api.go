@@ -64,10 +64,25 @@ func (c *LicenseClient) CheckLicense(ctx context.Context, request ActivationRequ
 	if c.verifySignature(body) != nil {
 		return client.ErrorResponse[core_response.CheckResponse](err)
 	}
-	return client.NewResponse[core_response.CheckResponse](body, err)
+
+	check_response := client.NewResponse[core_response.CheckResponse](body, nil)
+	check_response_value := check_response.Value
+
+	if check_response_value.LicenseActive {
+		new_license_resp := check_response_value.LicenseResponse
+		new_license_resp.Active = true
+		check_response_value.LicenseResponse = new_license_resp
+		check_response.Value = check_response_value
+	}
+
+	if check_response.Value.HardwareId == "" {
+		check_response.Value.HardwareId = c.LicenseClientConfiguration.HardwareId
+	}
+
+	// license_file.SaveLicense(c.CryptoProvider, c.DataLocation, check_response.Value.LicenseResponse, c.HardwareId, c.SharedKey)
+	return check_response
 }
 
-// deprecated
 // GenerateOfflineLicenseRequest takes ActivationRequest object as input and generates a new OfflineRequest.
 // This function is responsible for setting up the various fields like HardwareId, ApiKey, Date, Request,
 // Signature, RequestId in an OfflineRequest.
@@ -88,10 +103,10 @@ func (c *LicenseClient) GenerateOfflineLicenseRequest(request ActivationRequest,
 
 	generatedRequest := OfflineRequest{
 		ApiKey:            apiKey,
-		Date:              dateStr,
 		Request:           requestType,
-		Signature:         c.OfflineLicenseSignature(dateStr, request.Auth),
 		RequestId:         uuid.New().String(),
+		Date:              dateStr,
+		Signature:         c.OfflineLicenseSignature(dateStr, request.Auth),
 		ActivationRequest: activationReq,
 	}
 

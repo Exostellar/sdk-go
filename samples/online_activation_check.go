@@ -36,7 +36,7 @@ func ExampleOnlineActivationCheck(useOAuth bool, productCode string) error {
 
 	ls.UpdateConsumption(1)
 
-	licenseFile, _ := dh.Load(productCode)
+	licenseFile, _ := dh.LoadLicense(productCode)
 
 	// If Floating, check the number of floating devices
 	fmt.Println("License Data stored in license file after LicenseCheck")

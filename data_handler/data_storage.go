@@ -6,11 +6,9 @@ import (
 	"io/ioutil"
 )
 
-type StorageHandler struct{}
-
 // StoreEncryptedData writes any data to a file in JSON format.
 // Used for storing the guard file and the license file; the two files that need to be encrypted.
-func (s StorageHandler) StoreEncryptedData(filePath string, data interface{}) error {
+func (s DefaultFileStorage) StoreEncryptedData(filePath string, data interface{}) error {
 	// Convert the data to JSON
 	jsonData, err := json.Marshal(data)
 	if err != nil {
@@ -27,7 +25,7 @@ func (s StorageHandler) StoreEncryptedData(filePath string, data interface{}) er
 }
 
 // LoadEncryptedData reads data from a file and unmarshals it into the provided output interface.
-func (s StorageHandler) LoadEncryptedData(filePath string, output interface{}) error {
+func (s DefaultFileStorage) LoadEncryptedData(filePath string, output interface{}) error {
 	// Read the JSON data from the file
 	jsonData, err := ioutil.ReadFile(filePath)
 	if err != nil {

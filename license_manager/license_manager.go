@@ -22,16 +22,14 @@ import (
 	"gitlab.com/l3178/sdk-go/core/models/types"
 	"gitlab.com/l3178/sdk-go/crypto_provider"
 	"gitlab.com/l3178/sdk-go/data_handler"
-	"gitlab.com/l3178/sdk-go/data_location"
 	"gitlab.com/l3178/sdk-go/license_client"
 )
 
 // LicenseManager provides various methods to manage licenses and interact with LicenseSpring.
 type LicenseManager struct {
-	LicenseClient  license_client.LicenseClient
-	LicenseData    *types.LicenseData
-	DataHandler    data_handler.DataHandler
-	OfflineHandler data_handler.OfflineLicensingHander
+	LicenseClient license_client.LicenseClient
+	LicenseData   *types.LicenseData
+	DataHandler   data_handler.FileStorage
 	types.OfflineActivationGuard
 }
 
@@ -67,14 +65,8 @@ func NewLicenseManager(apiKey, sharedKey, productCode string, authData auth.Auth
 		option(&config)
 	}
 	ls.LicenseClient = license_client.NewLicenseClient(config)
-	ls.DataHandler = data_handler.DataHandler{
+	ls.DataHandler = data_handler.DefaultFileStorage{
 		CryptoProvider: ls.LicenseClient.CryptoProvider,
-		DataLocation:   ls.LicenseClient.DataLocation,
-	}
-
-	ls.OfflineHandler = data_handler.OfflineLicensingHander{
-		CryptoProvider: ls.LicenseClient.CryptoProvider,
-		DataLocation:   ls.LicenseClient.DataLocation,
 	}
 
 	return &ls, nil
@@ -108,14 +100,8 @@ func NewLicenseManagerOAuth(clientId, clientSecret, cryptoKey, productCode strin
 		option(&config)
 	}
 	ls.LicenseClient = license_client.NewLicenseClient(config)
-	ls.DataHandler = data_handler.DataHandler{
+	ls.DataHandler = data_handler.DefaultFileStorage{
 		CryptoProvider: ls.LicenseClient.CryptoProvider,
-		DataLocation:   ls.LicenseClient.DataLocation,
-	}
-
-	ls.OfflineHandler = data_handler.OfflineLicensingHander{
-		CryptoProvider: ls.LicenseClient.CryptoProvider,
-		DataLocation:   ls.LicenseClient.DataLocation,
 	}
 
 	return &ls, nil
@@ -175,12 +161,12 @@ func WithCryptoProvider(cryptoProvider crypto_provider.CryptoProvider) Configura
 	}
 }
 
-// WithDataLocation sets a custom DataLocation module for storing license files.
-func WithDataLocation(dl data_location.DataLocation) ConfigurationOption {
-	return func(l *license_client.LicenseClientConfiguration) {
-		l.DataLocation = dl
-	}
-}
+// // WithDataLocation sets a custom DataLocation module for storing license files.
+// func WithDataLocation(dl data_handler.DataLocation) ConfigurationOption {
+// 	return func(l *license_client.LicenseClientConfiguration) {
+// 		l.DataLocation = dl
+// 	}
+// }
 
 // WithSyncPeriod configures the synchronization period for license validation.
 func WithSyncPeriod(syncPeriod int) ConfigurationOption {
@@ -267,9 +253,9 @@ func (ls *LicenseManager) validate() error {
 	// if (ls.LicenseClient == license_client.LicenseClient{}) {
 	// 	return errors.LicenseManagerMalConfigured()
 	// }
-	if (ls.DataHandler == data_handler.DataHandler{}) {
-		return errors.LicenseManagerMalConfigured()
-	}
+	// if (ls.DataHandler == data_handler.DataHandler{}) {
+	// 	return errors.LicenseManagerMalConfigured()
+	// }
 	if ls.LicenseData == nil {
 		return errors.LicenseManagerMalConfigured()
 	}
@@ -323,7 +309,7 @@ func (ls *LicenseManager) ActivateLicense(ctx context.Context) (*types.LicenseDa
 	}
 
 	// Save the license data to storage
-	err = ls.DataHandler.Save(ld)
+	err = ls.DataHandler.SaveLicense(ld)
 	if err != nil {
 		return nil, errors.LicenseDataStorageFailed()
 	}
@@ -367,7 +353,7 @@ func (ls *LicenseManager) DeactivateLicense(ctx context.Context, removeLocalData
 	// Update local license data
 	ld.UpdateActiveFlag(false)
 	ld.DecrementTimesActivated()
-	err = ls.DataHandler.Save(ld)
+	err = ls.DataHandler.SaveLicense(ld)
 	if err != nil {
 		return errors.LicenseDataStorageFailed()
 	}
@@ -435,7 +421,7 @@ func (ls *LicenseManager) CheckLicense(ctx context.Context) (*types.LicenseData,
 		} else {
 			ld.UpdateStatusFromError(resp.Error)
 		}
-		err = ls.DataHandler.Save(ld)
+		err = ls.DataHandler.SaveLicense(ld)
 		if err != nil {
 			return nil, fmt.Errorf("failed to store license: %w", err)
 		}
@@ -461,7 +447,7 @@ func (ls *LicenseManager) CheckLicense(ctx context.Context) (*types.LicenseData,
 	}
 
 	// Save the updated license data
-	err = ls.DataHandler.Save(ld)
+	err = ls.DataHandler.SaveLicense(ld)
 	if err != nil {
 		return nil, fmt.Errorf("failed to store license: %w", err)
 	}
@@ -719,7 +705,7 @@ func (ls *LicenseManager) SyncConsumption(ctx context.Context, requestOverage bo
 	ld.SetConsumption(cr.TotalConsumptions, cr.MaxConsumptions, cr.AllowOverages, cr.MaxOverages, cr.AllowUnlimitedConsumptions)
 
 	// Save updated license data
-	err := ls.DataHandler.Save(ld)
+	err := ls.DataHandler.SaveLicense(ld)
 	if err != nil {
 		return nil, fmt.Errorf("failed to store license: %w", err)
 	}
@@ -743,7 +729,7 @@ func (ls *LicenseManager) UpdateConsumption(consumptions int) error {
 		return fmt.Errorf("failed to update local consumptions: %w", err)
 	}
 
-	err2 := ls.DataHandler.Save(ls.LicenseData)
+	err2 := ls.DataHandler.SaveLicense(ls.LicenseData)
 	if err2 != nil {
 		return fmt.Errorf("failed to store license: %w", err2)
 	}
@@ -798,7 +784,7 @@ func (ls *LicenseManager) ReleaseFloatingLicense(ctx context.Context) error {
 
 	// Manually revoke the floating license locally
 	ld.RevokeFloatingLicense()
-	err = ls.DataHandler.Save(ld)
+	err = ls.DataHandler.SaveLicense(ld)
 	if err != nil {
 		return fmt.Errorf("failed to store license: %w", err)
 	}
@@ -866,7 +852,7 @@ func (ls *LicenseManager) Borrow(ctx context.Context, borrowed_until *time.Time)
 	ld.SetBorrowed(true)
 
 	// Save updated license
-	err := ls.DataHandler.Save(ld)
+	err := ls.DataHandler.SaveLicense(ld)
 	if err != nil {
 		return fmt.Errorf("failed to store license: %w", err)
 	}
@@ -942,7 +928,7 @@ func (ls *LicenseManager) isValidityPeriodExpired() bool {
 	}
 	if time.Now().UTC().After(*ls.LicenseData.ValidityWithGracePeriod()) {
 		ls.LicenseData.IsExpired = true
-		ls.DataHandler.Save(ls.LicenseData)
+		ls.DataHandler.SaveLicense(ls.LicenseData)
 		return true
 	}
 	return false
@@ -1069,10 +1055,9 @@ func (ls *LicenseManager) CreateOfflineActivationFile(customFilePath string) (st
 		return "", fmt.Errorf("failed to get offline activation data: %w", err)
 	}
 
-	o := ls.OfflineHandler
 	conf := ls.LicenseClient.LicenseClientConfiguration
 
-	path, err := o.SaveOfflineRequest(offlineActivationData, customFilePath, offlineActivationData.IsActivation, conf.SharedKey)
+	path, err := ls.SaveOfflineRequest(offlineActivationData, customFilePath, offlineActivationData.IsActivation, conf.SharedKey)
 	if err != nil {
 		return "", fmt.Errorf("failed to save offline request: %w", err)
 	}
@@ -1104,7 +1089,7 @@ func (ls *LicenseManager) ActivateLicenseOffline(offlineLicenseFilePath string) 
 	conf := ls.LicenseClient.LicenseClientConfiguration
 
 	// Load offline activation response
-	activationData, err := ls.OfflineHandler.LoadOfflineResponse(offlineLicenseFilePath, conf.EnableGuardFile, conf.SharedKey)
+	activationData, err := ls.LoadOfflineResponse(offlineLicenseFilePath, conf.EnableGuardFile, conf.SharedKey)
 	if err != nil {
 		return fmt.Errorf("failed to load the offline license response: %w", err)
 	}
@@ -1139,13 +1124,13 @@ func (ls *LicenseManager) ActivateLicenseOffline(offlineLicenseFilePath string) 
 	ld := ls.LicenseData
 
 	// Save the updated license data
-	err = ls.DataHandler.Save(ld)
+	err = ls.DataHandler.SaveLicense(ld)
 	if err != nil {
 		return fmt.Errorf("failed to store license: %w", err)
 	}
 
 	// Remove offline activation file after successful activation
-	err = ls.OfflineHandler.RemoveOfflineActivationData(offlineLicenseFilePath)
+	err = ls.RemoveOfflineActivationData(offlineLicenseFilePath)
 	if err != nil {
 		return fmt.Errorf("failed to remove the offline activation data from storage: %w", err)
 	}
@@ -1391,7 +1376,7 @@ func (ls *LicenseManager) DeactivateOffline(customFilePath string) (string, erro
 		ld.IsActive = false
 		ld.DecrementTimesActivated()
 
-		err := ls.DataHandler.Save(ld)
+		err := ls.DataHandler.SaveLicense(ld)
 		if err != nil {
 			return "", fmt.Errorf("failed to store license: %w", err)
 		}
@@ -1403,10 +1388,9 @@ func (ls *LicenseManager) DeactivateOffline(customFilePath string) (string, erro
 	}
 
 	conf := ls.LicenseClient.LicenseClientConfiguration
-	o := ls.OfflineHandler
 
 	// Store the offline deactivation request
-	path, err := o.SaveOfflineRequest(offlineDeactivationData, customFilePath, offlineDeactivationData.IsActivation, conf.SharedKey)
+	path, err := ls.SaveOfflineRequest(offlineDeactivationData, customFilePath, offlineDeactivationData.IsActivation, conf.SharedKey)
 	if err != nil {
 		return "", fmt.Errorf("failed to save the offline request: %w", err)
 	}
@@ -1437,7 +1421,7 @@ func (ls *LicenseManager) OfflineUpdate(path string, resetConsumption bool) erro
 	}
 
 	// Load offline license file
-	dataStr, err := ls.OfflineHandler.LoadOfflineLicense(path)
+	dataStr, err := ls.LoadOfflineLicense(path)
 	if err != nil {
 		return fmt.Errorf("failed to load offline license: %w", err)
 	}
@@ -1499,7 +1483,7 @@ func (ls *LicenseManager) OfflineUpdate(path string, resetConsumption bool) erro
 	}
 
 	// Save the updated license data
-	err = ls.DataHandler.Save(ld)
+	err = ls.DataHandler.SaveLicense(ld)
 	if err != nil {
 		return fmt.Errorf("failed to store license: %w", err)
 	}
@@ -1590,7 +1574,7 @@ func (ls *LicenseManager) SyncFeatureConsumption(ctx context.Context, featureCod
 		return fmt.Errorf("failed to sync feature consumption: %w", err)
 	}
 	ls.LicenseData.ResetGracePeriodStartDate()
-	err = ls.DataHandler.Save(ls.LicenseData)
+	err = ls.DataHandler.SaveLicense(ls.LicenseData)
 	if err != nil {
 		return fmt.Errorf("failed to store license: %w", err)
 	}
@@ -1606,7 +1590,7 @@ func (ls *LicenseManager) UdapteFeatureConsumption(featureCode string, value int
 		return err
 	}
 	if saveLicense {
-		err2 := ls.DataHandler.Save(ls.LicenseData)
+		err2 := ls.DataHandler.SaveLicense(ls.LicenseData)
 		if err2 != nil {
 			return fmt.Errorf("failed to store license: %w", err2)
 		}
@@ -1638,7 +1622,7 @@ func (ls *LicenseManager) CheckLicenseFeature(ctx context.Context, featureCode s
 	if err != nil {
 		return fmt.Errorf("failed to register floating feature: %w", err)
 	}
-	err2 := ls.DataHandler.Save(ls.LicenseData)
+	err2 := ls.DataHandler.SaveLicense(ls.LicenseData)
 	if err2 != nil {
 		return fmt.Errorf("failed to store license: %w", err2)
 	}
@@ -1668,7 +1652,7 @@ func (ls *LicenseManager) ReleaseFloatingLicenseFeature(ctx context.Context, fea
 	if err != nil {
 		return fmt.Errorf("failed to check license feature: %w", err)
 	}
-	err = ls.DataHandler.Save(ls.LicenseData)
+	err = ls.DataHandler.SaveLicense(ls.LicenseData)
 	if err != nil {
 		return fmt.Errorf("failed to store license: %w", err)
 	}
@@ -1681,7 +1665,7 @@ func (ls *LicenseManager) ReleaseFloatingLicenseFeature(ctx context.Context, fea
 func (ls *LicenseManager) GetCurrentLicense() (*types.LicenseData, error) {
 	productCode := ls.LicenseClient.LicenseClientConfiguration.ProductCode
 
-	lcs_file, err := ls.DataHandler.Load(productCode)
+	lcs_file, err := ls.DataHandler.LoadLicense(productCode)
 	if err != nil {
 		return nil, fmt.Errorf("failed to load license: %w", err)
 	}
@@ -1699,7 +1683,7 @@ func (ls *LicenseManager) GetAirGapActivationCode(initializationCode, licenseKey
 		return "", fmt.Errorf("failed to initialize the air-gap process: %w", err)
 	}
 	guard := ls.CreateActivationGuard(licenseKey)
-	err = ls.OfflineHandler.SaveGuardFile(guard)
+	err = ls.SaveGuardFile(guard)
 	if err != nil {
 		return "", fmt.Errorf("failed to save the guard file: %w", err)
 	}
@@ -1717,7 +1701,7 @@ func (ls *LicenseManager) ActivateAirGapLicense(confimationCode, policyPath, lic
 		conf := ls.LicenseClient.LicenseClientConfiguration
 
 		// Load offline activation response
-		activationData, err := ls.OfflineHandler.LoadOfflineResponse(path, conf.EnableGuardFile, conf.SharedKey)
+		activationData, err := ls.LoadOfflineResponse(path, conf.EnableGuardFile, conf.SharedKey)
 		if err != nil {
 			return fmt.Errorf("failed to load the offline license response: %w", err)
 		}
@@ -1756,7 +1740,7 @@ func (ls *LicenseManager) ActivateAirGapLicense(confimationCode, policyPath, lic
 		ld := ls.LicenseData
 
 		// Save the updated license data
-		err = ls.DataHandler.Save(ld)
+		err = ls.DataHandler.SaveLicense(ld)
 		if err != nil {
 			return fmt.Errorf("failed to store license: %w", err)
 		}
@@ -1840,7 +1824,7 @@ func (ls *LicenseManager) GetDeviceVariables(ctx context.Context, getFromBackend
 
 	variables := resp.Value
 	ls.LicenseData.VariablesManager.UpdateVariables(variables)
-	err := ls.DataHandler.Save(ls.LicenseData)
+	err := ls.DataHandler.SaveLicense(ls.LicenseData)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get device variables: %w", err)
 	}

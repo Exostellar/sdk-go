@@ -12,7 +12,6 @@ import (
 	"gitlab.com/l3178/sdk-go/core/client"
 	"gitlab.com/l3178/sdk-go/core/configuration"
 	"gitlab.com/l3178/sdk-go/crypto_provider"
-	"gitlab.com/l3178/sdk-go/data_location"
 	"gitlab.com/l3178/sdk-go/hardware_id"
 )
 
@@ -33,7 +32,6 @@ const (
 type LicenseClientConfiguration struct {
 	*configuration.CoreConfiguration
 	CryptoProvider crypto_provider.CryptoProvider
-	DataLocation   data_location.DataLocation
 
 	ApiKey    string
 	SharedKey string
@@ -125,11 +123,11 @@ func WithCryptoProvider(cryptoProvider crypto_provider.CryptoProvider) Configura
 	}
 }
 
-func WithDataLocation(dataLocation data_location.DataLocation) ConfigurationOption {
-	return func(c *LicenseClientConfiguration) {
-		c.DataLocation = dataLocation
-	}
-}
+// func WithDataLocation(dataLocation data_location.DataLocation) ConfigurationOption {
+// 	return func(c *LicenseClientConfiguration) {
+// 		c.DataLocation = dataLocation
+// 	}
+// }
 
 func WithRestyLogger(restyLogger resty.Logger) ConfigurationOption {
 	return func(c *LicenseClientConfiguration) {
@@ -174,7 +172,6 @@ func NewLicenseClientConfiguration(apiKey, sharedKey, productCode string) (Licen
 
 	return LicenseClientConfiguration{
 		CryptoProvider:    &cryptoProvider,
-		DataLocation:      data_location.DefaultDataLocation{},
 		CoreConfiguration: config,
 		IsOauth:           false,
 		ApiKey:            apiKey,
@@ -201,7 +198,6 @@ func NewLicenseClientConfigurationOAuth(clientId, clientSecret, cryptoKey, produ
 
 	return LicenseClientConfiguration{
 		CryptoProvider:    &cryptoProvider,
-		DataLocation:      data_location.DefaultDataLocation{},
 		CoreConfiguration: config,
 		IsOauth:           true,
 		OauthClientID:     clientId,

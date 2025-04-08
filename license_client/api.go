@@ -16,7 +16,6 @@ import (
 	"gitlab.com/l3178/sdk-go/core/models/types/license_file"
 	"gitlab.com/l3178/sdk-go/crypto_provider"
 	"gitlab.com/l3178/sdk-go/data_handler"
-	"gitlab.com/l3178/sdk-go/data_location"
 
 	errors "gitlab.com/l3178/sdk-go/core/errors"
 )
@@ -138,11 +137,10 @@ func (c *LicenseClient) ActivateOffline(ctx context.Context, request OfflineRequ
 	cryptoProvider.SetKey(c.SharedKey)
 
 	license_response := client.NewResponse[core_response.LicenseResponse](body, err)
-	ds := data_handler.DataHandler{
+	ds := data_handler.DefaultFileStorage{
 		CryptoProvider: &cryptoProvider,
-		DataLocation:   data_location.DefaultDataLocation{},
 	}
-	ds.Save(license_response.Value)
+	ds.SaveLicense(license_response.Value)
 
 	return license_response
 }
@@ -350,7 +348,7 @@ func (c *LicenseClient) LocalLicenseCheck(ctx context.Context, request LocalLice
 		return client.ErrorResponse[core_response.LocalCheckResponse](&errors.Error{Message: "product does not match"})
 	}
 
-	ds := data_handler.DataHandler{CryptoProvider: c.CryptoProvider, DataLocation: c.DataLocation}
+	ds := data_handler.DefaultFileStorage{CryptoProvider: c.CryptoProvider}
 
 	lcs_file, err := ds.LoadLicenseOld(request.Product, c.SharedKey)
 	if err != nil {

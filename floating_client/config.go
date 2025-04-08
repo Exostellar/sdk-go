@@ -5,7 +5,6 @@ import (
 
 	"gitlab.com/l3178/sdk-go/core/configuration"
 	"gitlab.com/l3178/sdk-go/crypto_provider"
-	"gitlab.com/l3178/sdk-go/data_location"
 )
 
 const (
@@ -15,7 +14,6 @@ const (
 type FloatingClientConfiguration struct {
 	*configuration.CoreConfiguration
 	CryptoProvider crypto_provider.CryptoProvider
-	DataLocation   data_location.DataLocation
 }
 
 func (config FloatingClientConfiguration) IsOauthAuth() bool {
@@ -38,11 +36,11 @@ func WithCryptoProvider(cryptoProvider crypto_provider.CryptoProvider) Configura
 	}
 }
 
-func WithDataLocation(dataLocation data_location.DataLocation) ConfigurationOption {
-	return func(c *FloatingClientConfiguration) {
-		c.DataLocation = dataLocation
-	}
-}
+// func WithDataLocation(dataLocation data_location.DataLocation) ConfigurationOption {
+// 	return func(c *FloatingClientConfiguration) {
+// 		c.DataLocation = dataLocation
+// 	}
+// }
 
 // NewFloatingClientConfiguration creates a new FloatingClientConfiguration instance with default settings.
 // It initializes the core configuration and applies optional configuration options.
@@ -70,7 +68,6 @@ func NewFloatingClientConfiguration(url string, opts ...ConfigurationOption) Flo
 	floatingConfig := FloatingClientConfiguration{
 		CoreConfiguration: config,
 		CryptoProvider:    &cryptoProvider,
-		DataLocation:      data_location.DefaultDataLocation{},
 	}
 
 	for _, option := range opts {
@@ -83,12 +80,11 @@ func NewFloatingClientConfiguration(url string, opts ...ConfigurationOption) Flo
 }
 
 // Deprecated: Use NewFloatingClientConfiguration with configuration options instead.
-func NewFloatingClientConfigurationCustom(cryptoProvider crypto_provider.CryptoProvider, dataLocation data_location.DataLocation, url string) FloatingClientConfiguration {
+func NewFloatingClientConfigurationCustom(cryptoProvider crypto_provider.CryptoProvider, url string) FloatingClientConfiguration {
 	config := configuration.NewClientConfig(url, apiPrefix)
 
 	return FloatingClientConfiguration{
 		CoreConfiguration: config,
 		CryptoProvider:    cryptoProvider,
-		DataLocation:      dataLocation,
 	}
 }

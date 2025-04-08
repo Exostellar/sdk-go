@@ -8,24 +8,22 @@ import (
 	"time"
 
 	"gitlab.com/l3178/sdk-go/crypto_provider"
-	"gitlab.com/l3178/sdk-go/data_location"
 
 	core_response "gitlab.com/l3178/sdk-go/core/models/response"
 	"gitlab.com/l3178/sdk-go/core/models/types"
 	"gitlab.com/l3178/sdk-go/core/models/types/license_file"
 )
 
-type DataHandler struct {
-	CryptoProvider crypto_provider.CryptoProvider
-	DataLocation   data_location.DataLocation
-	Storage        StorageHandler
-}
+// type DataHandler struct {
+// 	CryptoProvider crypto_provider.CryptoProvider
+// 	DataLocation   data_location.DataLocation
+// 	Storage        StorageHandler
+// }
 
-func (dh *DataHandler) Save(license interface{}) error {
+func (dh DefaultFileStorage) SaveLicense(license interface{}) error {
 
 	var lcs_file interface{}
 	var productCode string
-	data_location := dh.DataLocation
 
 	//I have kept both license data and license response, for backward compatibility
 	if license_response, ok := license.(core_response.LicenseResponse); ok {
@@ -51,7 +49,7 @@ func (dh *DataHandler) Save(license interface{}) error {
 		productCode = license_data.ProductCode
 	}
 
-	data_dir, err := data_location.DataDirectory()
+	data_dir, err := dh.DataDirectory()
 	if err != nil {
 		return fmt.Errorf("failed to find default directory: %v. Define custom directory", err)
 	}
@@ -61,14 +59,14 @@ func (dh *DataHandler) Save(license interface{}) error {
 		return fmt.Errorf("failed to find or create default directory: %v. Define custom directory", err)
 	}
 
-	file_path := filepath.Join(data_dir, data_location.LicenseFileName(productCode))
+	file_path := filepath.Join(data_dir, dh.LicenseFileName(productCode))
 
 	encryptedData, err := dh.CryptoProvider.Encrypt(lcs_file)
 	if err != nil {
 		return fmt.Errorf("error encrypting JSON: %v", err)
 	}
 
-	err = dh.Storage.StoreEncryptedData(file_path, encryptedData)
+	err = dh.StoreEncryptedData(file_path, encryptedData)
 	if err != nil {
 		return fmt.Errorf("error storing encrypted data: %v", err)
 	}
@@ -78,19 +76,17 @@ func (dh *DataHandler) Save(license interface{}) error {
 	return nil
 }
 
-func (dh *DataHandler) Load(productCode string) (license_file.LicenseFile, error) {
+func (dh DefaultFileStorage) LoadLicense(productCode string) (license_file.LicenseFile, error) {
 
-	data_location := dh.DataLocation
-
-	data_dir, err := data_location.DataDirectory()
+	data_dir, err := dh.DataDirectory()
 	if err != nil {
 		return license_file.LicenseFile{}, fmt.Errorf("failed to find default directory: %v. Define custom directory", err)
 	}
-	file_path := filepath.Join(data_dir, data_location.LicenseFileName(productCode))
+	file_path := filepath.Join(data_dir, dh.LicenseFileName(productCode))
 
 	// Load encrypted data from file
 	var encryptedData crypto_provider.EncryptedData
-	err = dh.Storage.LoadEncryptedData(file_path, &encryptedData)
+	err = dh.LoadEncryptedData(file_path, &encryptedData)
 	if err != nil {
 		return license_file.LicenseFile{}, fmt.Errorf("failed to load encrypted data: %v", err)
 	}
@@ -112,14 +108,13 @@ func (dh *DataHandler) Load(productCode string) (license_file.LicenseFile, error
 
 }
 
-func (dh *DataHandler) ClearLocalLicenseData(productCode string) error {
-	data_location := dh.DataLocation
+func (dh DefaultFileStorage) ClearLocalLicenseData(productCode string) error {
 
-	data_dir, err := data_location.DataDirectory()
+	data_dir, err := dh.DataDirectory()
 	if err != nil {
 		return fmt.Errorf("failed to find default directory: %v. Define custom directory", err)
 	}
-	file_path := filepath.Join(data_dir, data_location.LicenseFileName(productCode))
+	file_path := filepath.Join(data_dir, dh.LicenseFileName(productCode))
 	err = os.Remove(file_path)
 	if err != nil {
 		return fmt.Errorf("error removing file: %w", err)
@@ -127,19 +122,17 @@ func (dh *DataHandler) ClearLocalLicenseData(productCode string) error {
 	return nil
 }
 
-func (dh *DataHandler) LoadLicenseOld(productCode, password string) (license_file.LicenseFileOld, error) {
+func (dh *DefaultFileStorage) LoadLicenseOld(productCode, password string) (license_file.LicenseFileOld, error) {
 
-	data_location := dh.DataLocation
-
-	data_dir, err := data_location.DataDirectory()
+	data_dir, err := dh.DataDirectory()
 	if err != nil {
 		return license_file.LicenseFileOld{}, fmt.Errorf("failed to find default directory: %v. Define custom directory", err)
 	}
-	file_path := filepath.Join(data_dir, data_location.LicenseFileName(productCode))
+	file_path := filepath.Join(data_dir, dh.LicenseFileName(productCode))
 
 	// Load encrypted data from file
 	var encryptedData crypto_provider.EncryptedData
-	err = dh.Storage.LoadEncryptedData(file_path, &encryptedData)
+	err = dh.LoadEncryptedData(file_path, &encryptedData)
 	if err != nil {
 		return license_file.LicenseFileOld{}, fmt.Errorf("failed to load encrypted data: %v", err)
 	}
@@ -161,7 +154,7 @@ func (dh *DataHandler) LoadLicenseOld(productCode, password string) (license_fil
 
 }
 
-func (dh *DataHandler) CreateDirectory(location string) error {
+func (dh *DefaultFileStorage) CreateDirectory(location string) error {
 
 	if _, err := os.Stat(location); err == nil {
 		return nil

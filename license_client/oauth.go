@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/go-resty/resty/v2"
-	"github.com/pkg/errors"
 	"gitlab.com/l3178/sdk-go/core/client"
+	core_errors "gitlab.com/l3178/sdk-go/core/errors"
 	"gitlab.com/l3178/sdk-go/core/helpers"
 )
 
@@ -96,16 +96,16 @@ func send(url string, method string, req *resty.Request) (*resty.Response, error
 	req.Method = method
 	resp, err := req.Send()
 	if err != nil {
-		return nil, errors.New(err.Error())
+		return nil, err
 	}
 
 	if resp.StatusCode() > 299 {
-		m := make(map[string]interface{})
-		jsonErr := json.Unmarshal(resp.Body(), &m)
+		var Err core_errors.Error
+		jsonErr := json.Unmarshal(resp.Body(), &Err)
 		if jsonErr != nil {
-			return nil, errors.New("unable to unmarshal JSON")
+			return nil, &core_errors.Error{Message: "unable to unmarshal JSON"}
 		}
-		return nil, errors.New(m["message"].(string))
+		return nil, &Err
 	}
 
 	return resp, nil

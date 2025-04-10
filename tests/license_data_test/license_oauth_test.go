@@ -25,7 +25,7 @@ func TestOnlineActivationConsumptionWithOauth(t *testing.T) {
 
 	dh := ls.DataHandler
 
-	licenseFile, _ := dh.LoadLicense(productCode)
+	licenseFile, _ := dh.Load(productCode)
 
 	initial_consumption := licenseFile.LicenseData.TotalConsumptions
 
@@ -36,7 +36,7 @@ func TestOnlineActivationConsumptionWithOauth(t *testing.T) {
 	current_consumption := ls.LicenseData.TotalConsumptions
 	assert.Equal(t, initial_consumption+1, current_consumption)
 
-	licenseFile2, _ := dh.LoadLicense("testConsumption")
+	licenseFile2, _ := dh.Load("testConsumption")
 	stored_consumption := licenseFile2.LicenseData.TotalConsumptions
 
 	assert.Equal(t, stored_consumption, current_consumption)

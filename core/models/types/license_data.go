@@ -229,7 +229,7 @@ func (ld *LicenseData) MaxPossibleConsumption() int {
 
 // UpdateConsumption adjusts the LocalConsumptions value based on the input.
 // Ensures the license type supports consumption and validates the resulting value.
-func (ld *LicenseData) UpdateConsumption(value int) *errors.Error {
+func (ld *LicenseData) UpdateConsumption(value int) error {
 	if ld.LicenseType != LicenseTypeConsumption {
 		return &errors.Error{Message: "operation valid only for Consumption license type"}
 	}
@@ -406,27 +406,27 @@ func (ld *LicenseData) FeatureCount() int {
 	return len(ld.FeatureManager.LicenseFeatures)
 }
 
-func (ld *LicenseData) UpdateFeatureConsumption(featureCode string, value int) *errors.Error {
+func (ld *LicenseData) UpdateFeatureConsumption(featureCode string, value int) error {
 	err := ld.FeatureManager.UpdateFeatureConsumption(featureCode, value)
 	if err != nil {
-		return &errors.Error{Message: err.Error()}
+		return err
 	}
 	ld.IsDirty = true
 	return nil
 }
 
-func (ld *LicenseData) RegisterFloatingFeature(featureCode string, floating_in_use_count int) *errors.Error {
+func (ld *LicenseData) RegisterFloatingFeature(featureCode string, floating_in_use_count int) error {
 	err := ld.FeatureManager.RegisterFloatingFeature(featureCode, floating_in_use_count)
 	if err != nil {
-		return &errors.Error{Message: err.Error()}
+		return err
 	}
 	ld.IsDirty = true
 	return nil
 }
-func (ld *LicenseData) ReleaseFloatingFeature(featureCode string) *errors.Error {
+func (ld *LicenseData) ReleaseFloatingFeature(featureCode string) error {
 	err := ld.FeatureManager.ReleaseFloatingFeature(featureCode)
 	if err != nil {
-		return &errors.Error{Message: err.Error()}
+		return err
 	}
 	ld.IsDirty = true
 	return nil

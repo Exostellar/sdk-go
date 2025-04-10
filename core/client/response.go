@@ -4,16 +4,15 @@ import (
 	"encoding/json"
 
 	"github.com/go-resty/resty/v2"
-	"gitlab.com/l3178/sdk-go/core/errors"
 )
 
 type Response[T any] struct {
 	Payload []byte
 	Value   T
-	Error   *errors.Error
+	Error   error
 }
 
-func NewResponse[T any](res *resty.Response, err *errors.Error) Response[T] {
+func NewResponse[T any](res *resty.Response, err error) Response[T] {
 	if err != nil {
 		return ErrorResponse[T](err)
 	}
@@ -25,13 +24,13 @@ func NewResponse[T any](res *resty.Response, err *errors.Error) Response[T] {
 
 	err2 := json.Unmarshal(payload, &resp.Value)
 	if err2 != nil {
-		resp.Error = &errors.Error{Message: err2.Error()}
+		resp.Error = err
 	}
 
 	return resp
 }
 
-func NewLocalResponse[T any](res T, err *errors.Error) Response[T] {
+func NewLocalResponse[T any](res T, err error) Response[T] {
 	if err != nil {
 		return ErrorResponse[T](err)
 	}
@@ -46,7 +45,7 @@ func NewLocalResponse[T any](res T, err *errors.Error) Response[T] {
 	return resp
 }
 
-func ErrorResponse[T any](err *errors.Error) Response[T] {
+func ErrorResponse[T any](err error) Response[T] {
 
 	return Response[T]{
 		Error: err,

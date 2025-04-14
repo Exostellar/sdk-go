@@ -36,7 +36,7 @@ func ExampleOnlineActivationWithCustomLogger(useOAuth bool, productCode string) 
 		return err
 	}
 
-	local_resp := ls.LocalCheck(true)
+	ld, local_resp, err := ls.LocalCheck(true)
 	fmt.Println("Local Check Response: ", local_resp)
 
 	return nil

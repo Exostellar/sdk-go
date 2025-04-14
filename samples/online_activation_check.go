@@ -32,7 +32,7 @@ func ExampleOnlineActivationCheck(useOAuth bool, productCode string) error {
 	fmt.Println("License Data obtained from Activation: ")
 	PrintlnModule(new_ld)
 
-	dh := ls.DataHandler
+	dh := ls.Storage
 
 	ls.UpdateConsumption(1)
 

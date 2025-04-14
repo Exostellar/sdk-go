@@ -1,8 +1,6 @@
 package samples
 
-import (
-	"fmt"
-)
+import "fmt"
 
 func ExampleOfflineActivationReqGenerate(useOAuth bool, productCode string) error {
 	ls, _, err := SetupClient(useOAuth, productCode)
@@ -12,7 +10,7 @@ func ExampleOfflineActivationReqGenerate(useOAuth bool, productCode string) erro
 	}
 
 	// enter the custom path if desired
-	path, err := ls.CreateOfflineActivationFile("")
+	_, path, err := ls.CreateOfflineActivationFile("")
 
 	fmt.Println(path)
 	fmt.Println(err)
@@ -28,14 +26,14 @@ func ExampleActivateOfflineWithFile(useOAuth bool, productCode, path string) err
 		return fmt.Errorf("unexpected error: %v", err)
 	}
 	// path to the license activation file
-	err = ls.ActivateLicenseOffline(path)
+	ld, err := ls.ActivateLicenseOffline(path)
 
 	fmt.Println(err)
 
-	dh := ls.DataHandler
+	dh := ls.Storage
 	licenseFile, _ := dh.LoadLicense(productCode)
 
-	ld := licenseFile.LicenseData
+	ld = licenseFile.LicenseData
 	PrintlnModule(ld)
 
 	fmt.Println(ld.ProductCode)
@@ -55,14 +53,14 @@ func ExampleRefreshOfflineWithFile(useOAuth bool, productCode, path string) erro
 		return fmt.Errorf("unexpected error: %v", err)
 	}
 	// path to the license activation file
-	err = ls.OfflineUpdate(path, true)
+	ld, err := ls.OfflineUpdate(path, true)
 
 	fmt.Println(err)
 
-	dh := ls.DataHandler
+	dh := ls.Storage
 	licenseFile, _ := dh.LoadLicense(productCode)
 
-	ld := licenseFile.LicenseData
+	ld = licenseFile.LicenseData
 	PrintlnModule(ld)
 
 	fmt.Println(ld.ProductCode)
@@ -81,7 +79,7 @@ func ExampleOfflineDeactivation(useOAuth bool, productCode string) error {
 		return fmt.Errorf("unexpected error: %v", err)
 	}
 
-	path, err := ls.DeactivateOffline("")
+	_, path, err := ls.DeactivateOffline("")
 
 	fmt.Println(path)
 	fmt.Println(err)

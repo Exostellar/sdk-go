@@ -11,7 +11,7 @@ func ExampleAirGapActivationCodeGeneration(useOAuth bool, productCode, airgapPub
 		return fmt.Errorf("unexpected error: %v", err)
 	}
 
-	ls.LicenseClient.LicenseClientConfiguration.AirGapPublicKey = airgapPublicKey
+	ls.LicenseManager.LicenseClient.LicenseClientConfiguration.AirGapPublicKey = airgapPublicKey
 
 	licenseKey := ld.AuthenticationData.Key
 	activationCode, err := ls.GetAirGapActivationCode(initializationCode, licenseKey)
@@ -20,7 +20,7 @@ func ExampleAirGapActivationCodeGeneration(useOAuth bool, productCode, airgapPub
 	fmt.Println("License Data obtained from Activation: ")
 	PrintlnModule(ld)
 
-	dh := ls.DataHandler
+	dh := ls.Storage
 
 	licenseFile, _ := dh.LoadLicense(productCode)
 
@@ -42,14 +42,14 @@ func ExampleAirGapActivation(useOAuth bool, productCode, airgapPublicKey, confim
 
 	licenseKey := ld.AuthenticationData.Key
 
-	ls.LicenseClient.LicenseClientConfiguration.AirGapPublicKey = airgapPublicKey
+	ls.LicenseManager.LicenseClient.LicenseClientConfiguration.AirGapPublicKey = airgapPublicKey
 
-	err = ls.ActivateAirGapLicense(confimationCode, policyPath, licenseKey, policyId)
+	ld, err = ls.ActivateAirGapLicense(confimationCode, policyPath, licenseKey, policyId)
 	fmt.Println("error in airgap activation: ", err)
 	fmt.Println("License Data obtained from Activation: ")
 	PrintlnModule(ld)
 
-	dh := ls.DataHandler
+	dh := ls.Storage
 
 	licenseFile, _ := dh.LoadLicense(productCode)
 

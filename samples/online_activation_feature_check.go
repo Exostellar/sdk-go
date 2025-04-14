@@ -18,7 +18,7 @@ func ExampleOnlineActivationFeatureCheck(useOAuth bool, productCode, featureCode
 	fmt.Println("License Data obtained from Activation: ")
 	PrintlnModule(ld)
 
-	err = ls.CheckLicenseFeature(ctx, featureCode)
+	ld, err = ls.CheckLicenseFeature(ctx, featureCode)
 	fmt.Println("error: ", err)
 
 	fmt.Println("License Data After Feature Check: ")
@@ -41,7 +41,7 @@ func ExampleOnlineActivationFeatureRelease(useOAuth bool, productCode, featureCo
 	fmt.Println("License Data obtained from Activation: ")
 	PrintlnModule(ld)
 
-	err = ls.ReleaseFloatingLicenseFeature(ctx, featureCode)
+	ld, err = ls.ReleaseFloatingLicenseFeature(ctx, featureCode)
 	fmt.Println("error: ", err)
 
 	fmt.Println("License Data After Feature Release: ")

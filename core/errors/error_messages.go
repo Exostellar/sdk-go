@@ -17,7 +17,7 @@ func LicenseDataCreationFailed() Error {
 }
 
 func LicenseDataStorageFailed() Error {
-	return Error{Message: "license data stroage filed"}
+	return Error{Message: "license data stroage failed"}
 }
 
 func LicenseDeActivationFail() Error {

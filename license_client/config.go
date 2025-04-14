@@ -11,7 +11,6 @@ import (
 	"github.com/go-resty/resty/v2"
 	"gitlab.com/l3178/sdk-go/core/client"
 	"gitlab.com/l3178/sdk-go/core/configuration"
-	"gitlab.com/l3178/sdk-go/crypto_provider"
 	"gitlab.com/l3178/sdk-go/hardware_id"
 )
 
@@ -31,7 +30,6 @@ const (
 
 type LicenseClientConfiguration struct {
 	*configuration.CoreConfiguration
-	CryptoProvider crypto_provider.CryptoProvider
 
 	ApiKey    string
 	SharedKey string
@@ -117,18 +115,6 @@ func (config LicenseClientConfiguration) UrlPrefix() string {
 
 type ConfigurationOption func(*LicenseClientConfiguration)
 
-func WithCryptoProvider(cryptoProvider crypto_provider.CryptoProvider) ConfigurationOption {
-	return func(c *LicenseClientConfiguration) {
-		c.CryptoProvider = cryptoProvider
-	}
-}
-
-// func WithDataLocation(dataLocation data_location.DataLocation) ConfigurationOption {
-// 	return func(c *LicenseClientConfiguration) {
-// 		c.DataLocation = dataLocation
-// 	}
-// }
-
 func WithRestyLogger(restyLogger resty.Logger) ConfigurationOption {
 	return func(c *LicenseClientConfiguration) {
 		c.RestyLogger = func(c *resty.Client) {
@@ -167,11 +153,7 @@ func NewLicenseClientConfiguration(apiKey, sharedKey, productCode string) (Licen
 		err = fmt.Errorf("error retrieving default hardware id: %w", err)
 	}
 
-	cryptoProvider := crypto_provider.DefaultCryptoProvider{}
-	cryptoProvider.SetKey(sharedKey)
-
 	return LicenseClientConfiguration{
-		CryptoProvider:    &cryptoProvider,
 		CoreConfiguration: config,
 		IsOauth:           false,
 		ApiKey:            apiKey,
@@ -183,7 +165,7 @@ func NewLicenseClientConfiguration(apiKey, sharedKey, productCode string) (Licen
 	}, err
 }
 
-func NewLicenseClientConfigurationOAuth(clientId, clientSecret, cryptoKey, productCode string) (LicenseClientConfiguration, error) {
+func NewLicenseClientConfigurationOAuth(clientId, clientSecret, productCode string) (LicenseClientConfiguration, error) {
 
 	config := configuration.NewClientConfig(baseUrl, apiPrefix)
 
@@ -193,11 +175,7 @@ func NewLicenseClientConfigurationOAuth(clientId, clientSecret, cryptoKey, produ
 		err = fmt.Errorf("error retrieving default hardware id: %w", err)
 	}
 
-	cryptoProvider := crypto_provider.DefaultCryptoProvider{}
-	cryptoProvider.SetKey(cryptoKey)
-
 	return LicenseClientConfiguration{
-		CryptoProvider:    &cryptoProvider,
 		CoreConfiguration: config,
 		IsOauth:           true,
 		OauthClientID:     clientId,

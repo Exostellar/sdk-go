@@ -50,7 +50,10 @@ func (c *LicenseClient) DeactivateLicense(ctx context.Context, request LicenseRe
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId
 	_, err := c.c.Post(ctx, "deactivate_license", nil, request, nil)
-	return err
+	if err != nil {
+		return err
+	}
+	return nil
 }
 
 func (c *LicenseClient) CheckLicense(ctx context.Context, request ActivationRequest) client.Response[core_response.CheckResponse] {
@@ -348,7 +351,8 @@ func (c *LicenseClient) LocalLicenseCheck(ctx context.Context, request LocalLice
 		return client.ErrorResponse[core_response.LocalCheckResponse](&errors.Error{Message: "product does not match"})
 	}
 
-	ds := data_handler.DefaultFileStorage{CryptoProvider: c.CryptoProvider}
+	ds := data_handler.DefaultFileStorage{}
+	ds.SetCryptoProvider(&crypto_provider.DefaultCryptoProvider{})
 
 	lcs_file, err := ds.LoadLicenseOld(request.Product, c.SharedKey)
 	if err != nil {

@@ -28,7 +28,7 @@ func ExampleOnlineActivationWithNewHardwareID(useOAuth bool, productCode string)
 	var ls *license_manager.LicenseManager
 	if useOAuth {
 		// don't forget to set up the crypto key in OAuth mode
-		ls, _ = license_manager.NewLicenseManagerOAuth(config_file.ClientId, config_file.ClientSecret, config_file.CryptoProviderKey, productCode,
+		ls, _ = license_manager.NewLicenseManagerOAuth(config_file.ClientId, config_file.ClientSecret, config_file.CryptoProviderKey,
 			auth.FromKey(productAuth.LicenseKey),
 			license_manager.WithVerbose(config_file.Verbose),
 			license_manager.WithVerifySignature(config_file.VerifySignature),

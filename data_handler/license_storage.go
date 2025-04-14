@@ -14,12 +14,14 @@ import (
 	"gitlab.com/l3178/sdk-go/core/models/types/license_file"
 )
 
-// type DataHandler struct {
-// 	CryptoProvider crypto_provider.CryptoProvider
-// 	DataLocation   data_location.DataLocation
-// 	Storage        StorageHandler
-// }
-
+// SaveLicense stores the provided license data on disk.
+// It determines the file path using DataDirectory and LicenseFileName,
+// creates the directory if it doesn't exist using CreateDirectory,
+// encrypts the data using CryptoProvider.Encrypt, and writes the result
+// to disk using StoreEncryptedData.
+//
+// The input can be either a LicenseData object (new format) or a LicenseResponse (legacy format).
+// Backward compatibility is maintained by handling both types.
 func (dh DefaultFileStorage) SaveLicense(license interface{}) error {
 
 	var lcs_file interface{}
@@ -61,7 +63,9 @@ func (dh DefaultFileStorage) SaveLicense(license interface{}) error {
 
 	file_path := filepath.Join(data_dir, dh.LicenseFileName(productCode))
 
-	encryptedData, err := dh.CryptoProvider.Encrypt(lcs_file)
+	crypto := dh.GetCryptoProvider()
+
+	encryptedData, err := crypto.Encrypt(lcs_file)
 	if err != nil {
 		return fmt.Errorf("error encrypting JSON: %v", err)
 	}
@@ -76,6 +80,10 @@ func (dh DefaultFileStorage) SaveLicense(license interface{}) error {
 	return nil
 }
 
+// LoadLicense retrieves a license file based on the given product code.
+// It constructs the file path using DataDirectory and LicenseFileName,
+// reads the encrypted data from disk using LoadEncryptedData,
+// decrypts it using CryptoProvider.Decrypt, and unmarshals it into a LicenseFile.
 func (dh DefaultFileStorage) LoadLicense(productCode string) (license_file.LicenseFile, error) {
 
 	data_dir, err := dh.DataDirectory()
@@ -91,8 +99,10 @@ func (dh DefaultFileStorage) LoadLicense(productCode string) (license_file.Licen
 		return license_file.LicenseFile{}, fmt.Errorf("failed to load encrypted data: %v", err)
 	}
 
+	crypto := dh.GetCryptoProvider()
+
 	// Decrypt the license data
-	decryptedData, err := dh.CryptoProvider.Decrypt(encryptedData)
+	decryptedData, err := crypto.Decrypt(encryptedData)
 	if err != nil {
 		return license_file.LicenseFile{}, fmt.Errorf("failed to decrypt data: %v", err)
 	}
@@ -108,6 +118,8 @@ func (dh DefaultFileStorage) LoadLicense(productCode string) (license_file.Licen
 
 }
 
+// ClearLocalLicenseData deletes the locally stored license file for the given product code.
+// It uses DataDirectory and LicenseFileName to determine the file path, then removes it from disk.
 func (dh DefaultFileStorage) ClearLocalLicenseData(productCode string) error {
 
 	data_dir, err := dh.DataDirectory()
@@ -122,7 +134,12 @@ func (dh DefaultFileStorage) ClearLocalLicenseData(productCode string) error {
 	return nil
 }
 
-func (dh *DefaultFileStorage) LoadLicenseOld(productCode, password string) (license_file.LicenseFileOld, error) {
+// LoadLicenseOld supports backward compatibility for older versions of the SDK,
+// which stored license data in the legacy LicenseFileOld format using a LicenseResponse.
+//
+// It reads the encrypted file, decrypts the data using CryptoProvider, and unmarshals
+// the result into a LicenseFileOld struct.
+func (dh DefaultFileStorage) LoadLicenseOld(productCode, password string) (license_file.LicenseFileOld, error) {
 
 	data_dir, err := dh.DataDirectory()
 	if err != nil {
@@ -137,8 +154,10 @@ func (dh *DefaultFileStorage) LoadLicenseOld(productCode, password string) (lice
 		return license_file.LicenseFileOld{}, fmt.Errorf("failed to load encrypted data: %v", err)
 	}
 
+	crypto := dh.GetCryptoProvider()
+
 	// Decrypt the license data
-	decryptedData, err := dh.CryptoProvider.Decrypt(encryptedData)
+	decryptedData, err := crypto.Decrypt(encryptedData)
 	if err != nil {
 		return license_file.LicenseFileOld{}, fmt.Errorf("failed to decrypt data: %v", err)
 	}
@@ -154,7 +173,10 @@ func (dh *DefaultFileStorage) LoadLicenseOld(productCode, password string) (lice
 
 }
 
-func (dh *DefaultFileStorage) CreateDirectory(location string) error {
+// CreateDirectory ensures that the given path exists.
+// If the directory does not exist, it attempts to create it.
+// If the directory already exists, the function returns nil.
+func (dh DefaultFileStorage) CreateDirectory(location string) error {
 
 	if _, err := os.Stat(location); err == nil {
 		return nil

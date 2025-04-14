@@ -21,11 +21,11 @@ func ExampleOnlineFeatureConsumption(useOAuth bool, productCode, feature string,
 	fmt.Println("License Data obtained from Activation: ")
 	PrintlnModule(ld)
 
-	err = ls.LicenseData.UpdateFeatureConsumption(feature, value)
+	err = ls.LicenseManager.LicenseData.UpdateFeatureConsumption(feature, value)
 	fmt.Println("error:")
 	fmt.Println(err)
 
-	err = ls.SyncFeatureConsumption(ctx)
+	ld, err = ls.SyncFeatureConsumption(ctx)
 
 	fmt.Println("error:")
 	fmt.Println(err)
@@ -33,7 +33,7 @@ func ExampleOnlineFeatureConsumption(useOAuth bool, productCode, feature string,
 	fmt.Println("License Data After Feature Consumption Sync: ")
 	PrintlnModule(ld)
 
-	dh := ls.DataHandler
+	dh := ls.Storage
 
 	licenseFile, _ := dh.LoadLicense(productCode)
 

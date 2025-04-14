@@ -2,9 +2,10 @@ package samples
 
 import (
 	"context"
-	"fmt"
 
 	core_request "gitlab.com/l3178/sdk-go/core/models/request"
+
+	"fmt"
 )
 
 // To be used WITHOUT OAuth.

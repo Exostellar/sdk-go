@@ -6,8 +6,19 @@ import (
 	"io/ioutil"
 )
 
-// StoreEncryptedData writes any data to a file in JSON format.
-// Used for storing the guard file and the license file; the two files that need to be encrypted.
+// StoreEncryptedData serializes and writes the given data to a file in JSON format.
+//
+// This method is used for storing encrypted artifacts such as the guard file and the license file.
+// The `data` argument is expected to be a structured object containing encrypted content,
+// such as when using DefaultCryptoProvider:
+//
+//	type EncryptedData struct {
+//		Salt       string // Base64-encoded salt
+//		IV         string // Base64-encoded initialization vector
+//		Ciphertext string // Base64-encoded ciphertext
+//	}
+//
+// The resulting JSON is saved to the specified file path with 0600 permissions for security.
 func (s DefaultFileStorage) StoreEncryptedData(filePath string, data interface{}) error {
 	// Convert the data to JSON
 	jsonData, err := json.Marshal(data)
@@ -24,7 +35,18 @@ func (s DefaultFileStorage) StoreEncryptedData(filePath string, data interface{}
 	return nil
 }
 
-// LoadEncryptedData reads data from a file and unmarshals it into the provided output interface.
+// LoadEncryptedData reads a JSON-encoded file and unmarshals its contents into the provided output interface.
+//
+// The `output` parameter must be a pointer to a struct matching the expected format.
+// For example, when using DefaultCryptoProvider, the structure may be:
+//
+//	type EncryptedData struct {
+//		Salt       string // Base64-encoded salt
+//		IV         string // Base64-encoded initialization vector
+//		Ciphertext string // Base64-encoded ciphertext
+//	}
+//
+// This function is used to load encrypted license or guard file data from disk.
 func (s DefaultFileStorage) LoadEncryptedData(filePath string, output interface{}) error {
 	// Read the JSON data from the file
 	jsonData, err := ioutil.ReadFile(filePath)

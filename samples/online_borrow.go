@@ -8,21 +8,21 @@ import (
 )
 
 func ExampleOnlineActivationBorrow(useOAuth bool, productCode string) error {
-	ls, _, err := SetupClient(useOAuth, productCode)
+	lh, _, err := SetupClient(useOAuth, productCode)
 	if err != nil {
 		return fmt.Errorf("unexpected error: %v", err)
 	}
 
 	ctx := context.Background()
 	var ld *types.LicenseData
-	ld, err = ls.ActivateLicense(ctx)
+	ld, err = lh.ActivateLicense(ctx)
 	if err != nil {
 		return err
 	}
 	fmt.Println("License Data obtained from Activation: ")
 	PrintlnModule(ld)
 
-	new_ld, err := ls.CheckLicense(ctx)
+	new_ld, err := lh.CheckLicense(ctx)
 
 	if err != nil {
 		fmt.Println("Error occurred while checking licnese: %w", err)
@@ -32,10 +32,10 @@ func ExampleOnlineActivationBorrow(useOAuth bool, productCode string) error {
 	fmt.Println("License Data after license check: ")
 	PrintlnModule(new_ld)
 
-	err = ls.BorrowHoursAndDays(ctx, 3, 0)
+	ld, err = lh.BorrowHoursAndDays(ctx, 3, 0)
 
 	// t := time.Now().Add(time.Duration(3 * time.Hour)).UTC()
-	// err = ls.Borrow(ctx, &t)
+	// err = lh.Borrow(ctx, &t)
 
 	if err != nil {
 		fmt.Println("Error occurred while checking licnese: %w", err)

@@ -22,7 +22,7 @@ func ExampleOnlineActivationAddConsumption(useOAuth bool, productCode string) er
 	fmt.Println("License Data obtained from Activation: ")
 	PrintlnModule(ld)
 
-	dh := ls.DataHandler
+	dh := ls.Storage
 
 	ls.UpdateConsumption(1)
 

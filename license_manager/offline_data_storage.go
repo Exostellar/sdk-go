@@ -1,7 +1,6 @@
 package license_manager
 
 import (
-	"encoding/json"
 	"fmt"
 	"io/ioutil"
 	"os"
@@ -9,7 +8,6 @@ import (
 	"runtime"
 
 	"gitlab.com/l3178/sdk-go/core/models/types"
-	"gitlab.com/l3178/sdk-go/crypto_provider"
 )
 
 func (dh *LicenseManager) SaveOfflineRequest(requestData types.OfflineActivationData, path string, isActivation bool, password string) (string, error) {
@@ -34,12 +32,12 @@ func (dh *LicenseManager) SaveOfflineRequest(requestData types.OfflineActivation
 		return path, fmt.Errorf("failed to store offline request string: %w", err)
 	}
 
-	if requestData.IsActivation {
-		err = dh.SaveGuardFile(requestData.OfflineActivationGuard)
-		if err != nil {
-			return path, fmt.Errorf("failed to store the guard file: %w", err)
-		}
-	}
+	// if requestData.IsActivation {
+	// 	err = dh.SaveGuardFile(requestData.OfflineActivationGuard)
+	// 	if err != nil {
+	// 		return path, fmt.Errorf("failed to store the guard file: %w", err)
+	// 	}
+	// }
 	return path, err
 }
 
@@ -48,59 +46,60 @@ func (dh *LicenseManager) ReadOfflineResponseFile(path string) (string, error) {
 	return dh.ReadStringData(path)
 }
 
-func (dh *LicenseManager) SaveGuardFile(guard types.OfflineActivationGuard) error {
+// func (dh *LicenseManager) SaveGuardFile(guard types.OfflineActivationGuard) error {
 
-	guard_path, err := dh.DataHandler.OfflineGuardPath()
-	if err != nil {
-		return fmt.Errorf("failed to find default directory: %v. Define custom directory", err)
-	}
+// 	guard_path, err := dh.DataHandler.OfflineGuardPath()
+// 	if err != nil {
+// 		return fmt.Errorf("failed to find default directory: %v. Define custom directory", err)
+// 	}
 
-	encryptedData, err := dh.LicenseClient.CryptoProvider.Encrypt(guard)
-	if err != nil {
-		return fmt.Errorf("error encrypting JSON: %v", err)
-	}
+// 	crypto := dh.DataHandler.GetCryptoProvider()
 
-	err = dh.DataHandler.StoreEncryptedData(guard_path, encryptedData)
-	if err != nil {
-		return fmt.Errorf("error storing encrypted data: %v", err)
-	}
+// 	encryptedData, err := crypto.Encrypt(guard)
+// 	if err != nil {
+// 		return fmt.Errorf("error encrypting JSON: %v", err)
+// 	}
 
-	fmt.Println("Guard file successfully stored at", guard_path)
+// 	err = dh.DataHandler.StoreEncryptedData(guard_path, encryptedData)
+// 	if err != nil {
+// 		return fmt.Errorf("error storing encrypted data: %v", err)
+// 	}
 
-	return nil
-}
+// 	fmt.Println("Guard file successfully stored at", guard_path)
 
-func (dh *LicenseManager) LoadGuardFile(password string) (types.OfflineActivationGuard, error) {
+// 	return nil
+// }
 
-	guard_path, err := dh.DataHandler.OfflineGuardPath()
-	if err != nil {
-		return types.OfflineActivationGuard{}, fmt.Errorf("failed to find default directory: %v. Define custom directory", err)
-	}
+// func (dh *LicenseManager) LoadGuardFile(password string) (types.OfflineActivationGuard, error) {
 
-	var encryptedData crypto_provider.EncryptedData
-	err = dh.DataHandler.LoadEncryptedData(guard_path, &encryptedData)
-	if err != nil {
-		return types.OfflineActivationGuard{}, fmt.Errorf("failed to load encrypted data: %v", err)
-	}
+// 	guard_path, err := dh.DataHandler.OfflineGuardPath()
+// 	if err != nil {
+// 		return types.OfflineActivationGuard{}, fmt.Errorf("failed to find default directory: %v. Define custom directory", err)
+// 	}
 
-	decryptedData, err := dh.LicenseClient.CryptoProvider.Decrypt(encryptedData)
-	if err != nil {
-		return types.OfflineActivationGuard{}, fmt.Errorf("failed to decrypt data: %v", err)
-	}
+// 	var encryptedData crypto_provider.EncryptedData
+// 	err = dh.DataHandler.LoadEncryptedData(guard_path, &encryptedData)
+// 	if err != nil {
+// 		return types.OfflineActivationGuard{}, fmt.Errorf("failed to load encrypted data: %v", err)
+// 	}
 
-	var guardData types.OfflineActivationGuard
-	err = json.Unmarshal([]byte(decryptedData.(string)), &guardData)
-	if err != nil {
-		return guardData, fmt.Errorf("failed to unmarshal decrypted data: %v", err)
-	}
+// 	crypto := dh.DataHandler.GetCryptoProvider()
 
-	return guardData, nil
-}
+// 	decryptedData, err := crypto.Decrypt(encryptedData)
+// 	if err != nil {
+// 		return types.OfflineActivationGuard{}, fmt.Errorf("failed to decrypt data: %v", err)
+// 	}
 
-func (dh *LicenseManager) LoadOfflineResponse(filePath string, enabledGuardFile bool, password string) (types.OfflineActivationData, error) {
+// 	var guardData types.OfflineActivationGuard
+// 	err = json.Unmarshal([]byte(decryptedData.(string)), &guardData)
+// 	if err != nil {
+// 		return guardData, fmt.Errorf("failed to unmarshal decrypted data: %v", err)
+// 	}
 
-	var data types.OfflineActivationData
-	data.IsActivation = true
+// 	return guardData, nil
+// }
+
+func (dh *LicenseManager) LoadOfflineResponse(data types.OfflineActivationData, filePath string, enabledGuardFile bool, password string) (types.OfflineActivationData, error) {
 
 	dataStr, err := dh.ReadOfflineResponseFile(filePath)
 	if err != nil {
@@ -108,18 +107,7 @@ func (dh *LicenseManager) LoadOfflineResponse(filePath string, enabledGuardFile 
 	}
 
 	data.Data = dataStr
-	data.UseGuard = enabledGuardFile
 
-	if enabledGuardFile {
-
-		guard_data, err := dh.LoadGuardFile(password)
-		if err != nil {
-			return types.OfflineActivationData{}, fmt.Errorf("failed to load guard file: %w", err)
-		}
-
-		data.OfflineActivationGuard = guard_data
-
-	}
 	return data, nil
 }
 
@@ -129,16 +117,16 @@ func (dh *LicenseManager) LoadOfflineLicense(filePath string) (string, error) {
 
 func (dh *LicenseManager) RemoveOfflineActivationData(responseFilePath string) error {
 
-	guard_path, err := dh.DataHandler.OfflineGuardPath()
-	if err != nil {
-		return fmt.Errorf("failed to find default directory: %v. Define custom directory", err)
-	}
-	err = dh.RemoveFile(guard_path)
-	if err != nil {
-		return fmt.Errorf("failed to remove guard file at adddress %s: %v", guard_path, err)
-	}
+	// guard_path, err := dh.DataHandler.OfflineGuardPath()
+	// if err != nil {
+	// 	return fmt.Errorf("failed to find default directory: %v. Define custom directory", err)
+	// }
+	// err = dh.RemoveFile(guard_path)
+	// if err != nil {
+	// 	return fmt.Errorf("failed to remove guard file at adddress %s: %v", guard_path, err)
+	// }
 	responseFilePath = dh.DefaultOfflineResponsePath(responseFilePath)
-	err = dh.RemoveFile(responseFilePath)
+	err := dh.RemoveFile(responseFilePath)
 	if err != nil {
 		return fmt.Errorf("failed to remove offline license response file at adddress %s: %v", responseFilePath, err)
 	}

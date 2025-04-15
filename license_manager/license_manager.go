@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"strconv"
 
 	"fmt"
@@ -14,7 +15,7 @@ import (
 	"github.com/google/uuid"
 	"gitlab.com/l3178/sdk-go/core/auth"
 	core_client "gitlab.com/l3178/sdk-go/core/client"
-	"gitlab.com/l3178/sdk-go/core/errors"
+	core_errors "gitlab.com/l3178/sdk-go/core/errors"
 	core_request "gitlab.com/l3178/sdk-go/core/models/request"
 	core_response "gitlab.com/l3178/sdk-go/core/models/response"
 	"gitlab.com/l3178/sdk-go/core/models/types"
@@ -52,7 +53,7 @@ func NewLicenseManager(apiKey, sharedKey, productCode string, authData auth.Auth
 	ls.LicenseData = license_data
 	config, err := license_client.NewLicenseClientConfiguration(apiKey, sharedKey, productCode)
 	if err != nil {
-		return nil, errors.LicenseClientInitiateFail()
+		return nil, core_errors.LicenseClientInitiateFail()
 	}
 
 	// Apply provided configuration options
@@ -85,7 +86,7 @@ func NewLicenseManagerOAuth(clientId, clientSecret, productCode string, authData
 	ls.LicenseData = license_data
 	config, err := license_client.NewLicenseClientConfigurationOAuth(clientId, clientSecret, productCode)
 	if err != nil {
-		return nil, errors.LicenseClientInitiateFail()
+		return nil, core_errors.LicenseClientInitiateFail()
 	}
 
 	// cryptoProvider := crypto_provider.DefaultCryptoProvider{}
@@ -247,13 +248,13 @@ func WithHardwareId(hardwareId string) ConfigurationOption {
 // - error: An error if `LicenseClient`, `DataHandler`, or `LicenseData` is missing; otherwise, nil.
 func (ls *LicenseManager) validate() error {
 	// if (ls.LicenseClient == license_client.LicenseClient{}) {
-	// 	return errors.LicenseManagerMalConfigured()
+	// 	return core_errors.LicenseManagerMalConfigured()
 	// }
 	// if (ls.DataHandler == data_handler.DataHandler{}) {
 	// 	return errors.LicenseManagerMalConfigured()
 	// }
 	if ls.LicenseData == nil {
-		return errors.LicenseManagerMalConfigured()
+		return core_errors.LicenseManagerMalConfigured()
 	}
 	return nil
 }
@@ -293,7 +294,7 @@ func (ls *LicenseManager) ActivateLicense(ctx context.Context) (*types.LicenseDa
 
 	resp := ls.LicenseClient.ActivateLicense(ctx, request)
 	if resp.Error != nil {
-		return nil, errors.LicenseActivationFail()
+		return nil, core_errors.LicenseActivationFail()
 	}
 
 	lr := resp.Value
@@ -301,7 +302,7 @@ func (ls *LicenseManager) ActivateLicense(ctx context.Context) (*types.LicenseDa
 	// Create and initialize the license data module
 	ld, err := ls.CreateLicense(lr, authData, true)
 	if err != nil {
-		return nil, errors.LicenseDataCreationFailed()
+		return nil, core_errors.LicenseDataCreationFailed()
 	}
 
 	// // Save the license data to storage
@@ -343,7 +344,7 @@ func (ls *LicenseManager) DeactivateLicense(ctx context.Context, removeLocalData
 
 	err := ls.LicenseClient.DeactivateLicense(ctx, request)
 	if err != nil {
-		return nil, errors.LicenseDeActivationFail()
+		return nil, core_errors.LicenseDeActivationFail()
 	}
 
 	// Update local license data
@@ -417,13 +418,16 @@ func (ls *LicenseManager) CheckLicense(ctx context.Context) (*types.LicenseData,
 		if !ls.LicenseData.IsFloating ||
 			(ls.LicenseData.IsFloatingCloud && ld.HoursRemaining(ld.FloatingPeriod) > 0) && ls.IsInGracePeriod(resp.Error) {
 		} else {
-			ld.UpdateStatusFromError(resp.Error)
+			var core_error *core_errors.Error
+			if errors.As(err, &core_error) {
+				ld.UpdateStatusFromError(core_error)
+			}
 		}
-		// err = ls.DataHandler.SaveLicense(ld)
+		// err = ls.DataHandler.Save(ld)
 		// if err != nil {
 		// 	return nil, fmt.Errorf("failed to store license: %w", err)
 		// }
-		return ld, fmt.Errorf("failed to check license: %w", resp.Error)
+		return nil, fmt.Errorf("failed to check license: %w", resp.Error)
 	}
 
 	// Reset grace period and update license data
@@ -822,7 +826,7 @@ func (ls *LicenseManager) Borrow(ctx context.Context, borrowed_until *time.Time)
 
 	var borrowed_until_value time.Time
 	if borrowed_until == nil {
-		extended_time := ld.FloatingPeriod.Add(time.Duration(ld.MaxBorrowTime) * time.Hour).UTC()
+		extended_time := time.Now().Add(time.Duration(ld.MaxBorrowTime) * time.Hour).UTC()
 		borrowed_until_value = extended_time
 	} else {
 		borrowed_until_value = *borrowed_until
@@ -840,6 +844,7 @@ func (ls *LicenseManager) Borrow(ctx context.Context, borrowed_until *time.Time)
 
 	// Send borrow request
 	borrowResp := ls.LicenseClient.FloatingBorrow(ctx, request)
+
 	if borrowResp.Error != nil {
 		return ld, fmt.Errorf("failed to borrow license: %w", borrowResp.Error)
 	}
@@ -910,6 +915,9 @@ func (ls *LicenseManager) LocalCheck(verifySignature bool) (*types.LicenseData, 
 
 func (ls *LicenseManager) IsFloatingPeriodExpired() bool {
 	ld := ls.LicenseData
+	if ld.FloatingPeriod == nil {
+		return false
+	}
 	return time.Now().After(*ld.FloatingPeriod)
 }
 
@@ -924,7 +932,6 @@ func (ls *LicenseManager) isValidityPeriodExpired() bool {
 	if ls.LicenseData.ValidityPeriod == nil {
 		return false
 	}
-
 	if ls.LicenseData.IsExpired {
 		return true
 	}
@@ -1495,8 +1502,7 @@ func (ls *LicenseManager) OfflineUpdate(path string, resetConsumption bool) (*ty
 
 // --- features --- //
 
-func (ls *LicenseManager) SetFeatureConsumption(consumptionResponse core_response.FeatureConsumptionResponse) types.LicenseFeature {
-	f := types.LicenseFeature{}
+func (ls *LicenseManager) SetFeatureConsumption(f *types.LicenseFeature, consumptionResponse core_response.FeatureConsumptionResponse) *types.LicenseFeature {
 	f.LocalConsumptions = 0
 	f.TotalConsumptions = consumptionResponse.TotalConsumptions
 	f.MaxConsumption = consumptionResponse.MaxConsumptions
@@ -1541,7 +1547,7 @@ func (ls *LicenseManager) syncFeatureConsumption(ctx context.Context, featureCod
 		}
 
 		cr := resp.Value
-		*feature = ls.SetFeatureConsumption(cr)
+		ls.SetFeatureConsumption(feature, cr)
 
 		return nil
 	}
@@ -1583,7 +1589,7 @@ func (ls *LicenseManager) SyncFeatureConsumption(ctx context.Context, featureCod
 	return ls.LicenseData, nil
 }
 
-func (ls *LicenseManager) UdapteFeatureConsumption(featureCode string, value int, saveLicense bool) (*types.LicenseData, error) {
+func (ls *LicenseManager) UpdateFeatureConsumption(featureCode string, value int, saveLicense bool) (*types.LicenseData, error) {
 	if value == 0 {
 		return ls.LicenseData, nil
 	}
@@ -1996,10 +2002,10 @@ func (ls *LicenseManager) ChangePassword(ctx context.Context, newPassword string
 		NewPassword: newPassword,
 	}
 
-	resp := ls.LicenseClient.ChangePassword(ctx, request)
+	err := ls.LicenseClient.ChangePassword(ctx, request)
 
-	if resp.Error != nil {
-		return fmt.Errorf("failed to get version list: %w", resp.Error)
+	if err != nil {
+		return fmt.Errorf("failed to get version list: %w", err)
 	}
 
 	return nil

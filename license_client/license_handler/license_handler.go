@@ -410,8 +410,8 @@ func (lh *LicenseHandler) SyncFeatureConsumption(ctx context.Context, featureCod
 	return ld, nil
 }
 
-func (lh *LicenseHandler) UdapteFeatureConsumption(featureCode string, value int, saveLicense bool) (*types.LicenseData, error) {
-	ld, err := lh.LicenseManager.UdapteFeatureConsumption(featureCode, value, saveLicense)
+func (lh *LicenseHandler) UpdateFeatureConsumption(featureCode string, value int, saveLicense bool) (*types.LicenseData, error) {
+	ld, err := lh.LicenseManager.UpdateFeatureConsumption(featureCode, value, saveLicense)
 	if err != nil {
 		return ld, err
 	}

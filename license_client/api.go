@@ -34,7 +34,7 @@ func (c *LicenseClient) ActivateLicense(ctx context.Context, request ActivationR
 	}
 
 	if err := c.verifySignature(body); err != nil {
-		return client.ErrorResponse[core_response.LicenseResponse](&errors.Error{Message: err.Error()})
+		return client.ErrorResponse[core_response.LicenseResponse](err)
 	}
 
 	license_response := client.NewResponse[core_response.LicenseResponse](body, nil)
@@ -50,12 +50,11 @@ func (c *LicenseClient) DeactivateLicense(ctx context.Context, request LicenseRe
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId
 	_, err := c.c.Post(ctx, "deactivate_license", nil, request, nil)
-	if err != nil {
-		return err
-	}
-	return nil
+
+	return err
 }
 
+// it must be floating cloud
 func (c *LicenseClient) CheckLicense(ctx context.Context, request ActivationRequest) client.Response[core_response.CheckResponse] {
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId
@@ -117,7 +116,7 @@ func (c *LicenseClient) GenerateOfflineLicenseRequest(request ActivationRequest,
 	return client.Response[OfflineRequest]{
 		Payload: payload,
 		Value:   generatedRequest,
-		Error:   &errors.Error{Message: err.Error()},
+		Error:   err,
 	}
 }
 
@@ -180,6 +179,7 @@ func (c *LicenseClient) AddFeatureConsumption(ctx context.Context, request Featu
 
 func (c *LicenseClient) CheckLicenseFeature(ctx context.Context, featureCode string, queryParams map[string]string) client.Response[core_response.CheckLicenseFeatureResponse] {
 	body, err := c.c.Get(ctx, "check_license_feature", nil, nil, nil, queryParams)
+	fmt.Println(string(body.Body()))
 	return client.NewResponse[core_response.CheckLicenseFeatureResponse](body, err)
 }
 
@@ -198,11 +198,11 @@ func (c *LicenseClient) TrialKey(ctx context.Context, request TrialLicenseReques
 
 	jsonBytes, err := json.Marshal(request)
 	if err != nil {
-		return client.NewResponse[core_response.TrialKeyResponse](nil, &errors.Error{Message: err.Error()})
+		return client.NewResponse[core_response.TrialKeyResponse](nil, err)
 	}
 	err = json.Unmarshal(jsonBytes, &queryParams)
 	if err != nil {
-		return client.NewResponse[core_response.TrialKeyResponse](nil, &errors.Error{Message: err.Error()})
+		return client.NewResponse[core_response.TrialKeyResponse](nil, err)
 	}
 	body, err2 := c.c.Get(ctx, "trial_key", nil, request, nil, queryParams)
 	return client.NewResponse[core_response.TrialKeyResponse](body, err2)
@@ -214,13 +214,13 @@ func (c *LicenseClient) ProductDetails(ctx context.Context, verifySignature bool
 	body, err := c.c.Get(ctx, "product_details", nil, request, nil, params...)
 	if verifySignature {
 		if err := c.verifySignature(body); err != nil {
-			return client.ErrorResponse[core_response.ProductDetails](&errors.Error{Message: err.Error()})
+			return client.ErrorResponse[core_response.ProductDetails](err)
 		}
 	}
 	return client.NewResponse[core_response.ProductDetails](body, err)
 }
 
-func (c *LicenseClient) TrackDeviceVariables(ctx context.Context, request DeviceVariablesRequest) *errors.Error {
+func (c *LicenseClient) TrackDeviceVariables(ctx context.Context, request DeviceVariablesRequest) error {
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId
 	_, err := c.c.Post(ctx, "track_device_variables", nil, request, nil)
@@ -258,11 +258,11 @@ func (c *LicenseClient) Versions(ctx context.Context, request Version) client.Re
 
 	jsonBytes, err := json.Marshal(request)
 	if err != nil {
-		return client.NewResponse[[]core_response.Version](nil, &errors.Error{Message: err.Error()})
+		return client.NewResponse[[]core_response.Version](nil, err)
 	}
 	err = json.Unmarshal(jsonBytes, &queryParams)
 	if err != nil {
-		return client.NewResponse[[]core_response.Version](nil, &errors.Error{Message: err.Error()})
+		return client.NewResponse[[]core_response.Version](nil, err)
 	}
 	body, err2 := c.c.Get(ctx, "versions", nil, request, nil, queryParams)
 	return client.NewResponse[[]core_response.Version](body, err2)
@@ -281,11 +281,11 @@ func (c *LicenseClient) CustomerLicenseUsers(ctx context.Context, request Custom
 
 	jsonBytes, err := json.Marshal(request)
 	if err != nil {
-		return client.NewResponse[CustomerLicenseUsersResponse](nil, &errors.Error{Message: err.Error()})
+		return client.NewResponse[CustomerLicenseUsersResponse](nil, err)
 	}
 	err = json.Unmarshal(jsonBytes, &queryParams)
 	if err != nil {
-		return client.NewResponse[CustomerLicenseUsersResponse](nil, &errors.Error{Message: err.Error()})
+		return client.NewResponse[CustomerLicenseUsersResponse](nil, err)
 	}
 
 	queryParams["customer"] = queryParams["email"]
@@ -356,7 +356,7 @@ func (c *LicenseClient) LocalLicenseCheck(ctx context.Context, request LocalLice
 
 	lcs_file, err := ds.LoadLicenseOld(request.Product, c.SharedKey)
 	if err != nil {
-		return client.ErrorResponse[core_response.LocalCheckResponse](&errors.Error{Message: err.Error()})
+		return client.ErrorResponse[core_response.LocalCheckResponse](err)
 	}
 
 	product_mismatch := (lcs_file.LicenseResponse.ProductDetails.ShortCode != c.ProductCode)

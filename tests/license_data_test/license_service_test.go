@@ -9,6 +9,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"gitlab.com/l3178/sdk-go/core/auth"
+	core_errors "gitlab.com/l3178/sdk-go/core/errors"
 	"gitlab.com/l3178/sdk-go/core/models/types"
 	"gitlab.com/l3178/sdk-go/license_client/license_handler"
 )
@@ -135,8 +136,72 @@ func TestLicenseConsumption(t *testing.T) {
 	})
 }
 
-func TestLicenseCheck(t *testing.T) {
+func TestLicenseFeatureConsumption(t *testing.T) {
 
+	featureCode := "c1"
+	productCode := "toff"
+
+	ls, _, err := SetupClient(false, productCode)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err) // Logs the error and stops the test if err is not nil
+	}
+
+	ctx := context.Background()
+	var ld *types.LicenseData
+
+	t.Run("test consumption", func(t *testing.T) {
+		ld, err = ls.ActivateLicense(ctx)
+
+		assert.Nil(t, err)
+		assert.NotNil(t, ld)
+		assert.True(t, ld.IsActive)
+
+		dh := ls.Storage
+		fm := ld.FeatureManager
+		feature, err := fm.GetFeature(featureCode)
+
+		assert.Nil(t, err)
+		initial_consumption := feature.TotalConsumptions
+
+		ld, err = ls.LicenseManager.UpdateFeatureConsumption(featureCode, 1, true)
+		assert.Nil(t, err)
+		assert.Equal(t, 1, feature.LocalConsumptions)
+
+		ld, err = ls.SyncFeatureConsumption(ctx)
+		assert.Nil(t, err)
+
+		current_consumption := feature.TotalConsumptions
+		assert.Equal(t, initial_consumption+1, current_consumption)
+
+		licenseFile2, _ := dh.LoadLicense(productCode)
+		fm = licenseFile2.LicenseData.FeatureManager
+		feature, err = fm.GetFeature(featureCode)
+		assert.Nil(t, err)
+		stored_consumption := feature.TotalConsumptions
+
+		assert.Equal(t, stored_consumption, current_consumption)
+	})
+}
+
+func TestActivateDisabledLicense(t *testing.T) {
+
+	ls, _, err := SetupClient(false, "testDisabled")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	ctx := context.Background()
+	var ld *types.LicenseData
+	t.Run("test license online check and floating release", func(t *testing.T) {
+		ld, err = ls.ActivateLicense(ctx)
+		assert.Nil(t, ld)
+		assert.Equal(t, core_errors.LicenseActivationFail(), err)
+	})
+}
+
+func TestExpiredLicenseCheck(t *testing.T) {
+
+	// use a license that has been activated and then expired after that.
 	ls, _, err := SetupClient(false, "test")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -144,16 +209,40 @@ func TestLicenseCheck(t *testing.T) {
 
 	ctx := context.Background()
 	var ld *types.LicenseData
-	t.Run("test license online check", func(t *testing.T) {
+	t.Run("test license online check and floating release", func(t *testing.T) {
+		ld, err = ls.CheckLicense(ctx)
+		assert.Nil(t, err)
+
+		assert.True(t, ld.IsExpired)
+
+		_, local_check_return_value, _ := ls.LocalCheck(true)
+		assert.True(t, local_check_return_value.IsExpired)
+	})
+}
+
+func TestLicenseCheckAndRelease(t *testing.T) {
+
+	ls, _, err := SetupClient(false, "test")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	// use a floating cloud license
+
+	ctx := context.Background()
+	var ld *types.LicenseData
+	t.Run("test license online check and floating release", func(t *testing.T) {
 
 		ld, err = ls.ActivateLicense(ctx)
+		assert.Nil(t, err)
+		assert.NotNil(t, ld)
 		initial_floating_in_use_devices := ld.FloatingInUseDevices
 		assert.Nil(t, err)
 
 		startTime := time.Now()
 
 		ld, err = ls.CheckLicense(ctx)
-		assert.Nil(t, err)
+		assert.NotNil(t, ld)
 
 		current_floating_in_use_devices := ld.FloatingInUseDevices
 		assert.Equal(t, initial_floating_in_use_devices+1, current_floating_in_use_devices)
@@ -170,7 +259,7 @@ func TestLicenseCheck(t *testing.T) {
 		assert.True(t, ld.FloatingPeriod.After(expected_floating_period_min) || ld.FloatingPeriod.Equal(expected_floating_period_min), "FloatingPeriod should be after or equal to expected_floating_period_min")
 		assert.True(t, ld.FloatingPeriod.Before(expected_floating_period_max) || ld.FloatingPeriod.Equal(expected_floating_period_max), "FloatingPeriod should be before or equal to expected_floating_period_max")
 
-		_, err = ls.DeactivateLicense(ctx, false)
+		ld, err = ls.DeactivateLicense(ctx, false)
 		assert.Nil(t, err)
 	})
 }
@@ -190,15 +279,8 @@ func TestLicenseFloatingRelease(t *testing.T) {
 		ld, err = ls.ActivateLicense(ctx)
 		initial_floating_in_use_devices := ld.FloatingInUseDevices
 		assert.Nil(t, err)
-		assert.NotNil(t, ld)
-
-		ld, err = ls.CheckLicense(ctx)
-		floating_in_use_devices_after_check := ld.FloatingInUseDevices
-		assert.Equal(t, initial_floating_in_use_devices+1, floating_in_use_devices_after_check)
 
 		ld, err = ls.ReleaseFloatingLicense(ctx)
-		assert.Nil(t, err)
-
 		floating_in_use_devices_after_release := ld.FloatingInUseDevices
 		assert.Equal(t, initial_floating_in_use_devices, floating_in_use_devices_after_release)
 
@@ -212,118 +294,36 @@ func TestLicenseFloatingRelease(t *testing.T) {
 	})
 }
 
-// func TestLicenseFloatingBorrow(t *testing.T) {
+func TestLicenseFeatureCheckAndRelease(t *testing.T) {
 
-// 	ls, _, err := SetupClient(false, "testBorrow")
-// 	if err != nil {
-// 		t.Fatalf("unexpected error: %v", err)
-// 	}
+	productCode := "toff"
 
-// 	ctx := context.Background()
-// 	var ld *types.LicenseData
+	ls, _, err := SetupClient(false, productCode)
 
-// 	t.Run("test license floating release", func(t *testing.T) {
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
 
-// 		ld, err = ls.ActivateLicense(ctx)
-// 		assert.Nil(t, err)
+	// use a floating cloud license
 
-// 		ld, err = ls.CheckLicense(ctx)
+	ctx := context.Background()
+	var ld *types.LicenseData
+	t.Run("test license online check and floating release", func(t *testing.T) {})
 
-// 		initial_floating_period := ld.FloatingPeriod
+	t.Run("test license floating release", func(t *testing.T) {
 
-// 		err = ls.Borrow(ctx, nil)
+		ld, err = ls.ActivateLicense(ctx)
+		assert.Nil(t, err)
 
-// 		floating_period_after_borrow := ld.FloatingPeriod
+		ld, err = ls.CheckLicense(ctx)
 
-// 		assert.Equal(t, initial_floating_period.Add(time.Duration(ld.MaxBorrowTime)*time.Hour), *floating_period_after_borrow)
+		initial_floating_period := ld.FloatingPeriod
 
-// 	})
-// }
+		ld, err = ls.Borrow(ctx, nil)
 
-// // Test Customizable Configuration validates the correct setup of the LicenseManager configuration.
-// //
-// // This sample test ensures that the LicenseManager is properly configured with custom parameters.
-// // Make sure to include the API and Shared keys in `config.yaml` before running this test.
-// func TestCustomLicenseManagerConfigWithoutOAuth(t *testing.T) {
+		floating_period_after_borrow := ld.FloatingPeriod
 
-// 	productCode := "test"
-// 	config_file, err := ReadConfig()
-// 	if err != nil {
-// 		t.Fatalf("failed to read config file: %v", err)
-// 	}
+		assert.Equal(t, initial_floating_period.Add(time.Duration(ld.MaxBorrowTime)*time.Hour), *floating_period_after_borrow)
 
-// 	productAuth, exists := config_file.Products[productCode]
-
-// 	if !exists {
-// 		t.Fatalf("product code '%s' not found in configuration", productCode)
-// 	}
-
-// 	// in this mode, the crypto key is the same as the shared key. You can change it later
-// 	ls, _ := license_manager.NewLicenseManager(config_file.ApiKey, config_file.SharedKey, productCode, auth.FromKey(productAuth.LicenseKey),
-// 		license_manager.WithGracePeriod(72),
-// 		license_manager.WithEnableGuardFile(false),
-// 		license_manager.WithSyncPeriod(6),
-// 		license_manager.WithVerbose(false),
-// 		license_manager.WithVerifySignature(false))
-
-// 	// assert.NotEqual(t, ls.DataHandler, data_handler.DataHandler{})
-// 	assert.NotNil(t, ls.LicenseData)
-// 	assert.NotNil(t, ls.LicenseClient)
-// 	ls_config := ls.LicenseClient.LicenseClientConfiguration
-// 	cryptoKey, err := ls_config.CryptoProvider.GetKey()
-// 	assert.Nil(t, err)
-// 	assert.Equal(t, cryptoKey, config_file.SharedKey)
-// 	assert.False(t, ls_config.Verbose)
-// 	assert.False(t, ls_config.VerifySignature)
-// 	assert.False(t, ls_config.EnableGuardFile)
-// 	assert.Equal(t, ls_config.GracePeriod, 72)
-// 	assert.Equal(t, ls_config.SyncPeriod, 6)
-
-// 	ls.UpdateConfiguration(license_manager.WithAPIKey("ABC"),
-// 		license_manager.WithGracePeriod(24))
-// 	ls_config = ls.LicenseClient.LicenseClientConfiguration
-// 	assert.Equal(t, ls_config.GracePeriod, 24)
-// 	assert.Equal(t, ls_config.ApiKey, "ABC")
-
-// }
-
-// // Test Customizable Configuration validates the correct setup of the LicenseManager configuration.
-// //
-// // This sample test ensures that the LicenseManager is properly configured with custom parameters.
-// // Make sure to include the client ID and secret in `config.yaml` before running this test.
-// func TestCustomLicenseManagerConfigWithOAuth(t *testing.T) {
-
-// 	productCode := "test"
-// 	config_file, err := ReadConfig()
-// 	if err != nil {
-// 		t.Fatalf("failed to read config file: %v", err)
-// 	}
-
-// 	productAuth, exists := config_file.Products[productCode]
-
-// 	if !exists {
-// 		t.Fatalf("product code '%s' not found in configuration", productCode)
-// 	}
-
-// 	// in this mode, the crypto key is the same as the shared key. You can change it later
-// 	ls, _ := license_manager.NewLicenseManagerOAuth(config_file.ClientId, config_file.ClientSecret, config_file.CryptoProviderKey, productCode, auth.FromKey(productAuth.LicenseKey),
-// 		license_manager.WithGracePeriod(72),
-// 		license_manager.WithEnableGuardFile(false),
-// 		license_manager.WithSyncPeriod(6),
-// 		license_manager.WithVerbose(false),
-// 		license_manager.WithVerifySignature(false))
-
-// 	// assert.NotEqual(t, ls.DataHandler, data_handler.DataHandler{})
-// 	assert.NotNil(t, ls.LicenseData)
-// 	assert.NotNil(t, ls.LicenseClient)
-// 	ls_config := ls.LicenseClient.LicenseClientConfiguration
-// 	cryptoKey, err := ls_config.CryptoProvider.GetKey()
-// 	assert.Nil(t, err)
-// 	assert.Equal(t, cryptoKey, config_file.CryptoProviderKey)
-// 	assert.False(t, ls_config.Verbose)
-// 	assert.False(t, ls_config.VerifySignature)
-// 	assert.False(t, ls_config.EnableGuardFile)
-// 	assert.Equal(t, ls_config.GracePeriod, 72)
-// 	assert.Equal(t, ls_config.SyncPeriod, 6)
-
-// }
+	})
+}

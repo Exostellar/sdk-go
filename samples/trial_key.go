@@ -10,7 +10,7 @@ import (
 // This sample uses the deprecated functions for offline license activation.
 // These modules were not updated to support OAuth
 func ExampleTrialKey(useOAuth bool, productCode string) error {
-	ls, _, err := SetupClient(useOAuth, productCode)
+	lh, err := SetupLicenseHandler(useOAuth, productCode)
 	if err != nil {
 		return fmt.Errorf("unexpected error: %v", err)
 	}
@@ -21,7 +21,7 @@ func ExampleTrialKey(useOAuth bool, productCode string) error {
 		City:      "vancouver",
 	}
 
-	ld, err := ls.GetTrialKey(customer, "")
+	ld, err := lh.GetTrialKey(customer, "")
 	if err != nil {
 		return err
 	}

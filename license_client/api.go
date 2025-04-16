@@ -245,6 +245,7 @@ func (c *LicenseClient) FloatingRelease(ctx context.Context, request LicenseRequ
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId
 	_, err := c.c.Post(ctx, "floating/release", nil, request, nil)
+
 	return err
 }
 

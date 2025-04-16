@@ -267,7 +267,6 @@ func (ls *LicenseManager) validate() error {
 // 2. Creates a license activation request using the stored credentials.
 // 3. Sends the request to the LicenseSpring server and retrieves the license data.
 // 4. Updates the local license data and sets default values.
-// 5. Saves the updated license information to the local license file.
 //
 // Parameters:
 // - ctx: Context for managing request lifecycle.
@@ -305,18 +304,12 @@ func (ls *LicenseManager) ActivateLicense(ctx context.Context) (*types.LicenseDa
 		return nil, core_errors.LicenseDataCreationFailed()
 	}
 
-	// // Save the license data to storage
-	// err = ls.DataHandler.SaveLicense(ld)
-	// if err != nil {
-	// 	return nil, errors.LicenseDataStorageFailed()
-	// }
-
 	return ld, nil
 }
 
 // DeactivateLicense sends a request to the LicenseSpring API to deactivate the license.
 // If the deactivation is successful, it updates the license data, decrements the activation count,
-// and saves the changes to the local license file.
+// and then returns the license data.
 //
 // If `removeLocalData` is set to true, the function also removes the license data from local storage.
 //
@@ -786,10 +779,6 @@ func (ls *LicenseManager) ReleaseFloatingLicense(ctx context.Context) (*types.Li
 
 	// Manually revoke the floating license locally
 	ld.RevokeFloatingLicense()
-	// err = ls.DataHandler.SaveLicense(ld)
-	// if err != nil {
-	// 	return ld, fmt.Errorf("failed to store license: %w", err)
-	// }
 
 	return ld, err
 }
@@ -802,7 +791,6 @@ func (ls *LicenseManager) ReleaseFloatingLicense(ctx context.Context) (*types.Li
 // 3. If `borrowed_until` is nil, sets the borrow time to the maximum allowed borrow duration.
 // 4. Sends a borrow request to the LicenseSpring API with the specified `borrowed_until` time.
 // 5. Updates the local license data with the new floating period and marks the license as borrowed.
-// 6. Saves the updated license data.
 //
 // Parameters:
 // - ctx: Context for managing the request lifecycle.
@@ -1373,9 +1361,9 @@ func (ls *LicenseManager) GetOfflineDeactivateData(localConsumptions int, custom
 // Returns:
 // - string: The file path where the deactivation request was stored.
 // - error: An error if validation, license update, or file storage fails.
-func (ls *LicenseManager) DeactivateOffline(customFilePath string) (*types.LicenseData, string, error) {
+func (ls *LicenseManager) DeactivateOffline(customFilePath string) (*types.LicenseData, *types.OfflineActivationData, string, error) {
 	if err := ls.validate(); err != nil {
-		return nil, "", err
+		return nil, nil, "", err
 	}
 
 	ld := ls.LicenseData
@@ -1393,7 +1381,7 @@ func (ls *LicenseManager) DeactivateOffline(customFilePath string) (*types.Licen
 
 	offlineDeactivationData, err := ls.GetOfflineDeactivateData(ld.LocalConsumptions, nil)
 	if err != nil {
-		return ld, "", fmt.Errorf("failed to get offline deactivation data: %w", err)
+		return ld, nil, "", fmt.Errorf("failed to get offline deactivation data: %w", err)
 	}
 
 	conf := ls.LicenseClient.LicenseClientConfiguration
@@ -1401,12 +1389,12 @@ func (ls *LicenseManager) DeactivateOffline(customFilePath string) (*types.Licen
 	// Store the offline deactivation request
 	path, err := ls.SaveOfflineRequest(offlineDeactivationData, customFilePath, offlineDeactivationData.IsActivation, conf.SharedKey)
 	if err != nil {
-		return ld, "", fmt.Errorf("failed to save the offline request: %w", err)
+		return ld, nil, "", fmt.Errorf("failed to save the offline request: %w", err)
 	}
 
 	fmt.Printf("Created offline deactivation request file at path: %s\n", path)
 
-	return ld, path, err
+	return ld, &offlineDeactivationData, path, err
 }
 
 // OfflineUpdate processes an offline refresh file to update the local license data.
@@ -1666,21 +1654,6 @@ func (ls *LicenseManager) ReleaseFloatingLicenseFeature(ctx context.Context, fea
 	// }
 	return ls.LicenseData, nil
 }
-
-// // --- load current license --- //
-
-// // GetCurrentLicense
-// func (ls *LicenseManager) GetCurrentLicense() (*types.LicenseData, error) {
-// 	productCode := ls.LicenseClient.LicenseClientConfiguration.ProductCode
-
-// 	lcs_file, err := ls.DataHandler.LoadLicense(productCode)
-// 	if err != nil {
-// 		return nil, fmt.Errorf("failed to load license: %w", err)
-// 	}
-// 	ls.LicenseData = lcs_file.LicenseData
-
-// 	return ls.LicenseData, nil
-// }
 
 // --- air gap --- //
 

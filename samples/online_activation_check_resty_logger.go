@@ -14,21 +14,21 @@ func (fl *CustomLogger) Errorf(format string, v ...interface{}) {}
 func (fl *CustomLogger) Warnf(format string, v ...interface{})  {}
 
 func ExampleOnlineActivationWithCustomLogger(useOAuth bool, productCode string) error {
-	ls, _, err := SetupClientWtithRestyCustom(useOAuth, productCode)
+	lh, err := SetupLicenseHandlerWtithRestyCustom(useOAuth, productCode)
 	if err != nil {
 		return fmt.Errorf("unexpected error: %v", err)
 	}
 
 	ctx := context.Background()
 	var ld *types.LicenseData
-	ld, err = ls.ActivateLicense(ctx)
+	ld, err = lh.ActivateLicense(ctx)
 	if err != nil {
 		return err
 	}
 	fmt.Println("License Data obtained from Activation: ")
 	PrintlnModule(ld)
 
-	new_ld, err := ls.CheckLicense(ctx)
+	new_ld, err := lh.CheckLicense(ctx)
 	fmt.Println("License Data obtained from License Check: ")
 	PrintlnModule(new_ld)
 	if err != nil {
@@ -36,7 +36,7 @@ func ExampleOnlineActivationWithCustomLogger(useOAuth bool, productCode string) 
 		return err
 	}
 
-	ld, local_resp, err := ls.LocalCheck(true)
+	ld, local_resp, err := lh.LocalCheck(true)
 	fmt.Println("Local Check Response: ", local_resp)
 
 	return nil

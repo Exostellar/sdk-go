@@ -335,6 +335,9 @@ func (ld *LicenseData) ValidityWithGracePeriod() *time.Time {
 		extendedValidity := ld.ValidityPeriod.Add(time.Duration(ld.SubscriptionGracePeriod) * time.Hour).UTC()
 		return &extendedValidity
 	}
+	if ld.ValidityPeriod == nil {
+		return nil
+	}
 	extendedValidity := ld.ValidityPeriod.UTC()
 	return &extendedValidity
 }
@@ -364,7 +367,9 @@ func (ld *LicenseData) UpdateFloatingPeriodBorrowed(borrowedUntil time.Time) {
 func (ld *LicenseData) RevokeFloatingLicense() {
 	ld.FloatingPeriod = &time.Time{}
 	ld.SetBorrowed(false)
-	ld.FloatingInUseDevices--
+	if ld.FloatingInUseDevices > 0 {
+		ld.FloatingInUseDevices--
+	}
 }
 
 // DecrementTimesActivated reduces the TimesActivated count by one after a successful deactivation.

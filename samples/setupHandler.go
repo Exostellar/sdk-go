@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	"gitlab.com/l3178/sdk-go/core/auth"
-	"gitlab.com/l3178/sdk-go/core/models/types"
 	"gitlab.com/l3178/sdk-go/license_client/license_handler"
 )
 
@@ -32,17 +31,21 @@ import (
 // )
 //
 
-func SetupClient(useOAuth bool, productCode string) (*license_handler.LicenseHandler, *types.LicenseData, error) {
+// in the samples provided in this repo, we are using a config.yaml file to store our configurations
+// including keys and oauth credentials, etc, and also license credentials. So, you will first put
+// the license credentials in the config file and then spcifiy in this function the product code of the license
+// that you want to work with in this sample.
+func SetupLicenseHandler(useOAuth bool, productCode string) (*license_handler.LicenseHandler, error) {
 
 	config_file, err := ReadConfig()
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
 	productAuth, exists := config_file.Products[productCode]
 
 	if !exists {
-		return nil, nil, fmt.Errorf("product code '%s' not found in configuration", productCode)
+		return nil, fmt.Errorf("product code '%s' not found in configuration", productCode)
 	}
 
 	c := license_handler.LicenseHandlerConfig{
@@ -53,40 +56,47 @@ func SetupClient(useOAuth bool, productCode string) (*license_handler.LicenseHan
 		OAuth:       useOAuth,
 	}
 
-	lh, _ := license_handler.NewLicenseHandler(c)
+	lh, err := license_handler.NewLicenseHandler(c)
 
-	license_data := lh.LicenseManager.LicenseData
+	if err != nil {
+		return nil, err
+	}
 
-	return lh, license_data, nil
+	return lh, nil
 
 }
 
-func SetupClientWtithRestyCustom(useOAuth bool, productCode string) (*license_handler.LicenseHandler, *types.LicenseData, error) {
+func SetupLicenseHandlerWtithRestyCustom(useOAuth bool, productCode string) (*license_handler.LicenseHandler, error) {
 
 	config_file, err := ReadConfig()
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
 	productAuth, exists := config_file.Products[productCode]
 
 	if !exists {
-		return nil, nil, fmt.Errorf("product code '%s' not found in configuration", productCode)
+		return nil, fmt.Errorf("product code '%s' not found in configuration", productCode)
 	}
 
 	c := license_handler.LicenseHandlerConfig{
-		ApiKey:      config_file.ApiKey,
-		SharedKey:   config_file.SharedKey,
-		ProductCode: productCode,
-		AuthData:    auth.FromKey(productAuth.LicenseKey),
-		OAuth:       useOAuth,
+		ApiKey:            config_file.ApiKey,
+		SharedKey:         config_file.SharedKey,
+		ClientId:          config_file.ClientId,
+		ClientSecret:      config_file.ClientSecret,
+		CryptoProviderKey: config_file.CryptoProviderKey,
+		ProductCode:       productCode,
+		AuthData:          auth.FromKey(productAuth.LicenseKey),
+		OAuth:             useOAuth,
 	}
 
-	lh, _ := license_handler.NewLicenseHandler(c)
+	lh, err := license_handler.NewLicenseHandler(c)
 
-	license_data := lh.LicenseManager.LicenseData
+	if err != nil {
+		return nil, err
+	}
 
-	return lh, license_data, nil
+	return lh, nil
 
 }
 

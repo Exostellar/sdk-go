@@ -7,41 +7,79 @@ import (
 	"gitlab.com/l3178/sdk-go/core/models/types"
 )
 
-func ExampleOnlineFeatureConsumption(useOAuth bool, productCode, feature string, value int) error {
-	ls, _, err := SetupClient(useOAuth, productCode)
+// ExampleOnlineConsumptionFeature demonstrates how to use consumption-based features.
+// It shows how to:
+//   - Add local consumption to a feature
+//   - Sync consumption with the LicenseSpring server
+//   - Reverse the consumption
+//
+// Make sure the target feature supports consumption and has enough available balance.
+// If you're planning to have negative values for consumption, ensure that negative values are allowed
+// in the feature configuration on the LicenseSpring platform.
+func ExampleOnlineConsumptionFeature(useOAuth bool, productCode, featureCode string) error {
+	// Step 1: Initialize the license handler for the given product.
+	lh, err := SetupLicenseHandler(useOAuth, productCode)
 	if err != nil {
-		return fmt.Errorf("unexpected error: %v", err) // Logs the error and stops the test if err is not nil
+		return fmt.Errorf("license handler setup error: %v", err)
 	}
+
 	ctx := context.Background()
 	var ld *types.LicenseData
-	ld, err = ls.ActivateLicense(ctx)
+
+	// Step 2: Activate the license.
+	ld, err = lh.ActivateLicense(ctx)
 	if err != nil {
 		return err
 	}
-	fmt.Println("License Data obtained from Activation: ")
+	fmt.Println("License Data obtained from Activation:")
 	PrintlnModule(ld)
 
-	err = ls.LicenseManager.LicenseData.UpdateFeatureConsumption(feature, value)
-	fmt.Println("error:")
-	fmt.Println(err)
+	// Step 3: Add local consumption to the feature (e.g., simulate usage).
+	// This updates only the local copy of the license data — it’s not yet synced with the server.
+	ld, err = lh.UpdateFeatureConsumption(featureCode, 1, true)
+	if err != nil {
+		return err
+	}
 
-	ld, err = ls.SyncFeatureConsumption(ctx)
+	feature := ld.GetFeature(featureCode)
+	t := feature.TotalConsumptions
+	l := feature.LocalConsumptions
+	fmt.Printf("Before Sync:\n  Total Consumptions: %d\n  Local Consumptions: %d\n", t, l)
 
-	fmt.Println("error:")
-	fmt.Println(err)
+	// Step 4: Sync the local consumptions with the LicenseSpring server.
+	// This updates the platform and resets local consumption to zero.
+	// The feature code input in optional.
+	// If you pass no feature code, all consumption features will be synced.
+	// Otherwise, you can input as many string as needed.
+	ld, err = lh.SyncFeatureConsumption(ctx, featureCode)
+	if err != nil {
+		return err
+	}
+	feature = ld.GetFeature(featureCode)
+	t = feature.TotalConsumptions
+	l = feature.LocalConsumptions
+	fmt.Printf("After Sync:\n  Total Consumptions: %d\n  Local Consumptions: %d\n", t, l)
 
-	fmt.Println("License Data After Feature Consumption Sync: ")
-	PrintlnModule(ld)
+	// Step 5: Reverse the consumption by applying a negative value locally.
+	ld, err = lh.UpdateFeatureConsumption(featureCode, -1, true)
+	if err != nil {
+		return err
+	}
 
-	dh := ls.Storage
+	feature = ld.GetFeature(featureCode)
+	t = feature.TotalConsumptions
+	l = feature.LocalConsumptions
+	fmt.Printf("Before Final Sync (After Rollback Attempt):\n  Total Consumptions: %d\n  Local Consumptions: %d\n", t, l)
 
-	licenseFile, _ := dh.LoadLicense(productCode)
-
-	stored_ld := licenseFile.LicenseData
-
-	fmt.Println("License Data stored in the license file: ")
-	PrintlnModule(stored_ld)
+	// Step 6: Sync again to apply the rollback to the cloud.
+	ld, err = lh.SyncFeatureConsumption(ctx, featureCode)
+	if err != nil {
+		return err
+	}
+	feature = ld.GetFeature(featureCode)
+	t = feature.TotalConsumptions
+	l = feature.LocalConsumptions
+	fmt.Printf("After Final Sync:\n  Total Consumptions: %d\n  Local Consumptions: %d\n", t, l)
 
 	return nil
-
 }

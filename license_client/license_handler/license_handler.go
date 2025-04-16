@@ -148,6 +148,19 @@ func (lh *LicenseHandler) SetLicenseManager(manager *license_manager.LicenseMana
 	lh.LicenseManager = manager
 }
 
+// ActivateLicense activates a license using the credentials stored in the LicenseManager configuration.
+// These credentials must be set up before calling this function.
+//
+// This function:
+// 1. Calls ActivateLicense in LicenseManger and gets the response LicenseData
+// 5. Saves the updated license information to the local license file.
+//
+// Parameters:
+// - ctx: Context for managing request lifecycle.
+//
+// Returns:
+// - *types.LicenseData: The activated license data if successful.
+// - error: An error if activation fails.
 func (lh *LicenseHandler) ActivateLicense(ctx context.Context) (*types.LicenseData, error) {
 	ld, err := lh.LicenseManager.ActivateLicense(ctx)
 	if err != nil {
@@ -161,6 +174,18 @@ func (lh *LicenseHandler) ActivateLicense(ctx context.Context) (*types.LicenseDa
 	return ld, nil
 }
 
+// DeactivateLicense sends a request to the LicenseSpring API to deactivate the license.
+// If the deactivation is successful, it updates the license data, decrements the activation count,
+// and saves the changes to the local license file.
+//
+// If `removeLocalData` is set to true, the function also removes the license data from local storage.
+//
+// Parameters:
+// - ctx: Context for managing request lifecycle.
+// - removeLocalData: If true, removes the license data from local storage.
+//
+// Returns:
+// - error: An error if the deactivation or local data removal fails.
 func (lh *LicenseHandler) DeactivateLicense(ctx context.Context, removeLocalData bool) (*types.LicenseData, error) {
 
 	ld, err := lh.LicenseManager.DeactivateLicense(ctx, removeLocalData)
@@ -182,6 +207,23 @@ func (lh *LicenseHandler) DeactivateLicense(ctx context.Context, removeLocalData
 	return ld, nil
 }
 
+// CheckLicense verifies the validity of the license by communicating with the LicenseSpring API.
+// It first synchronizes usage consumption with the server, then sends a license validation request.
+//
+// This function:
+//  1. Calls the LicenseManger.CheckLicense which
+//     a. Resets the grace period (if applicable).
+//     b. Updates the license status.
+//     c. Updates the floating license status.
+//     d. Saves the updated license data to local storage.
+//  2. Stores the new license data.
+//
+// Parameters:
+// - ctx: Context for managing request lifecycle.
+//
+// Returns:
+// - *types.LicenseData: Updated license data if successful.
+// - error: An error if the check fails.
 func (lh *LicenseHandler) CheckLicense(ctx context.Context) (*types.LicenseData, error) {
 	ld, err := lh.LicenseManager.CheckLicense(ctx)
 	if ld != nil {
@@ -308,6 +350,18 @@ func (lh *LicenseHandler) UpdateConsumption(consumption int) (*types.LicenseData
 	return ld, nil
 }
 
+// ReleaseFloatingLicense is used to release a floating slot from a floating license.
+// This function:
+//  1. Calls the licenseManager's ReleaseFloatingLicense() which:
+//     a. Sends a request to the LicenseSpring API's floating release endpoint.
+//     b. If the release is successful, the function manually revokes the floating license locally by decrementing
+//  2. Stores the license data
+//
+// Parameters:
+// - ctx: Context for managing the request lifecycle.
+//
+// Returns:
+// - error: An error if the release request or local license update fails.
 func (lh *LicenseHandler) ReleaseFloatingLicense(ctx context.Context) (*types.LicenseData, error) {
 	ld, err := lh.LicenseManager.ReleaseFloatingLicense(ctx)
 	if err != nil {
@@ -321,6 +375,21 @@ func (lh *LicenseHandler) ReleaseFloatingLicense(ctx context.Context) (*types.Li
 	return ld, nil
 }
 
+// Borrow requests an extension of a floating license's validity period and updates the local license file.
+//
+// This function:
+//  1. Calls license Manager's Borrow which:
+//     a. If `borrowed_until` is nil, sets the borrow time to the maximum allowed borrow duration.
+//     b. Sends a borrow request to the LicenseSpring API with the specified `borrowed_until` time.
+//     c. Updates the local license data with the new floating period and marks the license as borrowed.
+//  2. Saves the updated license data.
+//
+// Parameters:
+// - ctx: Context for managing the request lifecycle.
+// - borrowed_until: The time until which the license should be borrowed. If nil, the maximum borrow duration is used.
+//
+// Returns:
+// - error: An error if validation, API request, or saving the license fails.
 func (lh *LicenseHandler) Borrow(ctx context.Context, borrowed_until *time.Time) (*types.LicenseData, error) {
 	ld, err := lh.LicenseManager.Borrow(ctx, borrowed_until)
 	if err != nil {
@@ -334,6 +403,21 @@ func (lh *LicenseHandler) Borrow(ctx context.Context, borrowed_until *time.Time)
 	return ld, nil
 }
 
+// BorrowHoursAndDays calculates a borrow expiration time based on the provided hours and days, then calls `Borrow`.
+//
+// This function:
+//  1. Calls license Manager's BorrowHoursAndDays which:
+//     a. Converts the provided hours and days into a valid `time.Time` value representing the borrow expiration.
+//     b. Calls the `Borrow` function with the calculated expiration time.
+//  2. Saves the updated license data.
+//
+// Parameters:
+// - ctx: Context for managing the request lifecycle.
+// - hours: Number of hours to borrow the license.
+// - days: Number of days to borrow the license.
+//
+// Returns:
+// - error: An error if the input values are invalid or if the `Borrow` function fails.
 func (lh *LicenseHandler) BorrowHoursAndDays(ctx context.Context, hours, days int) (*types.LicenseData, error) {
 	ld, err := lh.LicenseManager.BorrowHoursAndDays(ctx, hours, days)
 	if err != nil {
@@ -347,6 +431,9 @@ func (lh *LicenseHandler) BorrowHoursAndDays(ctx context.Context, hours, days in
 	return ld, nil
 }
 
+// LocalCheck validates various criteria in the current license data and returns a struct
+// containing the results of each check as individual fields.
+// it calls the licenseManger.LocalCheck and then stores the resutl into the storage.
 func (lh *LicenseHandler) LocalCheck(verifySignature bool) (*types.LicenseData, core_response.LocalCheckResponse, error) {
 	ld, resp := lh.LicenseManager.LocalCheck(verifySignature)
 	s := lh.Storage
@@ -370,17 +457,17 @@ func (lh *LicenseHandler) SendDeviceVariables(ctx context.Context) (*types.Licen
 	return ld, nil
 }
 
-func (lh *LicenseHandler) DeactivateOffline(customFilePath string) (*types.LicenseData, string, error) {
-	ld, path, err := lh.LicenseManager.DeactivateOffline(customFilePath)
+func (lh *LicenseHandler) DeactivateOffline(customFilePath string) (*types.LicenseData, *types.OfflineActivationData, string, error) {
+	ld, req, path, err := lh.LicenseManager.DeactivateOffline(customFilePath)
 	if err != nil {
-		return ld, path, err
+		return ld, req, path, err
 	}
 	s := lh.Storage
 	err = s.SaveLicense(ld)
 	if err != nil {
-		return nil, "", errors.LicenseDataStorageFailed()
+		return nil, nil, "", errors.LicenseDataStorageFailed()
 	}
-	return ld, path, nil
+	return ld, req, path, nil
 }
 
 func (lh *LicenseHandler) OfflineUpdate(path string, resetConsumption bool) (*types.LicenseData, error) {
@@ -452,7 +539,10 @@ func (lh *LicenseHandler) ReleaseFloatingLicenseFeature(ctx context.Context, fea
 	return ld, nil
 }
 
-// GetCurrentLicense
+// GetCurrentLicense uses the storage object in licenseHandler to load the license whose product code is inside
+// licenseManger's configuration data, and is stored in the storage. So, in this function, we get the location
+// associated to that license and then, load it into the memory and licenseHandler and continue working.
+// this funciton can be used to load the license into the memory upon restarting the application.
 func (lh *LicenseHandler) GetCurrentLicense() (*types.LicenseData, error) {
 	productCode := lh.LicenseManager.LicenseClient.LicenseClientConfiguration.ProductCode
 

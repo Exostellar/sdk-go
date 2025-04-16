@@ -11,13 +11,13 @@ import (
 // This sample uses the deprecated functions for offline license activation.
 // These modules were not updated to support OAuth
 func ExampleGetVersions(useOAuth bool, productCode string) error {
-	ls, _, err := SetupClient(useOAuth, productCode)
+	lh, err := SetupLicenseHandler(useOAuth, productCode)
 	if err != nil {
 		return fmt.Errorf("unexpected error: %v", err)
 	}
 
 	ctx := context.Background()
-	ld, err := ls.ActivateLicense(ctx)
+	ld, err := lh.ActivateLicense(ctx)
 	if err != nil {
 		return err
 	}
@@ -29,7 +29,7 @@ func ExampleGetVersions(useOAuth bool, productCode string) error {
 		Channel:     "prod",
 	}
 
-	versionsList, err := ls.GetVersionList(ctx, filter)
+	versionsList, err := lh.GetVersionList(ctx, filter)
 	if err != nil {
 		return err
 	}

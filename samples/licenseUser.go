@@ -11,7 +11,8 @@ import (
 // This sample uses the deprecated functions for offline license activation.
 // These modules were not updated to support OAuth
 func ExampleLicenseUser(useOAuth bool, productCode, email string) error {
-	ls, _, err := SetupClient(useOAuth, productCode)
+	lh, err := SetupLicenseHandler(useOAuth, productCode)
+
 	if err != nil {
 		return fmt.Errorf("unexpected error: %v", err)
 	}
@@ -20,7 +21,7 @@ func ExampleLicenseUser(useOAuth bool, productCode, email string) error {
 		Email: email,
 	}
 
-	lu, err := ls.GetLicenseUsers(context.Background(), customer)
+	lu, err := lh.GetLicenseUsers(context.Background(), customer)
 	if err != nil {
 		return err
 	}

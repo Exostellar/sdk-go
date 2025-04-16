@@ -8,13 +8,14 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"gitlab.com/l3178/sdk-go/core/auth"
 	core_errors "gitlab.com/l3178/sdk-go/core/errors"
 	"gitlab.com/l3178/sdk-go/core/models/types"
 	"gitlab.com/l3178/sdk-go/license_client/license_handler"
 )
 
-func SetupClient(useOAuth bool, productCode string) (*license_handler.LicenseHandler, *types.LicenseData, error) {
+func SetupHandler(useOAuth bool, productCode string) (*license_handler.LicenseHandler, *types.LicenseData, error) {
 
 	config_file, err := ReadConfig()
 	if err != nil {
@@ -28,11 +29,14 @@ func SetupClient(useOAuth bool, productCode string) (*license_handler.LicenseHan
 	}
 
 	c := license_handler.LicenseHandlerConfig{
-		ApiKey:      config_file.ApiKey,
-		SharedKey:   config_file.SharedKey,
-		ProductCode: productCode,
-		AuthData:    auth.FromKey(productAuth.LicenseKey),
-		OAuth:       useOAuth,
+		ApiKey:            config_file.ApiKey,
+		SharedKey:         config_file.SharedKey,
+		ClientId:          config_file.ClientId,
+		ClientSecret:      config_file.ClientSecret,
+		CryptoProviderKey: config_file.CryptoProviderKey,
+		ProductCode:       productCode,
+		AuthData:          auth.FromKey(productAuth.LicenseKey),
+		OAuth:             useOAuth,
 	}
 
 	lh, _ := license_handler.NewLicenseHandler(c)
@@ -45,7 +49,7 @@ func SetupClient(useOAuth bool, productCode string) (*license_handler.LicenseHan
 
 func TestActivateLicense(t *testing.T) {
 
-	ls, _, err := SetupClient(false, "test")
+	ls, _, err := SetupHandler(false, "test")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -100,7 +104,7 @@ func TestActivateLicense(t *testing.T) {
 // go test ./tests/license_data_test/license_manager_test.go -count=1 -v
 func TestLicenseConsumption(t *testing.T) {
 
-	ls, _, err := SetupClient(false, "testConsumption")
+	ls, _, err := SetupHandler(false, "testConsumption")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err) // Logs the error and stops the test if err is not nil
 	}
@@ -141,7 +145,7 @@ func TestLicenseFeatureConsumption(t *testing.T) {
 	featureCode := "c1"
 	productCode := "toff"
 
-	ls, _, err := SetupClient(false, productCode)
+	ls, _, err := SetupHandler(false, productCode)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err) // Logs the error and stops the test if err is not nil
 	}
@@ -185,7 +189,7 @@ func TestLicenseFeatureConsumption(t *testing.T) {
 
 func TestActivateDisabledLicense(t *testing.T) {
 
-	ls, _, err := SetupClient(false, "testDisabled")
+	ls, _, err := SetupHandler(false, "testDisabled")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -202,7 +206,7 @@ func TestActivateDisabledLicense(t *testing.T) {
 func TestExpiredLicenseCheck(t *testing.T) {
 
 	// use a license that has been activated and then expired after that.
-	ls, _, err := SetupClient(false, "test")
+	ls, _, err := SetupHandler(false, "test")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -222,7 +226,7 @@ func TestExpiredLicenseCheck(t *testing.T) {
 
 func TestLicenseCheckAndRelease(t *testing.T) {
 
-	ls, _, err := SetupClient(false, "test")
+	ls, _, err := SetupHandler(false, "test")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -259,37 +263,15 @@ func TestLicenseCheckAndRelease(t *testing.T) {
 		assert.True(t, ld.FloatingPeriod.After(expected_floating_period_min) || ld.FloatingPeriod.Equal(expected_floating_period_min), "FloatingPeriod should be after or equal to expected_floating_period_min")
 		assert.True(t, ld.FloatingPeriod.Before(expected_floating_period_max) || ld.FloatingPeriod.Equal(expected_floating_period_max), "FloatingPeriod should be before or equal to expected_floating_period_max")
 
-		ld, err = ls.DeactivateLicense(ctx, false)
-		assert.Nil(t, err)
-	})
-}
-
-func TestLicenseFloatingRelease(t *testing.T) {
-
-	ls, _, err := SetupClient(false, "test")
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-
-	ctx := context.Background()
-	var ld *types.LicenseData
-
-	t.Run("test license floating release", func(t *testing.T) {
-
-		ld, err = ls.ActivateLicense(ctx)
-		initial_floating_in_use_devices := ld.FloatingInUseDevices
-		assert.Nil(t, err)
-
 		ld, err = ls.ReleaseFloatingLicense(ctx)
 		floating_in_use_devices_after_release := ld.FloatingInUseDevices
 		assert.Equal(t, initial_floating_in_use_devices, floating_in_use_devices_after_release)
 
-		dh := ls.Storage
-		licenseFile, _ := dh.LoadLicense("test")
-		stored_floating_in_use_devices := licenseFile.LicenseData.FloatingInUseDevices
+		licenseFile, _ = dh.LoadLicense("test")
+		stored_floating_in_use_devices = licenseFile.LicenseData.FloatingInUseDevices
 		assert.Equal(t, stored_floating_in_use_devices, floating_in_use_devices_after_release)
 
-		_, err = ls.DeactivateLicense(ctx, false)
+		ld, err = ls.DeactivateLicense(ctx, false)
 		assert.Nil(t, err)
 	})
 }
@@ -298,7 +280,7 @@ func TestLicenseFeatureCheckAndRelease(t *testing.T) {
 
 	productCode := "toff"
 
-	ls, _, err := SetupClient(false, productCode)
+	lh, ld, err := SetupHandler(false, productCode)
 
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -307,23 +289,116 @@ func TestLicenseFeatureCheckAndRelease(t *testing.T) {
 	// use a floating cloud license
 
 	ctx := context.Background()
-	var ld *types.LicenseData
-	t.Run("test license online check and floating release", func(t *testing.T) {})
+	t.Run("test license online check and floating release", func(t *testing.T) {
 
-	t.Run("test license floating release", func(t *testing.T) {
+		featureCode := "cf"
+		ld, err = lh.ActivateLicense(ctx)
+		assert.Nil(t, err)
+		assert.NotNil(t, ld)
+		fm := ld.FeatureManager
+		feature, err := fm.GetFeature(featureCode)
+
+		assert.Nil(t, err)
+		initial_floating_in_use_count := feature.FloatingInUseCount
+		assert.Nil(t, err)
+
+		startTime := time.Now()
+
+		ld, err = lh.CheckLicenseFeature(ctx, featureCode)
+		assert.Nil(t, err)
+		current_floating_in_use_count := feature.FloatingInUseCount
+		assert.Equal(t, initial_floating_in_use_count+1, current_floating_in_use_count)
+
+		dh := lh.Storage
+		licenseFile, _ := dh.LoadLicense(productCode)
+		fm = licenseFile.LicenseData.FeatureManager
+		feature, err = fm.GetFeature(featureCode)
+		assert.Nil(t, err)
+		stored_floating_in_use_count := feature.FloatingInUseCount
+		assert.Equal(t, stored_floating_in_use_count, current_floating_in_use_count)
+
+		endTime := time.Now()
+		expected_floating_period_min := startTime.Add(time.Duration(feature.FloatingTimeout) * time.Minute)
+		expected_floating_period_max := endTime.Add(time.Duration(feature.FloatingTimeout) * time.Minute)
+		assert.True(t, feature.FloatingEndDateTime.After(expected_floating_period_min) || feature.FloatingEndDateTime.Equal(expected_floating_period_min), "FloatingPeriod should be after or equal to expected_floating_period_min")
+		assert.True(t, feature.FloatingEndDateTime.Before(expected_floating_period_max) || feature.FloatingEndDateTime.Equal(expected_floating_period_max), "FloatingPeriod should be before or equal to expected_floating_period_max")
+
+		ld, err = lh.ReleaseFloatingLicenseFeature(ctx, featureCode)
+		assert.Nil(t, err)
+		fm = ld.FeatureManager
+		feature, err = fm.GetFeature(featureCode)
+		assert.Nil(t, err)
+		floating_in_use_count_after_release := feature.FloatingInUseCount
+		assert.Equal(t, initial_floating_in_use_count, floating_in_use_count_after_release)
+
+		licenseFile, _ = dh.LoadLicense(productCode)
+		fm = licenseFile.LicenseData.FeatureManager
+		feature, err = fm.GetFeature(featureCode)
+		assert.Nil(t, err)
+		stored_floating_in_use_count = feature.FloatingInUseCount
+		assert.Equal(t, stored_floating_in_use_count, floating_in_use_count_after_release)
+
+		ld, err = lh.DeactivateLicense(ctx, false)
+		assert.Nil(t, err)
+	})
+}
+
+func TestLicenseFloatingBorrow(t *testing.T) {
+
+	ls, _, err := SetupHandler(true, "testBorrow")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	ctx := context.Background()
+	var ld *types.LicenseData
+
+	t.Run("test license borrow", func(t *testing.T) {
 
 		ld, err = ls.ActivateLicense(ctx)
 		assert.Nil(t, err)
 
 		ld, err = ls.CheckLicense(ctx)
 
-		initial_floating_period := ld.FloatingPeriod
+		assert.NotNil(t, ld)
 
-		ld, err = ls.Borrow(ctx, nil)
+		assert.NotNil(t, ld.FloatingPeriod)
 
+		// max allowed borrow time is 5 hours and floating period is 2 hours
+		expected := *ld.FloatingPeriod
+		ld, err = ls.BorrowHoursAndDays(ctx, 1, 0)
+		assert.Nil(t, err)
 		floating_period_after_borrow := ld.FloatingPeriod
+		assert.Equal(t, expected, *floating_period_after_borrow)
 
-		assert.Equal(t, initial_floating_period.Add(time.Duration(ld.MaxBorrowTime)*time.Hour), *floating_period_after_borrow)
+		expected = time.Now().UTC().Add(time.Duration(3) * time.Hour)
+		ld, err = ls.BorrowHoursAndDays(ctx, 3, 0)
+		assert.Nil(t, err)
+		floating_period_after_borrow = ld.FloatingPeriod
+		require.WithinDuration(t, expected, *floating_period_after_borrow, time.Second)
+
+		expected = time.Now().UTC().Add(time.Duration(4) * time.Hour)
+		t_b := time.Now().Add(time.Duration(4 * time.Hour)).UTC()
+		ld, err = ls.Borrow(ctx, &t_b)
+		assert.Nil(t, err)
+		floating_period_after_borrow = ld.FloatingPeriod
+		require.WithinDuration(t, expected, *floating_period_after_borrow, time.Second)
+
+		expected = time.Now().UTC().Add(time.Duration(5) * time.Hour)
+		ld, err = ls.Borrow(ctx, nil)
+		assert.Nil(t, err)
+		floating_period_after_borrow = ld.FloatingPeriod
+		require.WithinDuration(t, expected, *floating_period_after_borrow, time.Second)
+
+		expected = *ld.FloatingPeriod
+		ld, err = ls.BorrowHoursAndDays(ctx, 7, 0)
+		assert.NotNil(t, err)
+		floating_period_after_borrow = ld.FloatingPeriod
+		assert.Equal(t, expected, *floating_period_after_borrow)
+
+		ld, err = ls.ReleaseFloatingLicense(ctx)
+		assert.Nil(t, err)
+		assert.Equal(t, &time.Time{}, ld.FloatingPeriod)
 
 	})
 }

@@ -9,14 +9,15 @@ import (
 )
 
 func ExampleDeviceVarSendGet(useOAuth bool, productCode string) error {
-	ls, _, err := SetupClient(useOAuth, productCode)
+	lh, err := SetupLicenseHandler(useOAuth, productCode)
+
 	if err != nil {
 		return fmt.Errorf("unexpected error: %v", err)
 	}
 
 	ctx := context.Background()
 	var ld *types.LicenseData
-	ld, err = ls.ActivateLicense(ctx)
+	ld, err = lh.ActivateLicense(ctx)
 	if err != nil {
 		return err
 	}
@@ -25,14 +26,14 @@ func ExampleDeviceVarSendGet(useOAuth bool, productCode string) error {
 
 	customFields := []core_request.CustomFields{}
 	customFields = append(customFields, core_request.CustomFields{Name: "name", Value: "device1"})
-	err = ls.SendDeviceData(ctx, customFields)
+	err = lh.SendDeviceData(ctx, customFields)
 
 	if err != nil {
 		fmt.Println("Error occurred while sending device data: %w", err)
 		return err
 	}
 
-	vars, err := ls.GetDeviceVariables(ctx, true)
+	vars, err := lh.GetDeviceVariables(ctx, true)
 
 	if err != nil {
 		fmt.Println("Error occurred getting device vars: %w", err)

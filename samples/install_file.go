@@ -12,7 +12,7 @@ import (
 // This sample uses the deprecated functions for offline license activation.
 // These modules were not updated to support OAuth
 func ExampleGetInstallFile(useOAuth bool, productCode string) error {
-	ls, _, err := SetupClient(useOAuth, productCode)
+	lh, err := SetupLicenseHandler(useOAuth, productCode)
 	if err != nil {
 		return fmt.Errorf("unexpected error: %v", err)
 	}
@@ -25,7 +25,7 @@ func ExampleGetInstallFile(useOAuth bool, productCode string) error {
 		Channel:     "prod",
 	}
 
-	InstallationFile, err := ls.GetInstallationFile(ctx, "1.0.0", filter)
+	InstallationFile, err := lh.GetInstallationFile(ctx, "1.0.0", filter)
 	if err != nil {
 		return err
 	}

@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gitlab.com/l3178/sdk-go/core/auth"
+	core_errors "gitlab.com/l3178/sdk-go/core/errors"
 	"gitlab.com/l3178/sdk-go/core/models/types"
 	"gitlab.com/l3178/sdk-go/license_client/license_handler"
 )
@@ -186,44 +187,44 @@ func TestLicenseFeatureConsumption(t *testing.T) {
 	})
 }
 
-// func TestActivateDisabledLicense(t *testing.T) {
+func TestActivateDisabledLicense(t *testing.T) {
 
-// 	// use a license that has been disabled.
+	// use a license that has been disabled.
 
-// 	ls, _, err := SetupHandler(false, "testDisabled")
-// 	if err != nil {
-// 		t.Fatalf("unexpected error: %v", err)
-// 	}
+	ls, _, err := SetupHandler(false, "testDisabled")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
 
-// 	ctx := context.Background()
-// 	var ld *types.LicenseData
-// 	t.Run("test license online check and floating release", func(t *testing.T) {
-// 		ld, err = ls.ActivateLicense(ctx)
-// 		assert.Nil(t, ld)
-// 		assert.Equal(t, core_errors.LicenseActivationFail(), err)
-// 	})
-// }
+	ctx := context.Background()
+	var ld *types.LicenseData
+	t.Run("test license online check and floating release", func(t *testing.T) {
+		ld, err = ls.ActivateLicense(ctx)
+		assert.Nil(t, ld)
+		assert.Equal(t, core_errors.LicenseActivationFail(), err)
+	})
+}
 
-// func TestExpiredLicenseCheck(t *testing.T) {
+func TestExpiredLicenseCheck(t *testing.T) {
 
-// 	// use a license that has been activated and then expired after that.
-// 	ls, _, err := SetupHandler(false, "test")
-// 	if err != nil {
-// 		t.Fatalf("unexpected error: %v", err)
-// 	}
+	// use a license that has been activated and then expired after that.
+	ls, _, err := SetupHandler(false, "test")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
 
-// 	ctx := context.Background()
-// 	var ld *types.LicenseData
-// 	t.Run("test license online check and floating release", func(t *testing.T) {
-// 		ld, err = ls.CheckLicense(ctx)
-// 		assert.Nil(t, err)
+	ctx := context.Background()
+	var ld *types.LicenseData
+	t.Run("test license online check and floating release", func(t *testing.T) {
+		ld, err = ls.CheckLicense(ctx)
+		assert.Nil(t, err)
 
-// 		assert.True(t, ld.IsExpired)
+		assert.True(t, ld.IsExpired)
 
-// 		_, local_check_return_value, _ := ls.LocalCheck(true)
-// 		assert.True(t, local_check_return_value.IsExpired)
-// 	})
-// }
+		_, local_check_return_value, _ := ls.LocalCheck(true)
+		assert.True(t, local_check_return_value.IsExpired)
+	})
+}
 
 func TestLicenseCheckAndRelease(t *testing.T) {
 

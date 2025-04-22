@@ -6,11 +6,12 @@ import (
 )
 
 type Error struct {
-	Status  int                    `json:"status"`
-	Code    string                 `json:"code"`
-	Message string                 `json:"message"`
-	Details map[string]interface{} `json:"details,omitempty"`
-	Inner   error                  `json:"-"`
+	Status     int                    `json:"status"`
+	Code       string                 `json:"code"`
+	Message    string                 `json:"message"`
+	Details    map[string]interface{} `json:"details,omitempty"`
+	Inner      error                  `json:"-"`
+	StackTrace string                 `json:"stacktrace,omitempty"`
 }
 
 func (e Error) Error() string {
@@ -31,12 +32,11 @@ func (e Error) Unwrap() error {
 // }
 
 // Wrap another error internally
-func Wrap(inner error, status int, code, maskedMessage string) *Error {
+func Wrap(inner error, status int, code, m string) *Error {
 	return &Error{
-		Status: status,
-		Code:   code,
-		// Message: masking.Unmask(maskedMessage),
-		Message: maskedMessage,
+		Status:  status,
+		Code:    code,
+		Message: m,
 		Inner:   inner,
 	}
 }

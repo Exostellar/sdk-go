@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"gitlab.com/l3178/sdk-go/core/auth"
-	"gitlab.com/l3178/sdk-go/core/errors"
 	core_request "gitlab.com/l3178/sdk-go/core/models/request"
 	core_response "gitlab.com/l3178/sdk-go/core/models/response"
 	"gitlab.com/l3178/sdk-go/core/models/types"
@@ -16,6 +15,7 @@ import (
 	"gitlab.com/l3178/sdk-go/data_handler"
 	"gitlab.com/l3178/sdk-go/license_client"
 	"gitlab.com/l3178/sdk-go/license_manager"
+	"gitlab.com/l3178/sdk-go/logger"
 )
 
 type LicenseHandlerConfig struct {
@@ -164,12 +164,13 @@ func (lh *LicenseHandler) SetLicenseManager(manager *license_manager.LicenseMana
 func (lh *LicenseHandler) ActivateLicense(ctx context.Context) (*types.LicenseData, error) {
 	ld, err := lh.LicenseManager.ActivateLicense(ctx)
 	if err != nil {
+		logger.Error(fmt.Errorf("license activation failed: %w", err))
 		return nil, err
 	}
 	s := lh.Storage
 	err = s.SaveLicense(ld)
 	if err != nil {
-		return nil, errors.LicenseDataStorageFailed()
+		return nil, err
 	}
 	return ld, nil
 }
@@ -193,7 +194,7 @@ func (lh *LicenseHandler) DeactivateLicense(ctx context.Context, removeLocalData
 	s := lh.Storage
 	err = s.SaveLicense(ld)
 	if err != nil {
-		return nil, errors.LicenseDataStorageFailed()
+		return nil, err
 	}
 
 	// Remove local license data if requested
@@ -230,7 +231,7 @@ func (lh *LicenseHandler) CheckLicense(ctx context.Context) (*types.LicenseData,
 		s := lh.Storage
 		err = s.SaveLicense(ld)
 		if err != nil {
-			return nil, errors.LicenseDataStorageFailed()
+			return nil, err
 		}
 	}
 	if err != nil {
@@ -254,7 +255,7 @@ func (lh *LicenseHandler) ActivateLicenseOffline(offlineLicenseFilePath string) 
 	s := lh.Storage
 	err = s.SaveLicense(ld)
 	if err != nil {
-		return nil, errors.LicenseDataStorageFailed()
+		return nil, err
 	}
 
 	err = lh.RemoveGuardFile()
@@ -332,7 +333,7 @@ func (lh *LicenseHandler) SyncConsumption(ctx context.Context, requestOverage bo
 	s := lh.Storage
 	err = s.SaveLicense(ld)
 	if err != nil {
-		return nil, errors.LicenseDataStorageFailed()
+		return nil, err
 	}
 	return ld, nil
 }
@@ -345,7 +346,7 @@ func (lh *LicenseHandler) UpdateConsumption(consumption int) (*types.LicenseData
 	s := lh.Storage
 	err = s.SaveLicense(ld)
 	if err != nil {
-		return nil, errors.LicenseDataStorageFailed()
+		return nil, err
 	}
 	return ld, nil
 }
@@ -365,12 +366,13 @@ func (lh *LicenseHandler) UpdateConsumption(consumption int) (*types.LicenseData
 func (lh *LicenseHandler) ReleaseFloatingLicense(ctx context.Context) (*types.LicenseData, error) {
 	ld, err := lh.LicenseManager.ReleaseFloatingLicense(ctx)
 	if err != nil {
+		logger.Error(fmt.Errorf("license floating release failed: %w", err))
 		return ld, err
 	}
 	s := lh.Storage
 	err = s.SaveLicense(ld)
 	if err != nil {
-		return nil, errors.LicenseDataStorageFailed()
+		return nil, err
 	}
 	return ld, nil
 }
@@ -398,7 +400,7 @@ func (lh *LicenseHandler) Borrow(ctx context.Context, borrowed_until *time.Time)
 	s := lh.Storage
 	err = s.SaveLicense(ld)
 	if err != nil {
-		return nil, errors.LicenseDataStorageFailed()
+		return nil, err
 	}
 	return ld, nil
 }
@@ -426,7 +428,7 @@ func (lh *LicenseHandler) BorrowHoursAndDays(ctx context.Context, hours, days in
 	s := lh.Storage
 	err = s.SaveLicense(ld)
 	if err != nil {
-		return nil, errors.LicenseDataStorageFailed()
+		return nil, err
 	}
 	return ld, nil
 }
@@ -439,7 +441,7 @@ func (lh *LicenseHandler) LocalCheck(verifySignature bool) (*types.LicenseData, 
 	s := lh.Storage
 	err := s.SaveLicense(ld)
 	if err != nil {
-		return nil, core_response.LocalCheckResponse{}, errors.LicenseDataStorageFailed()
+		return nil, core_response.LocalCheckResponse{}, err
 	}
 	return ld, resp, nil
 }
@@ -452,7 +454,7 @@ func (lh *LicenseHandler) SendDeviceVariables(ctx context.Context) (*types.Licen
 	s := lh.Storage
 	err = s.SaveLicense(ld)
 	if err != nil {
-		return nil, errors.LicenseDataStorageFailed()
+		return nil, err
 	}
 	return ld, nil
 }
@@ -465,7 +467,7 @@ func (lh *LicenseHandler) DeactivateOffline(customFilePath string) (*types.Licen
 	s := lh.Storage
 	err = s.SaveLicense(ld)
 	if err != nil {
-		return nil, nil, "", errors.LicenseDataStorageFailed()
+		return nil, nil, "", err
 	}
 	return ld, req, path, nil
 }
@@ -478,7 +480,7 @@ func (lh *LicenseHandler) OfflineUpdate(path string, resetConsumption bool) (*ty
 	s := lh.Storage
 	err = s.SaveLicense(ld)
 	if err != nil {
-		return nil, errors.LicenseDataStorageFailed()
+		return nil, err
 	}
 	return ld, nil
 
@@ -492,7 +494,7 @@ func (lh *LicenseHandler) SyncFeatureConsumption(ctx context.Context, featureCod
 	s := lh.Storage
 	err = s.SaveLicense(ld)
 	if err != nil {
-		return nil, errors.LicenseDataStorageFailed()
+		return nil, err
 	}
 	return ld, nil
 }
@@ -506,7 +508,7 @@ func (lh *LicenseHandler) UpdateFeatureConsumption(featureCode string, value int
 		s := lh.Storage
 		err = s.SaveLicense(ld)
 		if err != nil {
-			return nil, errors.LicenseDataStorageFailed()
+			return nil, err
 		}
 	}
 	return ld, nil
@@ -520,7 +522,7 @@ func (lh *LicenseHandler) CheckLicenseFeature(ctx context.Context, featureCode s
 	s := lh.Storage
 	err = s.SaveLicense(ld)
 	if err != nil {
-		return nil, errors.LicenseDataStorageFailed()
+		return nil, err
 	}
 	return ld, nil
 
@@ -534,7 +536,7 @@ func (lh *LicenseHandler) ReleaseFloatingLicenseFeature(ctx context.Context, fea
 	s := lh.Storage
 	err = s.SaveLicense(ld)
 	if err != nil {
-		return nil, errors.LicenseDataStorageFailed()
+		return nil, err
 	}
 	return ld, nil
 }
@@ -596,7 +598,7 @@ func (lh *LicenseHandler) ActivateAirGapLicense(confimationCode, policyPath, lic
 		}
 		err = s.SaveLicense(ld)
 		if err != nil {
-			return nil, errors.LicenseDataStorageFailed()
+			return nil, err
 		}
 
 		return ld, nil
@@ -617,7 +619,7 @@ func (lh *LicenseHandler) ActivateAirGapLicense(confimationCode, policyPath, lic
 			}
 			err = s.SaveLicense(ld)
 			if err != nil {
-				return nil, errors.LicenseDataStorageFailed()
+				return nil, err
 			}
 		}
 		if err != nil {
@@ -644,7 +646,7 @@ func (lh *LicenseHandler) GetDeviceVariables(ctx context.Context, getFromBackend
 	s := lh.Storage
 	err = s.SaveLicense(ld)
 	if err != nil {
-		return nil, errors.LicenseDataStorageFailed()
+		return nil, err
 	}
 	return vars, nil
 }
@@ -657,7 +659,7 @@ func (lh *LicenseHandler) SendDeviceData(ctx context.Context, customFields []cor
 	s := lh.Storage
 	err = s.SaveLicense(ld)
 	if err != nil {
-		return errors.LicenseDataStorageFailed()
+		return err
 	}
 	return nil
 }

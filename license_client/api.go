@@ -11,13 +11,12 @@ import (
 	"github.com/google/uuid"
 	"gitlab.com/l3178/sdk-go/core/auth"
 	"gitlab.com/l3178/sdk-go/core/client"
+	"gitlab.com/l3178/sdk-go/core/errors"
 	core_response "gitlab.com/l3178/sdk-go/core/models/response"
 	"gitlab.com/l3178/sdk-go/core/models/types"
 	"gitlab.com/l3178/sdk-go/core/models/types/license_file"
 	"gitlab.com/l3178/sdk-go/crypto_provider"
 	"gitlab.com/l3178/sdk-go/data_handler"
-
-	errors "gitlab.com/l3178/sdk-go/core/errors"
 )
 
 const (
@@ -38,11 +37,7 @@ func (c *LicenseClient) ActivateLicense(ctx context.Context, request ActivationR
 	}
 
 	license_response := client.NewResponse[core_response.LicenseResponse](body, nil)
-	// ds := license_file.DataStorage{
-	// 	CryptoProvider: license_file.DefaultCryptoProvider{},
-	// 	DataLocation:   license_file.DefaultDataLocation{},
-	// }
-	// ds.SaveLicense(license_response.Value, c.HardwareId, c.SharedKey)
+
 	return license_response
 }
 

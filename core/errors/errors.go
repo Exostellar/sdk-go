@@ -10,7 +10,7 @@ type Error struct {
 	Code       string                 `json:"code"`
 	Message    string                 `json:"message"`
 	Details    map[string]interface{} `json:"details,omitempty"`
-	Inner      error                  `json:"-"`
+	Inner      error                  `json:"inner,omitempty"`
 	StackTrace string                 `json:"stacktrace,omitempty"`
 }
 
@@ -44,6 +44,11 @@ func Wrap(inner error, status int, code, m string) *Error {
 // Add details to error
 func (e *Error) WithDetails(details map[string]interface{}) *Error {
 	e.Details = details
+	return e
+}
+
+func (e *Error) WithInner(err error) *Error {
+	e.Inner = err
 	return e
 }
 

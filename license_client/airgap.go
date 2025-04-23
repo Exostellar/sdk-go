@@ -9,15 +9,18 @@ import (
 	"encoding/json"
 	"fmt"
 	"math/big"
+	"runtime/debug"
 
+	core_errors "gitlab.com/l3178/sdk-go/core/errors"
 	core_models "gitlab.com/l3178/sdk-go/core/models/response"
 	"gitlab.com/l3178/sdk-go/license_client/airgap"
+	"gitlab.com/l3178/sdk-go/logger"
 )
 
 func (c *LicenseClient) AirgapInitialization(signingKey, licenseKey string) (string, error) {
 	decoded, err := base64.StdEncoding.DecodeString(signingKey)
 	if err != nil {
-		return "", fmt.Errorf("invalid initialization code: %w", err)
+		return "", core_errors.InValidAirGapInitCode(err, string(debug.Stack()))
 	}
 
 	privateKey := airgap.KeyFromBytes(decoded)
@@ -29,31 +32,34 @@ func (c *LicenseClient) AirgapInitialization(signingKey, licenseKey string) (str
 func (c *LicenseClient) AirgapActivation(licensePolicy, confirmationCode, licenseKey, policyId string) (core_models.LicenseResponse, error) {
 	lcsJson, err := base64.StdEncoding.DecodeString(licensePolicy)
 	if err != nil {
-		return core_models.LicenseResponse{}, fmt.Errorf("invalid license policy: %w", err)
+		return core_models.LicenseResponse{}, core_errors.InvalidLicensePolicy(err, string(debug.Stack()))
 	}
 
 	if confirmationCode == "" {
-		return core_models.LicenseResponse{}, fmt.Errorf("invalid confirmation code")
+		return core_models.LicenseResponse{}, core_errors.InvalidConfirmationCode(fmt.Errorf("empty confirmation code"), string(debug.Stack()))
 	}
 
 	// c.verifyConfirmationCode(confirmationCode)
-	c.VerifyConfirmationCode(confirmationCode, licenseKey, policyId)
+	err = c.VerifyConfirmationCode(confirmationCode, licenseKey, policyId)
+	if err != nil {
+		return core_models.LicenseResponse{}, err
+	}
 
 	var license core_models.LicenseResponse
 
 	err = json.Unmarshal(lcsJson, &license)
 	if err != nil {
-		return core_models.LicenseResponse{}, fmt.Errorf("invalid license policy: %w", err)
+		return core_models.LicenseResponse{}, core_errors.InvalidLicensePolicy(err, string(debug.Stack()))
 	}
 
 	if string(license.Id) != policyId {
-		return core_models.LicenseResponse{}, fmt.Errorf("invalid policy ID: %w", err)
+		return core_models.LicenseResponse{}, core_errors.InvalidLicensePolicyID(string(debug.Stack()))
 	}
 
 	return license, nil
 }
 
-func (c *LicenseClient) VerifyConfirmationCode(confirmationCodeBase64, licenseKey, policyID string) bool {
+func (c *LicenseClient) VerifyConfirmationCode(confirmationCodeBase64, licenseKey, policyID string) error {
 
 	hardwareID := c.HardwareId
 	message := hardwareID + licenseKey + policyID
@@ -63,8 +69,7 @@ func (c *LicenseClient) VerifyConfirmationCode(confirmationCodeBase64, licenseKe
 
 	publicKeyBytes, err := base64.StdEncoding.DecodeString(publicKeyBase64)
 	if err != nil {
-		fmt.Println("Failed to decode public key:", err)
-		return false
+		return core_errors.InvalidConfirmationCode(err, string(debug.Stack()))
 	}
 
 	var ecdsaPubKey *ecdsa.PublicKey
@@ -81,27 +86,27 @@ func (c *LicenseClient) VerifyConfirmationCode(confirmationCodeBase64, licenseKe
 		y := new(big.Int).SetBytes(publicKeyBytes[32:])
 		ecdsaPubKey = &ecdsa.PublicKey{Curve: elliptic.P256(), X: x, Y: y}
 	} else {
-		return false
+		return core_errors.InvalidConfirmationCode(err, string(debug.Stack()))
 	}
 
 	sigBytes, err := base64.StdEncoding.DecodeString(confirmationCodeBase64)
 	if err != nil {
-		fmt.Println("Failed to decode signature:", err)
-		return false
+		return core_errors.InvalidConfirmationCode(err, string(debug.Stack()))
+
 	}
 
 	if len(sigBytes) != 64 {
-		fmt.Println("Invalid signature length")
-		return false
+		return core_errors.InvalidConfirmationCode(err, string(debug.Stack()))
+
 	}
 	r := new(big.Int).SetBytes(sigBytes[:32])
 	s := new(big.Int).SetBytes(sigBytes[32:])
 
 	valid := ecdsa.Verify(ecdsaPubKey, hash[:], r, s)
 	if !valid {
-		fmt.Println("Signature verification failed")
+		return core_errors.InvalidConfirmationCode(fmt.Errorf("Signature verification failed"), string(debug.Stack()))
 	} else {
-		fmt.Println("Signature verification succeeded")
+		logger.Info("", "AirGap Signature verification succeeded")
+		return nil
 	}
-	return valid
 }

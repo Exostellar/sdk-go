@@ -131,6 +131,19 @@ func LicenseFeatureNotConsumption(code string, stack ...string) *Error {
 	return e
 }
 
+func LicenseNotConsumption(code string, stack ...string) *Error {
+	e := &Error{
+		Status:  http.StatusNotFound,
+		Code:    "license_not_consumption",
+		Message: "license with the provided code is not of consumption type",
+		Details: map[string]interface{}{"code": code},
+	}
+	if len(stack) > 0 {
+		e.StackTrace = stack[0]
+	}
+	return e
+}
+
 func LicenseFeatureNotFound(code string, stack ...string) *Error {
 	e := &Error{
 		Status:  http.StatusNotFound,
@@ -149,6 +162,19 @@ func FeatureNegativeConsumptionsNotAllowed(code string, stack ...string) *Error 
 		Status:  http.StatusForbidden,
 		Code:    "negative_consumption_not_allowed",
 		Message: "Negative consumptions are not allowed for this feature.",
+		Details: map[string]interface{}{"feature_code": code},
+	}
+	if len(stack) > 0 {
+		e.StackTrace = stack[0]
+	}
+	return e
+}
+
+func NegativeConsumptionsNotAllowed(code string, stack ...string) *Error {
+	e := &Error{
+		Status:  http.StatusForbidden,
+		Code:    "negative_consumption_not_allowed",
+		Message: "Negative consumptions are not allowed for this license.",
 		Details: map[string]interface{}{"feature_code": code},
 	}
 	if len(stack) > 0 {
@@ -335,6 +361,70 @@ func OfflineResponseDecodeFailed(inner error, stack ...string) *Error {
 		Status:  http.StatusBadRequest,
 		Code:    "offline_response_decode_failed",
 		Message: "failed to decode the offline license response",
+		Inner:   inner,
+	}
+	if len(stack) > 0 {
+		e.StackTrace = stack[0]
+	}
+	return e
+}
+
+func InvalidLicensePolicy(inner error, stack ...string) *Error {
+	e := &Error{
+		Status:  http.StatusBadRequest,
+		Code:    "invalid_license_policy",
+		Message: "failed to decode the airgap license policy",
+		Inner:   inner,
+	}
+	if len(stack) > 0 {
+		e.StackTrace = stack[0]
+	}
+	return e
+}
+
+func InvalidLicensePolicyID(stack ...string) *Error {
+	e := &Error{
+		Status:  http.StatusBadRequest,
+		Code:    "invalid_license_policy_id",
+		Message: "the policy id does not belong to this license policy",
+	}
+	if len(stack) > 0 {
+		e.StackTrace = stack[0]
+	}
+	return e
+}
+
+func InvalidConfirmationCode(inner error, stack ...string) *Error {
+	e := &Error{
+		Status:  http.StatusBadRequest,
+		Code:    "invalid_confirmation_code",
+		Message: "failed to validate airgap confirmation code",
+		Inner:   inner,
+	}
+	if len(stack) > 0 {
+		e.StackTrace = stack[0]
+	}
+	return e
+}
+
+func InValidAirGapInitCode(inner error, stack ...string) *Error {
+	e := &Error{
+		Status:  http.StatusBadRequest,
+		Code:    "invalid_initialization_code",
+		Message: "failed to decode the initialization code",
+		Inner:   inner,
+	}
+	if len(stack) > 0 {
+		e.StackTrace = stack[0]
+	}
+	return e
+}
+
+func ActivationCodeFailed(inner error, stack ...string) *Error {
+	e := &Error{
+		Status:  http.StatusBadRequest,
+		Code:    "activation_code_generation_failed",
+		Message: "failed to generate airgap activation code",
 		Inner:   inner,
 	}
 	if len(stack) > 0 {
@@ -654,3 +744,5 @@ func UnsupportedOS(osName string, stack ...string) *Error {
 	}
 	return e
 }
+
+// airgap

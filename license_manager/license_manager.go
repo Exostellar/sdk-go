@@ -66,7 +66,7 @@ func NewLicenseManager(apiKey, sharedKey, productCode string, authData auth.Auth
 	}
 	ls.LicenseClient = license_client.NewLicenseClient(config)
 
-	err = logger.Setup("app.log")
+	err = logger.Setup("app.log", logger.DEBUG, true)
 
 	return &ls, nil
 }
@@ -302,6 +302,7 @@ func (ls *LicenseManager) ActivateLicense(ctx context.Context) (*types.LicenseDa
 	}
 
 	resp := ls.LicenseClient.ActivateLicense(ctx, request)
+
 	if resp.Error != nil {
 		return nil, resp.Error
 	}
@@ -312,7 +313,6 @@ func (ls *LicenseManager) ActivateLicense(ctx context.Context) (*types.LicenseDa
 	ld, err := ls.CreateLicense(lr, authData, true)
 	if err != nil {
 		return nil, err
-
 	}
 
 	return ld, nil
@@ -348,8 +348,6 @@ func (ls *LicenseManager) DeactivateLicense(ctx context.Context, removeLocalData
 
 	err := ls.LicenseClient.DeactivateLicense(ctx, request)
 	if err != nil {
-		// logger.Error(core_errors.LicenseDeActivationFailed(err))
-		// return nil, core_errors.LicenseDeActivationFailed(err)
 		return nil, err
 	}
 
@@ -411,13 +409,15 @@ func (ls *LicenseManager) CheckLicense(ctx context.Context) (*types.LicenseData,
 		// Handle floating license grace period checks
 		if !ls.LicenseData.IsFloating ||
 			(ls.LicenseData.IsFloatingCloud && ld.HoursRemaining(ld.FloatingPeriod) > 0) && ls.IsInGracePeriod(resp.Error) {
+			logger.Error(fmt.Errorf("license check failed but grace period is still active: %w", resp.Error), "")
 		} else {
+			logger.Error(fmt.Errorf("license check failed and grace period is not available or has expired: %w", resp.Error), "")
 			var core_error *core_errors.Error
 			if errors.As(err, &core_error) {
 				ld.UpdateStatusFromError(core_error)
 			}
 		}
-		return nil, err
+		return nil, resp.Error
 	}
 
 	// Reset grace period and update license data
@@ -426,8 +426,7 @@ func (ls *LicenseManager) CheckLicense(ctx context.Context) (*types.LicenseData,
 
 	ld, err = ls.UpdateDataFromCheckResponse(lr)
 	if err != nil {
-		logger.Error(core_errors.LicenseDataUpdateFailed(err))
-		return nil, fmt.Errorf("failed to update license data from check response: %w", err)
+		return nil, err
 	}
 
 	// after using the resposen to update the local license data, we can also check for the validity period to
@@ -553,7 +552,7 @@ func (ls LicenseManager) UpdateData(licenseResponse core_response.LicenseRespons
 			for _, new_feature := range new_features {
 				old_feature, err := ld.FeatureManager.GetFeature(new_feature.Code)
 				if err != nil {
-					logger.Error(fmt.Errorf("failed to update license data for a feature: %w", err))
+					logger.Error(fmt.Errorf("failed to update license data for a feature: %w", err), "")
 					continue
 				}
 				new_feature.LocalConsumptions = old_feature.LocalConsumptions
@@ -763,7 +762,7 @@ func (ls *LicenseManager) ReleaseFloatingLicense(ctx context.Context) (*types.Li
 	// Manually revoke the floating license locally
 	ld.RevokeFloatingLicense()
 
-	logger.Info("Floating License released successfully")
+	logger.Info("", "Floating License released successfully")
 	return ld, nil
 }
 
@@ -826,7 +825,7 @@ func (ls *LicenseManager) Borrow(ctx context.Context, borrowed_until *time.Time)
 	ld.UpdateFloatingPeriodBorrowed(borrowed_time)
 	ld.SetBorrowed(true)
 
-	logger.Info("Floating License borrowed successfully")
+	logger.Info("", "Floating License borrowed successfully")
 
 	return ld, nil
 }
@@ -1038,8 +1037,7 @@ func (ls *LicenseManager) CreateOfflineActivationFile(customFilePath string) (ty
 		return offlineActivationData, "", err
 	}
 
-	logger.Info("Created offline activation request file, ID: %s at path: %s\n",
-		offlineActivationData.OfflineActivationGuard.Id, path)
+	logger.Info("", "Created offline activation request file, ID: at path")
 
 	return offlineActivationData, path, nil
 }
@@ -1360,7 +1358,7 @@ func (ls *LicenseManager) DeactivateOffline(customFilePath string) (*types.Licen
 		return ld, nil, "", err
 	}
 
-	logger.Info("Created offline deactivation request file at path: %s\n", path)
+	logger.Info("", "Created offline deactivation request file at path")
 
 	return ld, &offlineDeactivationData, path, err
 }
@@ -1390,13 +1388,13 @@ func (ls *LicenseManager) OfflineUpdate(path string, resetConsumption bool) (*ty
 	// Load offline license file
 	dataStr, err := ls.LoadOfflineLicense(path)
 	if err != nil {
-		return ld, err
+		return nil, err
 	}
 
 	// Decode base64-encoded license response
 	dataJSON, err := base64.StdEncoding.DecodeString(dataStr)
 	if err != nil {
-		return ld, core_errors.OfflineResponseDecodeFailed(err, string(debug.Stack()))
+		return nil, core_errors.OfflineResponseDecodeFailed(err, string(debug.Stack()))
 	}
 
 	// Unmarshal JSON data
@@ -1614,7 +1612,7 @@ func (ls *LicenseManager) ReleaseFloatingLicenseFeature(ctx context.Context, fea
 func (ls *LicenseManager) GetAirGapActivationCode(initializationCode, licenseKey string) (string, types.OfflineActivationGuard, error) {
 	activation_code, err := ls.LicenseClient.AirgapInitialization(initializationCode, licenseKey)
 	if err != nil {
-		return "", types.OfflineActivationGuard{}, fmt.Errorf("failed to initialize the air-gap process: %w", err)
+		return "", types.OfflineActivationGuard{}, err
 	}
 	guard := ls.CreateActivationGuard(licenseKey)
 
@@ -1623,56 +1621,50 @@ func (ls *LicenseManager) GetAirGapActivationCode(initializationCode, licenseKey
 
 // ActivateAirGapLicense
 func (ls *LicenseManager) ActivateAirGapLicense(confimationCode, policyPath, licenseKey, policyId string, activationData types.OfflineActivationData) (*types.LicenseData, error) {
-	if !ls.LicenseClient.VerifyConfirmationCode(confimationCode, licenseKey, policyId) {
-		return nil, fmt.Errorf("confimation code is invalid")
+	err := ls.LicenseClient.VerifyConfirmationCode(confimationCode, licenseKey, policyId)
+	if err != nil {
+		return nil, err
 	}
 
 	conf := ls.LicenseClient.LicenseClientConfiguration
 
 	// Load offline activation response
-	activationData, err := ls.LoadOfflineResponse(activationData, policyPath, conf.EnableGuardFile, conf.SharedKey)
+	activationData, err = ls.LoadOfflineResponse(activationData, policyPath, conf.EnableGuardFile, conf.SharedKey)
 	if err != nil {
-		return nil, fmt.Errorf("failed to load the offline license response: %w", err)
+		return nil, err
 	}
 
 	// Decode the base64-encoded activation data
 	dataJSON, err := base64.StdEncoding.DecodeString(activationData.Data)
 	if err != nil {
-		return nil, fmt.Errorf("failed to decode the offline license response: %w", err)
+		return nil, core_errors.OfflineResponseDecodeFailed(err, string(debug.Stack()))
 	}
 
 	var licenseResponse core_response.OfflineLicenseResponse
 	err = json.Unmarshal(dataJSON, &licenseResponse)
 	if err != nil {
-		return nil, fmt.Errorf("failed to unmarshal offline license response: %w", err)
+		return nil, core_errors.OfflineResponseUnmarshalFailed(err, string(debug.Stack()))
 	}
 
 	if strconv.FormatInt(licenseResponse.Id, 10) != policyId {
-		return nil, fmt.Errorf("policy file ID mismatch, please use another file")
+		return nil, core_errors.InvalidLicensePolicyID(string(debug.Stack()))
 	}
 
 	// Validate the activation guard if required
 	if activationData.UseGuard {
 		err := ls.CheckActivationGuard(activationData.OfflineActivationGuard, licenseResponse.RequestId)
 		if err != nil {
-			return nil, fmt.Errorf("failed to check the activation guard file: %w", err)
+			return nil, err
 		}
 	}
 
 	// Create license object from activation file
 	licenseData, err := ls.CreateLicense(licenseResponse.LicenseResponse, ls.LicenseData.AuthenticationData, true)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create a license from air-gap policy file: %w", err)
+		return nil, err
 	}
 
 	ls.LicenseData = licenseData
-	// ld := ls.LicenseData
-
-	// // Save the updated license data
-	// err = ls.DataHandler.SaveLicense(ld)
-	// if err != nil {
-	// 	return fmt.Errorf("failed to store license: %w", err)
-	// }
 
 	return licenseData, nil
 

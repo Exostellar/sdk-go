@@ -1,201 +1,108 @@
-// package logger
-
-// import (
-// 	"fmt"
-// 	"io"
-// 	"log"
-// 	"os"
-// 	"runtime"
-// 	"time"
-// )
-
-// type LogLevel string
-
-// const (
-// 	DEBUG LogLevel = "DEBUG"
-// 	INFO  LogLevel = "INFO"
-// 	WARN  LogLevel = "WARN"
-// 	ERROR LogLevel = "ERROR"
-// 	FATAL LogLevel = "FATAL"
-// )
-
-// type Config struct {
-// 	Output           string
-// 	MinLevel         LogLevel
-// 	EnableStackTrace bool
-// 	ShowCaller       bool
-// }
-
-// var (
-// 	logWriter io.Writer
-// 	cfg       Config
-// 	prefix    string
-// )
-
-// func InitLogger(c Config) error {
-// 	cfg = c
-// 	if cfg.Output == "stdout" {
-// 		logWriter = os.Stdout
-// 	} else {
-// 		f, err := os.OpenFile(cfg.Output, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0644)
-// 		if err != nil {
-// 			return err
-// 		}
-// 		logWriter = f
-// 	}
-
-// 	log.SetOutput(logWriter)
-// 	log.SetFlags(log.LstdFlags) // 2025/04/17 10:13:51
-// 	return nil
-// }
-
-// func SetRequestID(id string) {
-// 	prefix = fmt.Sprintf("[request:%s] ", id)
-// }
-
-// func logWithLevel(level LogLevel, format string, args ...interface{}) {
-// 	if !shouldLog(level) {
-// 		return
-// 	}
-
-// 	fileLine := ""
-// 	if cfg.ShowCaller {
-// 		_, file, line, ok := runtime.Caller(2)
-// 		if ok {
-// 			short := file
-// 			if idx := len(file) - len("/"+file); idx > 0 {
-// 				short = file[idx+1:]
-// 			}
-// 			fileLine = fmt.Sprintf("%s:%d: ", short, line)
-// 		}
-// 	}
-
-// 	msg := fmt.Sprintf(format, args...)
-// 	log.Printf("%s%s[%s] %s%s", fileLine, "", level, prefix, msg)
-
-// 	if level == ERROR || level == FATAL {
-// 		if cfg.EnableStackTrace {
-// 			log.Printf("[STACK TRACE] %s", debugStack())
-// 		}
-// 	}
-// 	if level == FATAL {
-// 		os.Exit(1)
-// 	}
-// }
-
-// func debugStack() string {
-// 	buf := make([]byte, 2048)
-// 	n := runtime.Stack(buf, false)
-// 	return string(buf[:n])
-// }
-
-// func shouldLog(level LogLevel) bool {
-// 	order := map[LogLevel]int{
-// 		DEBUG: 1, INFO: 2, WARN: 3, ERROR: 4, FATAL: 5,
-// 	}
-// 	return order[level] >= order[cfg.MinLevel]
-// }
-
-// // Level shortcuts
-
-// func Debug(format string, args ...interface{}) { logWithLevel(DEBUG, format, args...) }
-// func Info(format string, args ...interface{})  { logWithLevel(INFO, format, args...) }
-// func Warn(format string, args ...interface{})  { logWithLevel(WARN, format, args...) }
-// func Error(format string, args ...interface{}) { logWithLevel(ERROR, format, args...) }
-// func Fatal(format string, args ...interface{}) { logWithLevel(FATAL, format, args...) }
-
-// func LogDuration(start time.Time, name string) {
-// 	duration := time.Since(start)
-// 	logWithLevel(INFO, "%s took %s", name, duration)
-// }
-
 package logger
 
 import (
-	"errors"
 	"fmt"
 	"io"
 	"log"
 	"os"
-	"runtime/debug"
+	"runtime"
 	"strings"
 
 	core_errors "gitlab.com/l3178/sdk-go/core/errors"
 )
 
-var base *log.Logger
+type LogLevel string
 
-// Setup initializes the logger with the given output (e.g., os.Stdout or a file)
-func Setup(output string) error {
+const (
+	DEBUG LogLevel = "DEBUG"
+	INFO  LogLevel = "INFO"
+	WARN  LogLevel = "WARN"
+	ERROR LogLevel = "ERROR"
+	FATAL LogLevel = "FATAL"
+)
 
-	var logWriter io.Writer
+var (
+	logger       *log.Logger
+	requestID    string
+	currentLevel = INFO
+	isDev        = true
+)
 
+// Setup initializes the logger. If `output` is "stdout", logs to terminal, otherwise to file.
+func Setup(output string, level LogLevel, dev bool) error {
+	isDev = dev
+	currentLevel = level
+
+	var writer io.Writer
 	if output == "stdout" {
-		logWriter = os.Stdout
+		writer = os.Stdout
 	} else {
 		f, err := os.OpenFile(output, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0644)
 		if err != nil {
 			return err
 		}
-		logWriter = f
+		writer = f
 	}
-	base = log.New(logWriter, "", log.LstdFlags|log.Lshortfile)
-	// log.SetOutput(logWriter)
-	base.SetFlags(log.LstdFlags) // 2025/04/17 10:13:51
+
+	logger = log.New(writer, "", log.LstdFlags|log.Lshortfile)
 	return nil
 }
 
-func ensure() {
-	if base == nil {
-		Setup("stdout")
-	}
+func SetRequestID(id string) {
+	requestID = id
 }
 
-func prefix(level string, tag, reqID string) string {
-	parts := []string{"[" + level + "]"}
+func logf(level LogLevel, tag string, format string, args ...interface{}) {
+	if !shouldLog(level) {
+		return
+	}
+
+	_, file, line, _ := runtime.Caller(2)
+	shortFile := file[strings.LastIndex(file, "/")+1:]
+	prefix := fmt.Sprintf("%s:%d: [%s]", shortFile, line, level)
+
 	if tag != "" {
-		parts = append(parts, "["+tag+"]")
+		prefix += fmt.Sprintf(" [%s]", tag)
 	}
-	if reqID != "" {
-		parts = append(parts, "[req:"+reqID+"]")
-	}
-	return strings.Join(parts, " ")
-}
-
-func Debug(format string, v ...interface{}) {
-	ensure()
-	base.Output(2, fmt.Sprintf("%s "+format, append([]interface{}{prefix("DEBUG", "", "")}, v...)...))
-}
-
-func Info(format string, v ...interface{}) {
-	ensure()
-	base.Output(2, fmt.Sprintf("%s "+format, append([]interface{}{prefix("INFO", "", "")}, v...)...))
-}
-
-func Warn(format string, v ...interface{}) {
-	ensure()
-	base.Output(2, fmt.Sprintf("%s "+format, append([]interface{}{prefix("WARN", "", "")}, v...)...))
-}
-
-func Error(format error, v ...interface{}) {
-	ensure()
-	msg := fmt.Sprintf("%s "+format.Error(), append([]interface{}{prefix("ERROR", "", "")}, v...)...)
-	base.Output(2, msg)
-	if e, ok := format.(*core_errors.Error); ok {
-		base.Output(2, e.StackTrace)
+	if requestID != "" {
+		prefix += fmt.Sprintf(" [req:%s]", requestID)
 	}
 
-	var e *core_errors.Error
-	if errors.As(format, &e) {
-		base.Output(2, e.StackTrace)
+	msg := fmt.Sprintf(format, args...)
+	logger.Output(3, fmt.Sprintf("%s %s", prefix, msg))
+}
 
+func Debug(tag, format string, args ...interface{}) { logf(DEBUG, tag, format, args...) }
+func Info(tag, format string, args ...interface{})  { logf(INFO, tag, format, args...) }
+func Warn(tag, format string, args ...interface{})  { logf(WARN, tag, format, args...) }
+
+func Error(err error, tag string) {
+	if !shouldLog(ERROR) {
+		return
+	}
+
+	var msg = err.Error()
+	if e, ok := err.(*core_errors.Error); ok {
+		msg = fmt.Sprintf("%s (code: %s, status: %d)", e.Message, e.Code, e.Status)
+	}
+
+	logf(ERROR, tag, msg)
+
+	if isDev {
+		if e, ok := err.(*core_errors.Error); ok && e.StackTrace != "" {
+			logger.Output(3, "[STACK TRACE] "+e.StackTrace)
+		}
 	}
 }
 
-func Fatal(format string, v ...interface{}) {
-	ensure()
-	msg := fmt.Sprintf("%s "+format, append([]interface{}{prefix("FATAL", "", "")}, v...)...)
-	base.Output(2, msg)
-	base.Output(2, string(debug.Stack()))
-	panic(msg)
+func Fatal(err error, tag string) {
+	Error(err, tag)
+	os.Exit(1)
+}
+
+func shouldLog(level LogLevel) bool {
+	order := map[LogLevel]int{
+		DEBUG: 1, INFO: 2, WARN: 3, ERROR: 4, FATAL: 5,
+	}
+	return order[level] >= order[currentLevel]
 }

@@ -9,6 +9,9 @@ import (
 	"encoding/hex"
 	"fmt"
 	"math/big"
+	"runtime/debug"
+
+	core_errors "gitlab.com/l3178/sdk-go/core/errors"
 )
 
 var curve = elliptic.P256()
@@ -29,7 +32,7 @@ func GenerateSignature(key *ecdsa.PrivateKey, signingString string) (string, err
 	hash := sha1.Sum([]byte(signingString))
 	r, s, err := ecdsa.Sign(rand.Reader, key, hash[:])
 	if err != nil {
-		return "", fmt.Errorf("error generating activation code: %w", err)
+		return "", core_errors.ActivationCodeFailed(err, string(debug.Stack()))
 	}
 	return encode(r, s), nil
 }

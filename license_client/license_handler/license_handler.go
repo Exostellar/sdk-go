@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"time"
 
 	"gitlab.com/l3178/sdk-go/core/auth"
@@ -171,7 +172,8 @@ func (lh *LicenseHandler) ActivateLicense(ctx context.Context) (*types.LicenseDa
 	s := lh.Storage
 	err = s.SaveLicense(ld)
 	if err != nil {
-		return nil, err
+		logger.Error(err, "license storage failed")
+		return nil, SanitizeError(err)
 	}
 	return ld, nil
 }
@@ -199,14 +201,16 @@ func (lh *LicenseHandler) DeactivateLicense(ctx context.Context, removeLocalData
 	s := lh.Storage
 	err = s.SaveLicense(ld)
 	if err != nil {
-		return nil, err
+		logger.Error(err, "license storage failed")
+		return nil, SanitizeError(err)
 	}
 
 	// Remove local license data if requested
 	if removeLocalData {
 		err = s.ClearLocalLicenseData(lh.LicenseManager.LicenseClient.ProductCode)
 		if err != nil {
-			return nil, fmt.Errorf("failed to clear local storage: %w", err)
+			logger.Error(err, "failed to clear local storage")
+			return nil, SanitizeError(err)
 		}
 	}
 
@@ -239,7 +243,8 @@ func (lh *LicenseHandler) CheckLicense(ctx context.Context) (*types.LicenseData,
 	s := lh.Storage
 	err = s.SaveLicense(ld)
 	if err != nil {
-		return nil, err
+		logger.Error(err, "license storage failed")
+		return nil, SanitizeError(err)
 	}
 
 	return ld, nil
@@ -250,9 +255,10 @@ func (lh *LicenseHandler) ActivateLicenseOffline(offlineLicenseFilePath string) 
 	conf := lh.LicenseManager.LicenseClient.LicenseClientConfiguration
 
 	// Load offline activation response
-	activationData, err := lh.LoadGuardFile(conf.EnableGuardFile, conf.SharedKey)
+	activationData, err := lh.loadGuardFile(conf.EnableGuardFile, conf.SharedKey)
 	if err != nil {
-		return nil, fmt.Errorf("failed to load the offline license response: %w", err)
+		logger.Error(err, "failed to load guard file")
+		return nil, SanitizeError(err)
 	}
 
 	ld, err := lh.LicenseManager.ActivateLicenseOffline(offlineLicenseFilePath, activationData)
@@ -264,18 +270,20 @@ func (lh *LicenseHandler) ActivateLicenseOffline(offlineLicenseFilePath string) 
 	s := lh.Storage
 	err = s.SaveLicense(ld)
 	if err != nil {
-		return nil, err
+		logger.Error(err, "license storage failed")
+		return nil, SanitizeError(err)
 	}
 
-	err = lh.RemoveGuardFile()
+	err = lh.removeGuardFile()
 	if err != nil {
-		return nil, err
+		logger.Error(err, "failed to remove guard file")
+		return nil, SanitizeError(err)
 	}
 
 	return ld, nil
 }
 
-func (lh *LicenseHandler) LoadGuardFile(enabledGuardFile bool, password string) (types.OfflineActivationData, error) {
+func (lh *LicenseHandler) loadGuardFile(enabledGuardFile bool, password string) (types.OfflineActivationData, error) {
 
 	var data types.OfflineActivationData
 	data.IsActivation = true
@@ -286,7 +294,7 @@ func (lh *LicenseHandler) LoadGuardFile(enabledGuardFile bool, password string) 
 		s := lh.Storage
 		guard_data, err := s.LoadGuardFile(password)
 		if err != nil {
-			return types.OfflineActivationData{}, fmt.Errorf("failed to load guard file: %w", err)
+			return types.OfflineActivationData{}, err
 		}
 
 		data.OfflineActivationGuard = guard_data
@@ -295,15 +303,15 @@ func (lh *LicenseHandler) LoadGuardFile(enabledGuardFile bool, password string) 
 	return data, nil
 }
 
-func (lh *LicenseHandler) RemoveGuardFile() error {
+func (lh *LicenseHandler) removeGuardFile() error {
 	s := lh.Storage
 	guard_path, err := s.OfflineGuardPath()
 	if err != nil {
-		return fmt.Errorf("failed to find default directory: %v. Define custom directory", err)
+		return err
 	}
 	err = s.RemoveFile(guard_path)
 	if err != nil {
-		return fmt.Errorf("failed to remove guard file at adddress %s: %v", guard_path, err)
+		return err
 	}
 
 	return nil
@@ -316,19 +324,25 @@ func (lh *LicenseHandler) CreateOfflineActivationFile(customFilePath string) (ty
 		logger.Error(err, "offline license activation file creation failed")
 		return data, path, SanitizeError(err)
 	}
-	data, path, err = lh.SaveGuardFile(data, path)
+	data, path, err = lh.saveGuardFile(data, path)
 
-	return data, path, err
+	if err != nil {
+		logger.Error(err, "failed to save guard file")
+		return data, path, SanitizeError(err)
+	}
+
+	return data, path, nil
 
 }
 
-func (lh *LicenseHandler) SaveGuardFile(requestData types.OfflineActivationData, path string) (types.OfflineActivationData, string, error) {
+func (lh *LicenseHandler) saveGuardFile(requestData types.OfflineActivationData, path string) (types.OfflineActivationData, string, error) {
 
 	if requestData.IsActivation {
 		s := lh.Storage
 		err := s.SaveGuardFile(requestData.OfflineActivationGuard)
 		if err != nil {
-			return requestData, path, fmt.Errorf("failed to store the guard file: %w", err)
+			logger.Error(err, "failed to save guard file")
+			return requestData, path, SanitizeError(err)
 		}
 	}
 	return requestData, path, nil
@@ -344,7 +358,8 @@ func (lh *LicenseHandler) SyncConsumption(ctx context.Context, requestOverage bo
 	s := lh.Storage
 	err = s.SaveLicense(ld)
 	if err != nil {
-		return nil, err
+		logger.Error(err, "license storage failed")
+		return nil, SanitizeError(err)
 	}
 	return ld, nil
 }
@@ -358,7 +373,8 @@ func (lh *LicenseHandler) UpdateConsumption(consumption int) (*types.LicenseData
 	s := lh.Storage
 	err = s.SaveLicense(ld)
 	if err != nil {
-		return nil, err
+		logger.Error(err, "license storage failed")
+		return nil, SanitizeError(err)
 	}
 	return ld, nil
 }
@@ -384,7 +400,8 @@ func (lh *LicenseHandler) ReleaseFloatingLicense(ctx context.Context) (*types.Li
 	s := lh.Storage
 	err = s.SaveLicense(ld)
 	if err != nil {
-		return nil, err
+		logger.Error(err, "license storage failed")
+		return nil, SanitizeError(err)
 	}
 	return ld, nil
 }
@@ -413,7 +430,8 @@ func (lh *LicenseHandler) Borrow(ctx context.Context, borrowed_until *time.Time)
 	s := lh.Storage
 	err = s.SaveLicense(ld)
 	if err != nil {
-		return nil, err
+		logger.Error(err, "license storage failed")
+		return nil, SanitizeError(err)
 	}
 	return ld, nil
 }
@@ -442,7 +460,8 @@ func (lh *LicenseHandler) BorrowHoursAndDays(ctx context.Context, hours, days in
 	s := lh.Storage
 	err = s.SaveLicense(ld)
 	if err != nil {
-		return nil, err
+		logger.Error(err, "license storage failed")
+		return nil, SanitizeError(err)
 	}
 	return ld, nil
 }
@@ -455,7 +474,8 @@ func (lh *LicenseHandler) LocalCheck(verifySignature bool) (*types.LicenseData, 
 	s := lh.Storage
 	err := s.SaveLicense(ld)
 	if err != nil {
-		return nil, core_response.LocalCheckResponse{}, err
+		logger.Error(err, "license storage failed")
+		return nil, core_response.LocalCheckResponse{}, SanitizeError(err)
 	}
 	return ld, resp, nil
 }
@@ -463,12 +483,14 @@ func (lh *LicenseHandler) LocalCheck(verifySignature bool) (*types.LicenseData, 
 func (lh *LicenseHandler) SendDeviceVariables(ctx context.Context) (*types.LicenseData, error) {
 	ld, err := lh.LicenseManager.SendDeviceVariables(ctx)
 	if err != nil {
-		return ld, err
+		logger.Error(err, "sending device variables failed")
+		return nil, SanitizeError(err)
 	}
 	s := lh.Storage
 	err = s.SaveLicense(ld)
 	if err != nil {
-		return nil, err
+		logger.Error(err, "license storage failed")
+		return nil, SanitizeError(err)
 	}
 	return ld, nil
 }
@@ -482,7 +504,8 @@ func (lh *LicenseHandler) DeactivateOffline(customFilePath string) (*types.Licen
 	s := lh.Storage
 	err = s.SaveLicense(ld)
 	if err != nil {
-		return nil, nil, "", err
+		logger.Error(err, "license storage failed")
+		return nil, nil, "", SanitizeError(err)
 	}
 	return ld, req, path, nil
 }
@@ -496,7 +519,8 @@ func (lh *LicenseHandler) OfflineUpdate(path string, resetConsumption bool) (*ty
 	s := lh.Storage
 	err = s.SaveLicense(ld)
 	if err != nil {
-		return nil, err
+		logger.Error(err, "license storage failed")
+		return nil, SanitizeError(err)
 	}
 	return ld, nil
 }
@@ -510,7 +534,8 @@ func (lh *LicenseHandler) SyncFeatureConsumption(ctx context.Context, featureCod
 	s := lh.Storage
 	err = s.SaveLicense(ld)
 	if err != nil {
-		return nil, err
+		logger.Error(err, "license storage failed")
+		return nil, SanitizeError(err)
 	}
 	return ld, nil
 }
@@ -525,7 +550,8 @@ func (lh *LicenseHandler) UpdateFeatureConsumption(featureCode string, value int
 		s := lh.Storage
 		err = s.SaveLicense(ld)
 		if err != nil {
-			return nil, err
+			logger.Error(err, "license storage failed")
+			return nil, SanitizeError(err)
 		}
 	}
 	return ld, nil
@@ -540,7 +566,8 @@ func (lh *LicenseHandler) CheckLicenseFeature(ctx context.Context, featureCode s
 	s := lh.Storage
 	err = s.SaveLicense(ld)
 	if err != nil {
-		return nil, err
+		logger.Error(err, "license storage failed")
+		return nil, SanitizeError(err)
 	}
 	return ld, nil
 
@@ -555,7 +582,8 @@ func (lh *LicenseHandler) ReleaseFloatingLicenseFeature(ctx context.Context, fea
 	s := lh.Storage
 	err = s.SaveLicense(ld)
 	if err != nil {
-		return nil, err
+		logger.Error(err, "license storage failed")
+		return nil, SanitizeError(err)
 	}
 	return ld, nil
 }
@@ -570,7 +598,8 @@ func (lh *LicenseHandler) GetCurrentLicense() (*types.LicenseData, error) {
 	s := lh.Storage
 	lcs_file, err := s.LoadLicense(productCode)
 	if err != nil {
-		return nil, fmt.Errorf("failed to load license: %w", err)
+		logger.Error(err, "failed to load license")
+		return nil, SanitizeError(err)
 	}
 	lh.LicenseManager.LicenseData = lcs_file.LicenseData
 
@@ -589,7 +618,8 @@ func (lh *LicenseHandler) GetAirGapActivationCode(initializationCode, licenseKey
 	s := lh.Storage
 	err = s.SaveGuardFile(guard)
 	if err != nil {
-		return "", fmt.Errorf("failed to save the guard file: %w", err)
+		logger.Error(err, "license storage failed")
+		return "", SanitizeError(err)
 	}
 	return activation_code, nil
 }
@@ -599,16 +629,19 @@ func (lh *LicenseHandler) ActivateAirGapLicense(confimationCode, policyPath, lic
 
 	info, err := os.Stat(policyPath)
 	if err != nil {
-		return nil, fmt.Errorf("error accessing path: %w", err)
+		wrapped_err := core_errors.LoadFileFailed(err, string(debug.Stack()))
+		logger.Error(wrapped_err, "failed to load airgap policy file")
+		return nil, SanitizeError(err)
 	}
 	s := lh.Storage
 
 	conf := lh.LicenseManager.LicenseClient.LicenseClientConfiguration
 
 	// Load offline activation response
-	activationData, err := lh.LoadGuardFile(conf.EnableGuardFile, conf.SharedKey)
+	activationData, err := lh.loadGuardFile(conf.EnableGuardFile, conf.SharedKey)
 	if err != nil {
-		return nil, fmt.Errorf("failed to load the offline license response: %w", err)
+		logger.Error(err, "failed to load guard file")
+		return nil, SanitizeError(err)
 	}
 
 	var ld *types.LicenseData
@@ -622,14 +655,16 @@ func (lh *LicenseHandler) ActivateAirGapLicense(confimationCode, policyPath, lic
 		}
 		err = s.SaveLicense(ld)
 		if err != nil {
-			return nil, err
+			logger.Error(err, "license storage failed")
+			return nil, SanitizeError(err)
 		}
 
 		return ld, nil
 	} else {
 		entries, err := os.ReadDir(policyPath)
 		if err != nil {
-			return nil, fmt.Errorf("error reading directory: %w", err)
+			logger.Error(err, "failed to read airgap directory")
+			return nil, SanitizeError(err)
 		}
 
 		for _, entry := range entries {
@@ -639,13 +674,16 @@ func (lh *LicenseHandler) ActivateAirGapLicense(confimationCode, policyPath, lic
 			filePath := filepath.Join(policyPath, entry.Name())
 			ld, err = lh.LicenseManager.ActivateAirGapLicense(confimationCode, filePath, licenseKey, policyId, activationData)
 
-			if err != nil {
+			// successfully activated at least one license. Time to break the loop
+			if err == nil {
+				err = s.SaveLicense(ld)
+				if err != nil {
+					logger.Error(err, "license storage failed")
+					return nil, SanitizeError(err)
+				}
 				break
 			}
-			err = s.SaveLicense(ld)
-			if err != nil {
-				return nil, err
-			}
+
 		}
 		if err != nil {
 			logger.Error(err, fmt.Sprintf("failed to activate an airgap license using any policy file in %s", policyPath))
@@ -653,26 +691,34 @@ func (lh *LicenseHandler) ActivateAirGapLicense(confimationCode, policyPath, lic
 		}
 	}
 
-	err = lh.RemoveGuardFile()
+	err = lh.removeGuardFile()
 	if err != nil {
-		return nil, err
+		logger.Error(err, "failed to remove guard file")
+		return nil, SanitizeError(err)
 	}
 	return ld, nil
 }
 
 func (lh *LicenseHandler) GetLicenseUsers(ctx context.Context, customer types.Customer) (*license_client.CustomerLicenseUsersResponse, error) {
-	return lh.LicenseManager.GetLicenseUsers(ctx, customer)
+	ur, err := lh.LicenseManager.GetLicenseUsers(ctx, customer)
+	if err != nil {
+		logger.Error(err, "get license users failed")
+		return nil, SanitizeError(err)
+	}
+	return ur, nil
 }
 
 func (lh *LicenseHandler) GetDeviceVariables(ctx context.Context, getFromBackend bool) ([]types.DeviceVariable, error) {
 	vars, ld, err := lh.LicenseManager.GetDeviceVariables(ctx, getFromBackend)
 	if err != nil {
-		return nil, err
+		logger.Error(err, "getting device variables failed")
+		return nil, SanitizeError(err)
 	}
 	s := lh.Storage
 	err = s.SaveLicense(ld)
 	if err != nil {
-		return nil, err
+		logger.Error(err, "license storage failed")
+		return nil, SanitizeError(err)
 	}
 	return vars, nil
 }
@@ -680,50 +726,80 @@ func (lh *LicenseHandler) GetDeviceVariables(ctx context.Context, getFromBackend
 func (lh *LicenseHandler) SendDeviceData(ctx context.Context, customFields []core_request.CustomFields) error {
 	ld, err := lh.LicenseManager.SendDeviceData(ctx, customFields)
 	if err != nil {
-		return err
+		logger.Error(err, "sending device variables failed")
+		return SanitizeError(err)
 	}
 	s := lh.Storage
 	err = s.SaveLicense(ld)
 	if err != nil {
-		return err
+		logger.Error(err, "license storage failed")
+		return SanitizeError(err)
 	}
 	return nil
 }
 
 func (lh *LicenseHandler) GetProductDetails(ctx context.Context, includeLatestVersion, veryfSignature bool) (*core_response.ProductDetails, error) {
-	return lh.LicenseManager.GetProductDetails(ctx, includeLatestVersion, veryfSignature)
+	d, err := lh.LicenseManager.GetProductDetails(ctx, includeLatestVersion, veryfSignature)
+	if err != nil {
+		logger.Error(err, "failed to get product tetails")
+		return nil, SanitizeError(err)
+	}
+	return d, nil
 }
 
 func (lh *LicenseHandler) GetInstallationFile(ctx context.Context, version string, filter core_request.InstallationFileFilter) (*core_response.InstallationFileResponse, error) {
-	return lh.LicenseManager.GetInstallationFile(ctx, version, filter)
+	d, err := lh.LicenseManager.GetInstallationFile(ctx, version, filter)
+	if err != nil {
+		logger.Error(err, "failed to get installation file")
+		return nil, SanitizeError(err)
+	}
+	return d, nil
 }
 
 func (lh *LicenseHandler) GetSSOUrl(ctx context.Context, customerAccount string, useAuthCode bool) (*license_client.SSOUrlResponse, error) {
-	return lh.LicenseManager.GetSSOUrl(ctx, customerAccount, useAuthCode)
+	s, err := lh.LicenseManager.GetSSOUrl(ctx, customerAccount, useAuthCode)
+	if err != nil {
+		logger.Error(err, "failed to get SSO URL")
+		return nil, SanitizeError(err)
+	}
+	return s, nil
 }
 
 func (lh *LicenseHandler) GetTrialKey(customer types.Customer, licensePolicy string) (*auth.Auth, error) {
 	auth, err := lh.LicenseManager.GetTrialKey(customer, licensePolicy)
 	if err != nil {
-		return nil, err
+		logger.Error(err, "failed to get trial key")
+		return nil, SanitizeError(err)
 	}
-	return auth, err
+	return auth, nil
 }
 
 func (lh *LicenseHandler) GetTrialKeyByEmail(email string, licensePolicy string) (*auth.Auth, error) {
 	auth, err := lh.LicenseManager.GetTrialKeyByEmail(email, licensePolicy)
 	if err != nil {
-		return nil, err
+		logger.Error(err, "failed to get trial key by email")
+		return nil, SanitizeError(err)
 	}
-	return auth, err
+	return auth, nil
 }
 
 func (lh *LicenseHandler) GetVersionList(ctx context.Context, filter core_request.InstallationFileFilter) (*[]core_response.Version, error) {
-	return lh.LicenseManager.GetVersionList(ctx, filter)
+	v, err := lh.LicenseManager.GetVersionList(ctx, filter)
+	if err != nil {
+		logger.Error(err, "failed to get versions list")
+		return nil, SanitizeError(err)
+	}
+	return v, nil
 }
 
 func (lh *LicenseHandler) ChangePassword(ctx context.Context, newPassword string) error {
-	return lh.LicenseManager.ChangePassword(ctx, newPassword)
+	err := lh.LicenseManager.ChangePassword(ctx, newPassword)
+	if err != nil {
+		logger.Error(err, "failed to change password")
+		return SanitizeError(err)
+	}
+	return nil
+
 }
 
 func SanitizeError(e error) error {

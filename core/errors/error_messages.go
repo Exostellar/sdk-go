@@ -433,11 +433,11 @@ func ActivationCodeFailed(inner error, stack ...string) *Error {
 	return e
 }
 
-func OfflineResponseUnmarshalFailed(inner error, stack ...string) *Error {
+func JSONUnmarshalFailed(inner error, stack ...string) *Error {
 	e := &Error{
 		Status:  http.StatusBadRequest,
-		Code:    "offline_response_unmarshal_failed",
-		Message: "failed to unmarshal offline license response",
+		Code:    "json_unmarshal_failed",
+		Message: "failed to unmarshal json data",
 		Inner:   inner,
 	}
 	if len(stack) > 0 {

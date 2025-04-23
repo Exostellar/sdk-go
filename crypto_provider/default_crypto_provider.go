@@ -10,7 +10,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"runtime/debug"
 
+	core_errors "gitlab.com/l3178/sdk-go/core/errors"
 	"golang.org/x/crypto/pbkdf2"
 )
 
@@ -33,32 +35,27 @@ type DefaultCryptoProvider struct {
 }
 
 // Encrypt method for AES-256-CBC encryption
-func (d DefaultCryptoProvider) Encrypt(license_file interface{}) (interface{}, error) {
-
-	// if _, ok := license_file.(types.LicenseFile); ok {
-	// } else if _, ok := license_file.(types.LicenseFileOld); !ok {
-	// 	return nil, fmt.Errorf("license file of invalid type")
-	// }
+func (d DefaultCryptoProvider) Encrypt(data interface{}) (interface{}, error) {
 
 	password, err := d.GetKey()
 	if err != nil {
-		return nil, fmt.Errorf("failed to load crypto provider key: %w", err)
+		return nil, err
 	}
 	if password == "" {
-		return nil, fmt.Errorf("crypto provider key is not set")
+		return nil, core_errors.MissingCryptoKey(string(debug.Stack()))
 	}
 
 	// generate the string plaintext
-	license_json, err := json.Marshal(license_file)
+	data_json, err := json.Marshal(data)
 	if err != nil {
-		return nil, fmt.Errorf("failed to convert license file object to json: %v", err)
+		return nil, core_errors.JSONUnmarshalFailed(err, string(debug.Stack()))
 	}
-	plaintext := string(license_json)
+	plaintext := string(data_json)
 
 	// Step 1: Generate a random salt
 	salt := make([]byte, saltSize)
 	if _, err := io.ReadFull(rand.Reader, salt); err != nil {
-		return nil, fmt.Errorf("failed to generate salt: %v", err)
+		return nil, core_errors.EncryptionAlgoFailed(err, string(debug.Stack()))
 	}
 
 	// Step 2: Derive the encryption key using PBKDF2-HMAC-SHA256
@@ -67,13 +64,13 @@ func (d DefaultCryptoProvider) Encrypt(license_file interface{}) (interface{}, e
 	// Step 3: Generate a random IV
 	iv := make([]byte, ivSize)
 	if _, err := io.ReadFull(rand.Reader, iv); err != nil {
-		return nil, fmt.Errorf("failed to generate IV: %v", err)
+		return nil, core_errors.EncryptionAlgoFailed(err, string(debug.Stack()))
 	}
 
 	// Step 4: Encrypt the plaintext using AES-256-CBC
 	block, err := aes.NewCipher(key)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create AES cipher: %v", err)
+		return nil, core_errors.EncryptionAlgoFailed(err, string(debug.Stack()))
 	}
 
 	paddedData := pad([]byte(plaintext), aes.BlockSize)
@@ -94,32 +91,33 @@ func (d DefaultCryptoProvider) Decrypt(data interface{}) (interface{}, error) {
 
 	password, err := d.GetKey()
 	if err != nil {
-		return nil, fmt.Errorf("failed to load crypto provider key: %w", err)
+		return nil, err
 	}
 	if password == "" {
-		return nil, fmt.Errorf("crypto provider key is not set")
+		return nil, core_errors.MissingCryptoKey(string(debug.Stack()))
 	}
 
 	// Type assertion to ensure data is of type EncryptedData
 	encryptedData, ok := data.(EncryptedData)
 	if !ok {
-		return nil, fmt.Errorf("invalid data type for decryption")
+		err := fmt.Errorf("invalid data type for decryption")
+		return nil, core_errors.DecryptionAlgoFailed(err, string(debug.Stack()))
 	}
 
 	// Step 1: Decode the base64-encoded salt, IV, and ciphertext
 	salt, err := base64.StdEncoding.DecodeString(encryptedData.Salt)
 	if err != nil {
-		return nil, fmt.Errorf("failed to decode salt: %v", err)
+		return nil, core_errors.DecryptionAlgoFailed(err, string(debug.Stack()))
 	}
 
 	iv, err := base64.StdEncoding.DecodeString(encryptedData.IV)
 	if err != nil {
-		return nil, fmt.Errorf("failed to decode IV: %v", err)
+		return nil, core_errors.DecryptionAlgoFailed(err, string(debug.Stack()))
 	}
 
 	ciphertext, err := base64.StdEncoding.DecodeString(encryptedData.Ciphertext)
 	if err != nil {
-		return nil, fmt.Errorf("failed to decode ciphertext: %v", err)
+		return nil, core_errors.DecocdeCipherFailed(err, string(debug.Stack()))
 	}
 
 	// Step 2: Derive the decryption key using PBKDF2-HMAC-SHA256
@@ -128,11 +126,12 @@ func (d DefaultCryptoProvider) Decrypt(data interface{}) (interface{}, error) {
 	// Step 3: Decrypt the ciphertext using AES-256-CBC
 	block, err := aes.NewCipher(key)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create AES cipher: %v", err)
+		return nil, core_errors.DecryptionAlgoFailed(err, string(debug.Stack()))
 	}
 
 	if len(ciphertext)%aes.BlockSize != 0 {
-		return nil, fmt.Errorf("ciphertext is not a multiple of the block size")
+		err = fmt.Errorf("ciphertext is not a multiple of the block size")
+		return nil, core_errors.DecryptionAlgoFailed(err, string(debug.Stack()))
 	}
 
 	mode := cipher.NewCBCDecrypter(block, iv)
@@ -142,7 +141,7 @@ func (d DefaultCryptoProvider) Decrypt(data interface{}) (interface{}, error) {
 	// Step 4: Unpad the decrypted data
 	plaintext, err = unpad(plaintext, aes.BlockSize)
 	if err != nil {
-		return nil, fmt.Errorf("failed to unpad plaintext: %v", err)
+		return nil, err
 	}
 
 	return string(plaintext), nil
@@ -159,15 +158,19 @@ func pad(data []byte, blockSize int) []byte {
 func unpad(data []byte, blockSize int) ([]byte, error) {
 	length := len(data)
 	if length == 0 || length%blockSize != 0 {
-		return nil, fmt.Errorf("data is not properly padded")
+		err := fmt.Errorf("data is not properly padded")
+		return nil, core_errors.DecryptionAlgoFailed(err, string(debug.Stack()))
 	}
 	padding := int(data[length-1])
 	if padding > blockSize || padding == 0 {
-		return nil, fmt.Errorf("invalid padding")
+		err := fmt.Errorf("invalid padding")
+		return nil, core_errors.DecryptionAlgoFailed(err, string(debug.Stack()))
 	}
 	for _, v := range data[length-padding:] {
 		if int(v) != padding {
-			return nil, fmt.Errorf("invalid padding")
+			err := fmt.Errorf("invalid padding")
+			return nil, core_errors.DecryptionAlgoFailed(err, string(debug.Stack()))
+
 		}
 	}
 	return data[:length-padding], nil
@@ -179,7 +182,7 @@ func (d *DefaultCryptoProvider) SetKey(password string) {
 
 func (d DefaultCryptoProvider) GetKey() (string, error) {
 	if d.Key == "" {
-		return "", fmt.Errorf("no encryption password is set")
+		return "", core_errors.MissingCryptoKey(string(debug.Stack()))
 	} else {
 		return d.Key, nil
 	}

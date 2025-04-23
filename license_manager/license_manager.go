@@ -159,20 +159,6 @@ func WithGracePeriod(gracePeriod int) ConfigurationOption {
 	}
 }
 
-// // WithCryptoProvider sets a custom CryptoProvider for encryption and decryption.
-// func WithCryptoProvider(cryptoProvider crypto_provider.CryptoProvider) ConfigurationOption {
-// 	return func(l *LicenseManager) {
-// 		l.DataHandler.SetCryptoProvider(cryptoProvider)
-// 	}
-// }
-
-// // WithDataLocation sets a custom DataLocation module for storing license files.
-// func WithDataHandler(s data_handler.Storage) ConfigurationOption {
-// 	return func(l *LicenseManager) {
-// 		l.DataHandler = s
-// 	}
-// }
-
 // WithSyncPeriod configures the synchronization period for license validation.
 func WithSyncPeriod(syncPeriod int) ConfigurationOption {
 	return func(l *LicenseManager) {
@@ -1077,7 +1063,7 @@ func (ls *LicenseManager) ActivateLicenseOffline(offlineLicenseFilePath string, 
 	var licenseResponse core_response.OfflineLicenseResponse
 	err = json.Unmarshal(dataJSON, &licenseResponse)
 	if err != nil {
-		return nil, core_errors.OfflineResponseUnmarshalFailed(err, string(debug.Stack()))
+		return nil, core_errors.JSONUnmarshalFailed(err, string(debug.Stack()))
 	}
 
 	// Validate the activation guard if required
@@ -1401,7 +1387,7 @@ func (ls *LicenseManager) OfflineUpdate(path string, resetConsumption bool) (*ty
 	var check_response core_response.CheckResponse
 	err = json.Unmarshal(dataJSON, &check_response)
 	if err != nil {
-		return nil, core_errors.OfflineResponseUnmarshalFailed(err, string(debug.Stack()))
+		return nil, core_errors.JSONUnmarshalFailed(err, string(debug.Stack()))
 	}
 
 	conf := ls.LicenseClient.LicenseClientConfiguration
@@ -1643,7 +1629,7 @@ func (ls *LicenseManager) ActivateAirGapLicense(confimationCode, policyPath, lic
 	var licenseResponse core_response.OfflineLicenseResponse
 	err = json.Unmarshal(dataJSON, &licenseResponse)
 	if err != nil {
-		return nil, core_errors.OfflineResponseUnmarshalFailed(err, string(debug.Stack()))
+		return nil, core_errors.JSONUnmarshalFailed(err, string(debug.Stack()))
 	}
 
 	if strconv.FormatInt(licenseResponse.Id, 10) != policyId {
@@ -1678,7 +1664,7 @@ func (ls *LicenseManager) GetLicenseUsers(ctx context.Context, customer types.Cu
 
 	resp := ls.LicenseClient.CustomerLicenseUsers(ctx, request)
 	if resp.Error != nil {
-		return nil, fmt.Errorf("failed to get users: %w", resp.Error)
+		return nil, resp.Error
 	}
 	return &resp.Value, nil
 
@@ -1705,7 +1691,7 @@ func (ls *LicenseManager) GetDeviceVariables(ctx context.Context, getFromBackend
 
 	resp := ls.LicenseClient.GetDeviceVariables(ctx, request)
 	if resp.Error != nil {
-		return nil, nil, fmt.Errorf("failed to activate license: %w", resp.Error)
+		return nil, nil, resp.Error
 	}
 
 	variables := resp.Value
@@ -1718,7 +1704,7 @@ func (ls *LicenseManager) SendDeviceVariables(ctx context.Context) (*types.Licen
 
 	data := ls.LicenseData.GetVariablesForSending()
 	if len(data) == 0 {
-		return ls.LicenseData, fmt.Errorf("no variables found")
+		return ls.LicenseData, core_errors.NoVarsFound(string(debug.Stack()))
 	}
 	ls.CheckLicenseStatus()
 
@@ -1734,7 +1720,7 @@ func (ls *LicenseManager) SendDeviceVariables(ctx context.Context) (*types.Licen
 	}
 	err := ls.LicenseClient.TrackDeviceVariables(ctx, request)
 	if err != nil {
-		return ls.LicenseData, fmt.Errorf("failed to send device variables to LS: %w", err)
+		return ls.LicenseData, err
 	}
 	ls.LicenseData.ResetGracePeriodStartDate()
 	return ls.LicenseData, nil
@@ -1742,11 +1728,14 @@ func (ls *LicenseManager) SendDeviceVariables(ctx context.Context) (*types.Licen
 
 func (ls *LicenseManager) SendDeviceData(ctx context.Context, customFields []core_request.CustomFields) (*types.LicenseData, error) {
 	for _, customField := range customFields {
-		ls.LicenseData.AddDeviceVariable(types.DeviceVariable{Name: customField.Name, Value: customField.Value})
+		err := ls.LicenseData.AddDeviceVariable(types.DeviceVariable{Name: customField.Name, Value: customField.Value})
+		if err != nil {
+			return nil, err
+		}
 	}
 	ld, err := ls.SendDeviceVariables(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("failed to send device variables: %w", err)
+		return nil, err
 	}
 	return ld, nil
 }
@@ -1760,7 +1749,7 @@ func (ls *LicenseManager) GetProductDetails(ctx context.Context, includeLatestVe
 		resp = ls.LicenseClient.ProductDetails(ctx, veryfSignature)
 	}
 	if resp.Error != nil {
-		return nil, fmt.Errorf("failed to get product details: %w", resp.Error)
+		return nil, resp.Error
 	}
 	return &resp.Value, nil
 }
@@ -1790,7 +1779,7 @@ func (ls *LicenseManager) GetInstallationFile(ctx context.Context, version strin
 		resp = ls.LicenseClient.InstallationFile(ctx, request)
 	}
 	if resp.Error != nil {
-		return nil, fmt.Errorf("failed to get installation file: %w", resp.Error)
+		return nil, resp.Error
 	}
 	return &resp.Value, nil
 
@@ -1806,7 +1795,7 @@ func (ls *LicenseManager) GetSSOUrl(ctx context.Context, customerAccount string,
 	}
 	resp := ls.LicenseClient.SSOUrl(ctx, params)
 	if resp.Error != nil {
-		return nil, fmt.Errorf("failed to get sso url: %w", resp.Error)
+		return nil, resp.Error
 	}
 	return &resp.Value, nil
 }
@@ -1838,7 +1827,7 @@ func (ls *LicenseManager) GetTrialKey(customer types.Customer, licensePolicy str
 	resp := ls.LicenseClient.TrialKey(context.Background(), request)
 
 	if resp.Error != nil {
-		return nil, fmt.Errorf("failed to get trial key: %w", resp.Error)
+		return nil, resp.Error
 	}
 	trialKeyResp := &resp.Value
 	if trialKeyResp.LicenseKey != "" {
@@ -1870,7 +1859,7 @@ func (ls *LicenseManager) GetTrialKeyByEmail(email string, licensePolicy string)
 	resp := ls.LicenseClient.TrialKey(context.Background(), request)
 
 	if resp.Error != nil {
-		return nil, fmt.Errorf("failed to get trial key: %w", resp.Error)
+		return nil, resp.Error
 	}
 
 	trialKeyResp := &resp.Value
@@ -1905,7 +1894,7 @@ func (ls *LicenseManager) GetVersionList(ctx context.Context, filter core_reques
 	resp := ls.LicenseClient.Versions(context.Background(), request)
 
 	if resp.Error != nil {
-		return nil, fmt.Errorf("failed to get version list: %w", resp.Error)
+		return nil, resp.Error
 	}
 
 	return &resp.Value, nil
@@ -1922,9 +1911,5 @@ func (ls *LicenseManager) ChangePassword(ctx context.Context, newPassword string
 
 	err := ls.LicenseClient.ChangePassword(ctx, request)
 
-	if err != nil {
-		return fmt.Errorf("failed to get version list: %w", err)
-	}
-
-	return nil
+	return err
 }

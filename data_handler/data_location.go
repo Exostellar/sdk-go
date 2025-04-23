@@ -2,14 +2,16 @@ package data_handler
 
 import (
 	"encoding/json"
-	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
+	"runtime/debug"
 
+	core_errors "gitlab.com/l3178/sdk-go/core/errors"
 	"gitlab.com/l3178/sdk-go/core/models/types"
 	"gitlab.com/l3178/sdk-go/core/models/types/license_file"
 	"gitlab.com/l3178/sdk-go/crypto_provider"
+	"gitlab.com/l3178/sdk-go/logger"
 )
 
 // Storage is a generic interface representing a persistent storage layer.
@@ -75,7 +77,7 @@ func (d DefaultFileStorage) GetCryptoProvider() crypto_provider.CryptoProvider {
 func (dh DefaultFileStorage) RemoveFile(file_path string) error {
 	err := os.Remove(file_path)
 	if err != nil {
-		return fmt.Errorf("error removing file: %w", err)
+		return core_errors.RemoveFileFailed(file_path, err, string(debug.Stack()))
 	}
 	return nil
 }
@@ -97,30 +99,30 @@ func (d DefaultFileStorage) DataDirectory() (string, error) {
 	case "windows":
 		systemDrive := os.Getenv("SystemDrive")
 		if systemDrive == "" {
-			return "", fmt.Errorf("could not determine system drive on Windows")
+			return "", core_errors.DefaultDirectoryNotFound(string(debug.Stack()))
 		}
 		userName := os.Getenv("USERNAME")
 		if userName == "" {
-			return "", fmt.Errorf("could not determine user name on Windows")
+			return "", core_errors.DefaultDirectoryNotFound(string(debug.Stack()))
 		}
 		return filepath.Join(systemDrive, "Users", userName, "AppData", "Local", "LicenseSpring"), nil
 
 	case "linux":
 		homeDir := os.Getenv("HOME")
 		if homeDir == "" {
-			return "", fmt.Errorf("could not determine home directory on Linux")
+			return "", core_errors.DefaultDirectoryNotFound(string(debug.Stack()))
 		}
 		return filepath.Join(homeDir, ".LicenseSpring", "LicenseSpring"), nil
 
 	case "darwin":
 		homeDir := os.Getenv("HOME")
 		if homeDir == "" {
-			return "", fmt.Errorf("could not determine home directory on macOS")
+			return "", core_errors.DefaultDirectoryNotFound(string(debug.Stack()))
 		}
 		return filepath.Join(homeDir, "Library", "Application Support", "LicenseSpring"), nil
 
 	default:
-		return "", fmt.Errorf("unsupported operating system: %s", runtime.GOOS)
+		return "", core_errors.UnsupportedOS(runtime.GOOS, string(debug.Stack()))
 	}
 }
 
@@ -150,15 +152,15 @@ func (dh DefaultFileStorage) SaveGuardFile(guard interface{}) error {
 
 	guard_path, err := dh.OfflineGuardPath()
 	if err != nil {
-		return fmt.Errorf("failed to find default directory: %v. Define custom directory", err)
+		return err
 	}
 
 	err = dh.StoreEncryptedData(guard_path, guard)
 	if err != nil {
-		return fmt.Errorf("error storing encrypted data: %v", err)
+		return err
 	}
 
-	fmt.Println("Guard file successfully stored at", guard_path)
+	logger.Info("save guard file", "Guard file successfully stored at "+guard_path)
 
 	return nil
 }
@@ -167,26 +169,26 @@ func (dh DefaultFileStorage) LoadGuardFile(password string) (types.OfflineActiva
 
 	guard_path, err := dh.OfflineGuardPath()
 	if err != nil {
-		return types.OfflineActivationGuard{}, fmt.Errorf("failed to find default directory: %v. Define custom directory", err)
+		return types.OfflineActivationGuard{}, err
 	}
 
 	var encryptedData crypto_provider.EncryptedData
 	err = dh.LoadEncryptedData(guard_path, &encryptedData)
 	if err != nil {
-		return types.OfflineActivationGuard{}, fmt.Errorf("failed to load encrypted data: %v", err)
+		return types.OfflineActivationGuard{}, err
 	}
 
 	crypto := dh.GetCryptoProvider()
 
 	decryptedData, err := crypto.Decrypt(encryptedData)
 	if err != nil {
-		return types.OfflineActivationGuard{}, fmt.Errorf("failed to decrypt data: %v", err)
+		return types.OfflineActivationGuard{}, err
 	}
 
 	var guardData types.OfflineActivationGuard
 	err = json.Unmarshal([]byte(decryptedData.(string)), &guardData)
 	if err != nil {
-		return guardData, fmt.Errorf("failed to unmarshal decrypted data: %v", err)
+		return guardData, core_errors.UnmarshalDataFailed(err, string(debug.Stack()))
 	}
 
 	return guardData, nil

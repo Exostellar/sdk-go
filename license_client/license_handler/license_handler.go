@@ -98,34 +98,6 @@ func NewLicenseHandler(cfg LicenseHandlerConfig) (*LicenseHandler, error) {
 
 }
 
-// func NewLicenseHandler(apiKey, sharedKey, productCode string, authData auth.Auth, opts ...LicenseHandlerOption) (*LicenseHandler, error) {
-// 	lh := LicenseHandler{}
-
-// 	for _, option := range opts {
-// 		option(&lh)
-// 	}
-
-// 	if lh.LicenseManager == nil {
-// 		licenseManager, err := license_manager.NewLicenseManager(apiKey, sharedKey, productCode, authData)
-// 		if err != nil {
-// 			return nil, err
-// 		}
-// 		lh.LicenseManager = licenseManager
-// 	}
-
-// 	lh.LicenseManager.LicenseClient = license_client.NewLicenseClient(lh.LicenseManager.LicenseClient.LicenseClientConfiguration)
-
-// 	if lh.Storage == nil {
-// 		cryptoProvider := crypto_provider.DefaultCryptoProvider{}
-// 		cryptoProvider.SetKey(sharedKey)
-
-// 		lh.Storage = &data_handler.DefaultFileStorage{}
-// 		lh.Storage.SetCryptoProvider(&cryptoProvider)
-// 	}
-
-// 	return &lh, nil
-// }
-
 type LicenseHandlerOption func(*LicenseHandler)
 
 func WithStorage(storage data_handler.FileStorage, opts ...data_handler.FileStorageOption) LicenseHandlerOption {

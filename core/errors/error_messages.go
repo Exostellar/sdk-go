@@ -745,4 +745,16 @@ func UnsupportedOS(osName string, stack ...string) *Error {
 	return e
 }
 
-// airgap
+// license manager config
+func DefaultHWIdFailed(err error, stack ...string) *Error {
+	e := &Error{
+		Status:  http.StatusNotImplemented,
+		Code:    "hardware_id_retrieval_failed",
+		Message: "retrieving default hardware id failed",
+		Inner:   err,
+	}
+	if len(stack) > 0 {
+		e.StackTrace = stack[0]
+	}
+	return e
+}

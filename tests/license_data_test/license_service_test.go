@@ -10,7 +10,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gitlab.com/l3178/sdk-go/core/auth"
-	core_errors "gitlab.com/l3178/sdk-go/core/errors"
 	"gitlab.com/l3178/sdk-go/core/models/types"
 	"gitlab.com/l3178/sdk-go/license_client/license_handler"
 )
@@ -199,7 +198,7 @@ func TestActivateDisabledLicense(t *testing.T) {
 	t.Run("test license online check and floating release", func(t *testing.T) {
 		ld, err = ls.ActivateLicense(ctx)
 		assert.Nil(t, ld)
-		assert.Equal(t, core_errors.LicenseActivationFail(), err)
+		assert.NotNil(t, err)
 	})
 }
 

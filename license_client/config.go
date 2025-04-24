@@ -147,10 +147,9 @@ func WithRestyLogger(restyLogger resty.Logger) ConfigurationOption {
 func NewLicenseClientConfiguration(apiKey, sharedKey, productCode string) (LicenseClientConfiguration, error) {
 	config := configuration.NewClientConfig(baseUrl, apiPrefix)
 
-	var err error
 	hardwareId, err := hardware_id.DefaultHardwareId()
 	if err != nil {
-		err = fmt.Errorf("error retrieving default hardware id: %w", err)
+		return LicenseClientConfiguration{}, err
 	}
 
 	return LicenseClientConfiguration{
@@ -162,17 +161,16 @@ func NewLicenseClientConfiguration(apiKey, sharedKey, productCode string) (Licen
 		HardwareId:        hardwareId,
 		VerifySignature:   true,
 		GracePeriod:       48,
-	}, err
+	}, nil
 }
 
 func NewLicenseClientConfigurationOAuth(clientId, clientSecret, productCode string) (LicenseClientConfiguration, error) {
 
 	config := configuration.NewClientConfig(baseUrl, apiPrefix)
 
-	var err error
 	hardwareId, err := hardware_id.DefaultHardwareId()
 	if err != nil {
-		err = fmt.Errorf("error retrieving default hardware id: %w", err)
+		return LicenseClientConfiguration{}, err
 	}
 
 	return LicenseClientConfiguration{
@@ -184,5 +182,5 @@ func NewLicenseClientConfigurationOAuth(clientId, clientSecret, productCode stri
 		HardwareId:        hardwareId,
 		VerifySignature:   true,
 		GracePeriod:       48,
-	}, err
+	}, nil
 }

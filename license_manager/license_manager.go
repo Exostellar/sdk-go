@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"reflect"
 	"runtime/debug"
 	"strconv"
 
@@ -55,9 +56,7 @@ func NewLicenseManager(apiKey, sharedKey, productCode string, authData auth.Auth
 	ls.LicenseData = license_data
 	config, err := license_client.NewLicenseClientConfiguration(apiKey, sharedKey, productCode)
 	if err != nil {
-		// return nil, core_errors.LicenseClientInitiateFail()
 		return nil, err
-
 	}
 
 	// Apply provided configuration options
@@ -96,12 +95,6 @@ func NewLicenseManagerOAuth(clientId, clientSecret, productCode string, authData
 		return nil, err
 
 	}
-
-	// cryptoProvider := crypto_provider.DefaultCryptoProvider{}
-	// cryptoProvider.SetKey(cryptoKey)
-
-	// ls.DataHandler = &data_handler.DefaultFileStorage{}
-	// ls.DataHandler.SetCryptoProvider(&crypto_provider.DefaultCryptoProvider{})
 
 	// Apply provided configuration options
 	for _, option := range opts {
@@ -241,17 +234,15 @@ func WithHardwareId(hardwareId string) ConfigurationOption {
 // Returns:
 // - error: An error if `LicenseClient`, `DataHandler`, or `LicenseData` is missing; otherwise, nil.
 func (ls *LicenseManager) validate() error {
-	// if (ls.LicenseClient == license_client.LicenseClient{}) {
-	// 	return core_errors.LicenseManagerMalConfigured()
-	// }
-	// if (ls.DataHandler == data_handler.DataHandler{}) {
-	// 	return errors.LicenseManagerMalConfigured()
-	// }
-	// if ls.LicenseData == nil {
-	// 	// return core_errors.LicenseManagerMalConfigured()
-	// 	return err
-
-	// }
+	if reflect.DeepEqual(ls.LicenseClient, license_client.LicenseClient{}) {
+		return errors.New("license client is not configured")
+	}
+	if ls.LicenseClient.HardwareId == "" || ls.LicenseClient.ProductCode == "" {
+		return errors.New("license client configuration is incomplete")
+	}
+	if ls.LicenseData == nil {
+		return errors.New("license client configuration is incomplete")
+	}
 	return nil
 }
 

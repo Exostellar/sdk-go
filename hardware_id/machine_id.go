@@ -8,10 +8,10 @@ import (
 	core_errors "gitlab.com/l3178/sdk-go/core/errors"
 )
 
-func DefaultHardwareId() (string, error) {
+func MachineId() (string, error) {
 	hwid, err := machineid.ProtectedID(configuration.SdkName)
 	if err != nil {
-		return "", core_errors.DefaultHWIdFailed(err, string(debug.Stack()))
+		return "", core_errors.MachineIdFailed(err, string(debug.Stack()))
 	}
 	return hwid, nil
 }

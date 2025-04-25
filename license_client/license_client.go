@@ -6,15 +6,15 @@ import (
 
 type LicenseClient struct {
 	c *client.Client
-	LicenseClientConfiguration
+	*LicenseClientConfiguration
 }
 
-func NewLicenseClient(config LicenseClientConfiguration) LicenseClient {
+func NewLicenseClient(config *LicenseClientConfiguration) *LicenseClient {
 	license_client := LicenseClient{
 		c:                          client.NewClient(config, config.Verbose, config.RestyLogger),
 		LicenseClientConfiguration: config,
 	}
-	return license_client
+	return &license_client
 }
 
 // type AirgapClient struct {

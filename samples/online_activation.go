@@ -14,7 +14,7 @@ func ExampleOnlineActivation(useOAuth bool, productCode string) error {
 	// it based on your own setup or environment.
 	lh, err := SetupLicenseHandler(useOAuth, productCode)
 	if err != nil {
-		fmt.Println("license handler setup error: %v \n", err)
+		fmt.Println("license handler setup error:  \n", err)
 		return err
 	}
 

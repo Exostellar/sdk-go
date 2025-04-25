@@ -746,12 +746,49 @@ func UnsupportedOS(osName string, stack ...string) *Error {
 }
 
 // license manager config
-func DefaultHWIdFailed(err error, stack ...string) *Error {
+func MachineIdFailed(err error, stack ...string) *Error {
 	e := &Error{
 		Status:  http.StatusNotImplemented,
 		Code:    "hardware_id_retrieval_failed",
-		Message: "retrieving default hardware id failed",
+		Message: "retrieving machine id failed",
 		Inner:   err,
+	}
+	if len(stack) > 0 {
+		e.StackTrace = stack[0]
+	}
+	return e
+}
+
+func HWModuleFailed(err error, stack ...string) *Error {
+	e := &Error{
+		Status:  http.StatusNotImplemented,
+		Code:    "hardware_id_retrieval_failed",
+		Message: "retrieving hardware id failed",
+		Inner:   err,
+	}
+	if len(stack) > 0 {
+		e.StackTrace = stack[0]
+	}
+	return e
+}
+
+func LMMisConfigured(msg string, stack ...string) *Error {
+	e := &Error{
+		Status:  http.StatusNotImplemented,
+		Code:    "license_manager_configuration_error",
+		Message: msg,
+	}
+	if len(stack) > 0 {
+		e.StackTrace = stack[0]
+	}
+	return e
+}
+
+func LoggerSetupFailed(stack ...string) *Error {
+	e := &Error{
+		Status:  http.StatusNotImplemented,
+		Code:    "logger_setup_error",
+		Message: "logger setup failed",
 	}
 	if len(stack) > 0 {
 		e.StackTrace = stack[0]

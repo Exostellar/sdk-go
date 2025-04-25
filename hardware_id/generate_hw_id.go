@@ -37,6 +37,7 @@ func GenerateHardwareId(algo int) (string, error) {
 	for i, logEntry := range logs {
 		sb.WriteString(fmt.Sprintf("log %d: %v\n", i, logEntry))
 	}
-	return hardwareId, fmt.Errorf("retrieved %d log entries:\n%s", len(logs), sb.String())
+	// return hardwareId, fmt.Errorf("retrieved %d log entries:\n%s", len(logs), sb.String())
+	return hardwareId, nil
 
 }

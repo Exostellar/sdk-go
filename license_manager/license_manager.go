@@ -5,7 +5,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
-	"reflect"
 	"runtime/debug"
 	"strconv"
 
@@ -17,19 +16,33 @@ import (
 	"github.com/google/uuid"
 	"gitlab.com/l3178/sdk-go/core/auth"
 	core_client "gitlab.com/l3178/sdk-go/core/client"
+	"gitlab.com/l3178/sdk-go/core/configuration"
 	core_errors "gitlab.com/l3178/sdk-go/core/errors"
 	core_request "gitlab.com/l3178/sdk-go/core/models/request"
 	core_response "gitlab.com/l3178/sdk-go/core/models/response"
 	"gitlab.com/l3178/sdk-go/core/models/types"
+	"gitlab.com/l3178/sdk-go/hardware_id"
 	"gitlab.com/l3178/sdk-go/license_client"
 	"gitlab.com/l3178/sdk-go/logger"
 )
 
 // LicenseManager provides various methods to manage licenses and interact with LicenseSpring.
 type LicenseManager struct {
-	LicenseClient license_client.LicenseClient
+	LicenseClient *license_client.LicenseClient
 	LicenseData   *types.LicenseData
 	types.OfflineActivationGuard
+}
+
+type LicenseManagerBasicConfiguration struct {
+	OAuth             bool
+	ClientId          string
+	ClientSecret      string
+	CryptoProviderKey string
+	ApiKey            string
+	SharedKey         string
+	ProductCode       string
+
+	AuthData auth.Auth
 }
 
 // NewLicenseManager initializes a LicenseManager instance with the provided API key, shared key,
@@ -48,59 +61,44 @@ type LicenseManager struct {
 // Notes:
 // - The function automatically applies the default CryptoProvider and DataLocation.
 // - If using OAuth, use NewLicenseManagerOAuth instead.
-func NewLicenseManager(apiKey, sharedKey, productCode string, authData auth.Auth, opts ...ConfigurationOption) (*LicenseManager, error) {
+func NewLicenseManager(license_manager_config LicenseManagerBasicConfiguration, opts ...ConfigurationOption) (*LicenseManager, error) {
 	ls := LicenseManager{}
 	license_data := &types.LicenseData{
-		AuthenticationData: authData,
+		AuthenticationData: license_manager_config.AuthData,
 	}
 	ls.LicenseData = license_data
-	config, err := license_client.NewLicenseClientConfiguration(apiKey, sharedKey, productCode)
-	if err != nil {
-		return nil, err
+
+	config := configuration.NewClientConfig(license_client.DefaultBaseUrl, license_client.DefaultApiPrefix)
+
+	license_client_conf := license_client.LicenseClientConfiguration{
+		CoreConfiguration: config,
+		ApiKey:            license_manager_config.ApiKey,
+		SharedKey:         license_manager_config.SharedKey,
+		IsOauth:           license_manager_config.OAuth,
+		OauthClientID:     license_manager_config.ClientId,
+		OauthClientSecret: license_manager_config.ClientSecret,
+		ProductCode:       license_manager_config.ProductCode,
+		VerifySignature:   true,
+		GracePeriod:       48,
 	}
+
+	ls.LicenseClient = license_client.NewLicenseClient(&license_client_conf)
 
 	// Apply provided configuration options
 	for _, option := range opts {
-		option(&ls)
-	}
-	ls.LicenseClient = license_client.NewLicenseClient(config)
-
-	err = logger.Setup("app.log", logger.DEBUG, true)
-
-	return &ls, nil
-}
-
-// NewLicenseManagerOAuth initializes a LicenseManager instance using OAuth authentication.
-// This should be used when API key authentication is not required.
-//
-// Parameters:
-// - clientId: The OAuth client ID.
-// - clientSecret: The OAuth client secret.
-// - cryptoKey: The encryption key used for the CryptoProvider.
-// - productCode: The product code associated with the license.
-// - authData: Authentication data for the license.
-// - opts: Optional configuration options.
-//
-// Returns:
-// - A pointer to the initialized LicenseManager instance.
-func NewLicenseManagerOAuth(clientId, clientSecret, productCode string, authData auth.Auth, opts ...ConfigurationOption) (*LicenseManager, error) {
-	ls := LicenseManager{}
-	license_data := &types.LicenseData{
-		AuthenticationData: authData,
-	}
-	ls.LicenseData = license_data
-	config, err := license_client.NewLicenseClientConfigurationOAuth(clientId, clientSecret, productCode)
-	if err != nil {
-		// return nil, core_errors.LicenseClientInitiateFail()
-		return nil, err
-
+		err := option(&ls)
+		if err != nil {
+			return nil, err
+		}
 	}
 
-	// Apply provided configuration options
-	for _, option := range opts {
-		option(&ls)
+	if license_client_conf.HardwareId == "" {
+		h, err := hardware_id.GenerateHardwareId(int(hardware_id.Default))
+		if err != nil {
+			return nil, core_errors.HWModuleFailed(err, string(debug.Stack()))
+		}
+		license_client_conf.HardwareId = h
 	}
-	ls.LicenseClient = license_client.NewLicenseClient(config)
 
 	return &ls, nil
 }
@@ -128,97 +126,101 @@ func (ls *LicenseManager) UpdateConfiguration(opts ...ConfigurationOption) error
 }
 
 // ConfigurationOption represents a functional option for configuring the LicenseManager.
-type ConfigurationOption func(*LicenseManager)
+type ConfigurationOption func(*LicenseManager) error
 
 func WithRestyLogger(restyLogger resty.Logger) ConfigurationOption {
-	return func(l *LicenseManager) {
+	return func(l *LicenseManager) error {
 		l.LicenseClient.LicenseClientConfiguration.RestyLogger = func(c *resty.Client) {
 			c.SetLogger(restyLogger)
 		}
+		return nil
+	}
+}
+
+// do this if you are single tenent
+func WithBaseURL(url string) ConfigurationOption {
+	return func(l *LicenseManager) error {
+		l.LicenseClient.LicenseClientConfiguration.CoreConfiguration.BaseUrl = url
+		return nil
 	}
 }
 
 // WithGracePeriod sets the grace period for license expiration.
 func WithAirGapPublicKey(airgappublickey string) ConfigurationOption {
-	return func(l *LicenseManager) {
+	return func(l *LicenseManager) error {
 		l.LicenseClient.LicenseClientConfiguration.AirGapPublicKey = airgappublickey
+		return nil
 	}
 }
 
 // WithGracePeriod sets the grace period for license expiration.
 func WithGracePeriod(gracePeriod int) ConfigurationOption {
-	return func(l *LicenseManager) {
+	return func(l *LicenseManager) error {
 		l.LicenseClient.LicenseClientConfiguration.GracePeriod = gracePeriod
+		return nil
 	}
 }
 
 // WithSyncPeriod configures the synchronization period for license validation.
 func WithSyncPeriod(syncPeriod int) ConfigurationOption {
-	return func(l *LicenseManager) {
+	return func(l *LicenseManager) error {
 		l.LicenseClient.LicenseClientConfiguration.SyncPeriod = syncPeriod
+		return nil
 	}
 }
 
 // WithVerbose enables or disables verbose logging for debugging purposes.
 func WithVerbose(verbose bool) ConfigurationOption {
-	return func(l *LicenseManager) {
+	return func(l *LicenseManager) error {
 		l.LicenseClient.LicenseClientConfiguration.Verbose = verbose
+		return nil
 	}
 }
 
 // WithVerifySignature enables or disables signature verification for licenses.
 func WithVerifySignature(verifySig bool) ConfigurationOption {
-	return func(l *LicenseManager) {
+	return func(l *LicenseManager) error {
 		l.LicenseClient.LicenseClientConfiguration.VerifySignature = verifySig
+		return nil
 	}
 }
 
 // WithEnableGuardFile enables or disables the use of a guard file for additional security.
 func WithEnableGuardFile(enableGuardFile bool) ConfigurationOption {
-	return func(l *LicenseManager) {
+	return func(l *LicenseManager) error {
 		l.LicenseClient.LicenseClientConfiguration.EnableGuardFile = enableGuardFile
-	}
-}
-
-// WithAPIKey sets the API key for license authentication.
-func WithAPIKey(apiKey string) ConfigurationOption {
-	return func(l *LicenseManager) {
-		l.LicenseClient.LicenseClientConfiguration.ApiKey = apiKey
-	}
-}
-
-// WithSharedKey sets the shared key for secure license validation.
-func WithSharedKey(sharedKey string) ConfigurationOption {
-	return func(l *LicenseManager) {
-		l.LicenseClient.LicenseClientConfiguration.SharedKey = sharedKey
-	}
-}
-
-// WithProductCode sets the product code for license validation.
-func WithProductCode(productCode string) ConfigurationOption {
-	return func(l *LicenseManager) {
-		l.LicenseClient.LicenseClientConfiguration.ProductCode = productCode
-	}
-}
-
-// WithClientID sets the OAuth client ID for authentication.
-func WithClientID(clientId string) ConfigurationOption {
-	return func(l *LicenseManager) {
-		l.LicenseClient.LicenseClientConfiguration.OauthClientID = clientId
-	}
-}
-
-// WithClientSecret sets the OAuth client secret for authentication.
-func WithClientSecret(clientSecret string) ConfigurationOption {
-	return func(l *LicenseManager) {
-		l.LicenseClient.LicenseClientConfiguration.OauthClientSecret = clientSecret
+		return nil
 	}
 }
 
 // WithHardwareId sets the hardware id of the client config
 func WithHardwareId(hardwareId string) ConfigurationOption {
-	return func(l *LicenseManager) {
+	return func(l *LicenseManager) error {
 		l.LicenseClient.LicenseClientConfiguration.HardwareId = hardwareId
+		return nil
+	}
+}
+
+// WithHardwareId sets the hardware id of the client config
+func WithHardwareIdAlgo(algo int) ConfigurationOption {
+	return func(l *LicenseManager) error {
+		h, err := hardware_id.GenerateHardwareId(algo)
+		if err != nil {
+			return err
+		}
+		l.LicenseClient.LicenseClientConfiguration.HardwareId = h
+		return nil
+	}
+}
+
+func WithMachineId() ConfigurationOption {
+	return func(l *LicenseManager) error {
+		h, err := hardware_id.MachineId()
+		if err != nil {
+			return err
+		}
+		l.LicenseClient.LicenseClientConfiguration.HardwareId = h
+		return nil
 	}
 }
 
@@ -234,14 +236,14 @@ func WithHardwareId(hardwareId string) ConfigurationOption {
 // Returns:
 // - error: An error if `LicenseClient`, `DataHandler`, or `LicenseData` is missing; otherwise, nil.
 func (ls *LicenseManager) validate() error {
-	if reflect.DeepEqual(ls.LicenseClient, license_client.LicenseClient{}) {
-		return errors.New("license client is not configured")
+	if ls.LicenseClient == nil {
+		return core_errors.LMMisConfigured("license client is empty", string(debug.Stack()))
 	}
 	if ls.LicenseClient.HardwareId == "" || ls.LicenseClient.ProductCode == "" {
-		return errors.New("license client configuration is incomplete")
+		return core_errors.LMMisConfigured("license client configuration is incomplete", string(debug.Stack()))
 	}
 	if ls.LicenseData == nil {
-		return errors.New("license client configuration is incomplete")
+		return core_errors.LMMisConfigured("license data is empty", string(debug.Stack()))
 	}
 	return nil
 }

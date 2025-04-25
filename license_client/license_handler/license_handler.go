@@ -29,6 +29,7 @@ type LicenseHandlerConfig struct {
 	SharedKey         string
 	ProductCode       string
 	AuthData          auth.Auth
+	Verbose           logger.VerboseLevel
 
 	Manager *license_manager.LicenseManager // optional
 
@@ -44,30 +45,36 @@ func NewLicenseHandler(cfg LicenseHandlerConfig) (*LicenseHandler, error) {
 	var lm *license_manager.LicenseManager
 	var err error
 
+	var logVerbosity logger.VerboseLevel
+	if cfg.Verbose == "" {
+		logVerbosity = logger.NORMAL
+	} else {
+		logVerbosity = cfg.Verbose
+	}
+	err = logger.Setup(logVerbosity)
+	if err != nil {
+		return nil, core_errors.LoggerSetupFailed(string(debug.Stack()))
+	}
+
 	// If no LicenseManager was passed, create one using config values
 	if cfg.Manager != nil {
 		lm = cfg.Manager
 	} else {
-		if cfg.OAuth {
-			lm, err = license_manager.NewLicenseManagerOAuth(
-				cfg.ClientId,
-				cfg.ClientSecret,
-				cfg.ProductCode,
-				cfg.AuthData,
-			)
-			if err != nil {
-				return nil, fmt.Errorf("failed to create LicenseManager: %w", err)
-			}
-		} else {
-			lm, err = license_manager.NewLicenseManager(
-				cfg.ApiKey,
-				cfg.SharedKey,
-				cfg.ProductCode,
-				cfg.AuthData,
-			)
-			if err != nil {
-				return nil, fmt.Errorf("failed to create LicenseManager: %w", err)
-			}
+		lm, err = license_manager.NewLicenseManager(
+			license_manager.LicenseManagerBasicConfiguration{
+				OAuth:             cfg.OAuth,
+				ClientId:          cfg.ClientId,
+				ClientSecret:      cfg.ClientSecret,
+				CryptoProviderKey: cfg.CryptoProviderKey,
+				ApiKey:            cfg.ApiKey,
+				SharedKey:         cfg.SharedKey,
+				ProductCode:       cfg.ProductCode,
+				AuthData:          cfg.AuthData,
+			},
+		)
+		if err != nil {
+			logger.Error(err, "initializing new license manager")
+			return nil, err
 		}
 	}
 
@@ -91,11 +98,8 @@ func NewLicenseHandler(cfg LicenseHandlerConfig) (*LicenseHandler, error) {
 		lh.Storage = data_handler.DefaultFileStorage{
 			CryptoProvider: &cryptoProvider,
 		}
-
 		return lh, nil
-
 	}
-
 }
 
 type LicenseHandlerOption func(*LicenseHandler)

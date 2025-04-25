@@ -2,8 +2,10 @@ package data_handler
 
 import (
 	"encoding/json"
-	"fmt"
 	"io/ioutil"
+	"runtime/debug"
+
+	core_errors "gitlab.com/l3178/sdk-go/core/errors"
 )
 
 // StoreEncryptedData serializes and writes the given data to a file in JSON format.
@@ -23,13 +25,13 @@ func (s DefaultFileStorage) StoreEncryptedData(filePath string, data interface{}
 	// Convert the data to JSON
 	jsonData, err := json.Marshal(data)
 	if err != nil {
-		return fmt.Errorf("failed to convert data to JSON: %v", err)
+		return core_errors.ConvertDataToJSONFailed(err, string(debug.Stack()))
 	}
 
 	// Write the JSON data to the specified file
 	err = ioutil.WriteFile(filePath, jsonData, 0600) // 0600 permissions for security
 	if err != nil {
-		return fmt.Errorf("failed to write encrypted data to file: %v", err)
+		return core_errors.WriteFileFailed(filePath, err, string(debug.Stack()))
 	}
 
 	return nil
@@ -51,13 +53,13 @@ func (s DefaultFileStorage) LoadEncryptedData(filePath string, output interface{
 	// Read the JSON data from the file
 	jsonData, err := ioutil.ReadFile(filePath)
 	if err != nil {
-		return fmt.Errorf("failed to read encrypted data from file: %v", err)
+		return core_errors.ReadEncryptedFileFailed(err, string(debug.Stack()))
 	}
 
 	// Unmarshal the JSON data into the output interface
 	err = json.Unmarshal(jsonData, output)
 	if err != nil {
-		return fmt.Errorf("failed to unmarshal JSON data: %v", err)
+		return core_errors.JSONUnmarshalFailed(err, string(debug.Stack()))
 	}
 
 	return nil

@@ -1,8 +1,10 @@
 package types
 
 import (
-	"fmt"
+	"runtime/debug"
 	"time"
+
+	core_errors "gitlab.com/l3178/sdk-go/core/errors"
 )
 
 type DeviceVariable struct {
@@ -25,7 +27,8 @@ func (vm *VariablesManager) GetVariable(name string) (DeviceVariable, error) {
 			return v, nil
 		}
 	}
-	return DeviceVariable{}, fmt.Errorf("device variable with name %s not found", name)
+	return DeviceVariable{}, core_errors.VarNotFound(name, string(debug.Stack()))
+
 }
 
 func (vm *VariablesManager) GetVariableValue(name string) (string, error) {
@@ -34,7 +37,8 @@ func (vm *VariablesManager) GetVariableValue(name string) (string, error) {
 			return v.Value, nil
 		}
 	}
-	return "", fmt.Errorf("device variable with name %s not found", name)
+	return "", core_errors.VarNotFound(name, string(debug.Stack()))
+
 }
 
 func (vm *VariablesManager) GetVariablesForSending() map[string]string {
@@ -47,7 +51,7 @@ func (vm *VariablesManager) GetVariablesForSending() map[string]string {
 
 func (vm *VariablesManager) AddDeviceVariable(variable DeviceVariable) error {
 	if variable.Name == "" {
-		return fmt.Errorf("variable name cannot be empty")
+		return core_errors.EmptyVarName(string(debug.Stack()))
 	}
 	for i, v := range vm.Variables {
 		if v.Name == variable.Name {

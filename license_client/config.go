@@ -11,12 +11,11 @@ import (
 	"github.com/go-resty/resty/v2"
 	"gitlab.com/l3178/sdk-go/core/client"
 	"gitlab.com/l3178/sdk-go/core/configuration"
-	"gitlab.com/l3178/sdk-go/hardware_id"
 )
 
 const (
-	baseUrl   = "https://api.licensespring.com"
-	apiPrefix = "/api/v4/"
+	DefaultBaseUrl   = "https://api.licensespring.com"
+	DefaultApiPrefix = "/api/v4/"
 
 	signaturePrefix = "licenseSpring"
 	headers         = "date"
@@ -123,66 +122,64 @@ func WithRestyLogger(restyLogger resty.Logger) ConfigurationOption {
 	}
 }
 
-// NewLicenseClientConfiguration creates a new LicenseClientConfiguration instance with default settings.
-// It initializes the core configuration, generates a hardware ID, and applies optional configuration options.
-//
-// Parameters:
-// - apiKey: The API key for authentication.
-// - sharedKey: The shared key for secure communication.
-// - productCode: The product code associated with the license.
-// - opts: Optional configuration parameters (e.g., custom CryptoProvider, DataLocation).
-//
-// Returns:
-// A configured LicenseClientConfiguration instance.
-//
-// Example usage:
-//
-//	clientConfig := NewLicenseClientConfiguration(
-//	    config.ApiKey,
-//	    config.SharedKey,
-//	    productCode,
-//	    license_client.WithCryptoProvider(license_file.DefaultCryptoProvider{}),
-//	    license_client.WithDataLocation(license_file.DefaultDataLocation{}),
-//	)
-func NewLicenseClientConfiguration(apiKey, sharedKey, productCode string) (LicenseClientConfiguration, error) {
-	config := configuration.NewClientConfig(baseUrl, apiPrefix)
+// // NewLicenseClientConfiguration creates a new LicenseClientConfiguration instance with default settings.
+// // It initializes the core configuration, generates a hardware ID, and applies optional configuration options.
+// //
+// // Parameters:
+// // - apiKey: The API key for authentication.
+// // - sharedKey: The shared key for secure communication.
+// // - productCode: The product code associated with the license.
+// // - opts: Optional configuration parameters (e.g., custom CryptoProvider, DataLocation).
+// //
+// // Returns:
+// // A configured LicenseClientConfiguration instance.
+// //
+// // Example usage:
+// //
+// //	clientConfig := NewLicenseClientConfiguration(
+// //	    config.ApiKey,
+// //	    config.SharedKey,
+// //	    productCode,
+// //	    license_client.WithCryptoProvider(license_file.DefaultCryptoProvider{}),
+// //	    license_client.WithDataLocation(license_file.DefaultDataLocation{}),
+// //	)
+// func NewLicenseClientConfiguration(apiKey, sharedKey, productCode string) (LicenseClientConfiguration, error) {
+// 	config := configuration.NewClientConfig(baseUrl, apiPrefix)
 
-	var err error
-	hardwareId, err := hardware_id.DefaultHardwareId()
-	if err != nil {
-		err = fmt.Errorf("error retrieving default hardware id: %w", err)
-	}
+// 	hardwareId, err := hardware_id.DefaultHardwareId()
+// 	if err != nil {
+// 		return LicenseClientConfiguration{}, err
+// 	}
 
-	return LicenseClientConfiguration{
-		CoreConfiguration: config,
-		IsOauth:           false,
-		ApiKey:            apiKey,
-		SharedKey:         sharedKey,
-		ProductCode:       productCode,
-		HardwareId:        hardwareId,
-		VerifySignature:   true,
-		GracePeriod:       48,
-	}, err
-}
+// 	return LicenseClientConfiguration{
+// 		CoreConfiguration: config,
+// 		IsOauth:           false,
+// 		ApiKey:            apiKey,
+// 		SharedKey:         sharedKey,
+// 		ProductCode:       productCode,
+// 		HardwareId:        hardwareId,
+// 		VerifySignature:   true,
+// 		GracePeriod:       48,
+// 	}, nil
+// }
 
-func NewLicenseClientConfigurationOAuth(clientId, clientSecret, productCode string) (LicenseClientConfiguration, error) {
+// func NewLicenseClientConfigurationOAuth(clientId, clientSecret, productCode string) (LicenseClientConfiguration, error) {
 
-	config := configuration.NewClientConfig(baseUrl, apiPrefix)
+// 	config := configuration.NewClientConfig(baseUrl, apiPrefix)
 
-	var err error
-	hardwareId, err := hardware_id.DefaultHardwareId()
-	if err != nil {
-		err = fmt.Errorf("error retrieving default hardware id: %w", err)
-	}
+// 	hardwareId, err := hardware_id.DefaultHardwareId()
+// 	if err != nil {
+// 		return LicenseClientConfiguration{}, err
+// 	}
 
-	return LicenseClientConfiguration{
-		CoreConfiguration: config,
-		IsOauth:           true,
-		OauthClientID:     clientId,
-		OauthClientSecret: clientSecret,
-		ProductCode:       productCode,
-		HardwareId:        hardwareId,
-		VerifySignature:   true,
-		GracePeriod:       48,
-	}, err
-}
+// 	return LicenseClientConfiguration{
+// 		CoreConfiguration: config,
+// 		IsOauth:           true,
+// 		OauthClientID:     clientId,
+// 		OauthClientSecret: clientSecret,
+// 		ProductCode:       productCode,
+// 		HardwareId:        hardwareId,
+// 		VerifySignature:   true,
+// 		GracePeriod:       48,
+// 	}, nil
+// }

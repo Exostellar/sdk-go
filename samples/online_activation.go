@@ -14,7 +14,7 @@ func ExampleOnlineActivation(useOAuth bool, productCode string) error {
 	// it based on your own setup or environment.
 	lh, err := SetupLicenseHandler(useOAuth, productCode)
 	if err != nil {
-		fmt.Println("license handler setup error: %w", err)
+		fmt.Println("license handler setup error:  \n", err)
 		return err
 	}
 
@@ -24,7 +24,7 @@ func ExampleOnlineActivation(useOAuth bool, productCode string) error {
 	// Activate the license online.
 	ld, err = lh.ActivateLicense(ctx)
 	if err != nil {
-		fmt.Println("license activation error: %w", err)
+		fmt.Printf("license activation error: %v \n", err)
 		return err
 	}
 	fmt.Println("License Data obtained from Activation:", PrintlnModule(ld))
@@ -32,7 +32,7 @@ func ExampleOnlineActivation(useOAuth bool, productCode string) error {
 	// Verify the current license state with the LicenseSpring API.
 	ld, err = lh.CheckLicense(ctx)
 	if err != nil {
-		fmt.Println("license check error: %w", err)
+		fmt.Printf("license check error: %v \n", err)
 		return err
 	}
 	fmt.Println("License Data obtained from License Check:", PrintlnModule(ld))
@@ -44,7 +44,7 @@ func ExampleOnlineActivation(useOAuth bool, productCode string) error {
 	// from the last known license state without reactivation.
 	ld, err = lh.GetCurrentLicense()
 	if err != nil {
-		fmt.Println("get current license error: %w", err)
+		fmt.Printf("get current license error: %v \n", err)
 		return err
 	}
 	fmt.Println("License Data stored locally after LicenseCheck:", PrintlnModule(ld))
@@ -53,7 +53,7 @@ func ExampleOnlineActivation(useOAuth bool, productCode string) error {
 	// The boolean input indicates whether to verify the license signature during the check.
 	ld, check_resp, err := lh.LocalCheck(true)
 	if err != nil {
-		fmt.Println("local license check error: %w", err)
+		fmt.Printf("local license check error: %v \n", err)
 		return err
 	}
 	fmt.Println("License Data after LocalCheck:", PrintlnModule(ld))
@@ -64,7 +64,7 @@ func ExampleOnlineActivation(useOAuth bool, productCode string) error {
 	// If true, you will no longer be able to retrieve the license using GetCurrentLicense().
 	ld, err = lh.DeactivateLicense(ctx, false)
 	if err != nil {
-		fmt.Println("license deactivation error: %w", err)
+		fmt.Printf("license deactivation error: %v \n", err)
 		return err
 	}
 	fmt.Println("License Data returned after Deactivation:", PrintlnModule(ld))

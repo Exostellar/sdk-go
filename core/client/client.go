@@ -3,11 +3,14 @@ package client
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"runtime/debug"
 	"time"
+
+	core_errors "gitlab.com/l3178/sdk-go/core/errors"
 
 	"github.com/go-resty/resty/v2"
 	"gitlab.com/l3178/sdk-go/core/configuration"
-	"gitlab.com/l3178/sdk-go/core/errors"
 	"gitlab.com/l3178/sdk-go/core/helpers"
 )
 
@@ -79,15 +82,29 @@ func (c *Client) send(endpoint string, fullURL bool, method string, req *resty.R
 	req.Method = method
 	resp, err := req.Send()
 	if err != nil {
-		return nil, err
+		var core_error *core_errors.Error
+		if errors.As(err, &core_error) {
+			wrapped_err := core_errors.Wrap(err, core_error.Status, core_error.Code, core_error.Message)
+			wrapped_err.StackTrace = string(debug.Stack())
+			return nil, wrapped_err
+		} else {
+			wrapped_err := core_errors.Wrap(err, 0, "", err.Error())
+
+			wrapped_err.StackTrace = string(debug.Stack())
+			return nil, wrapped_err
+		}
+
 	}
 
 	if resp.StatusCode() > 299 {
-		var Err errors.Error
+		var Err core_errors.Error
 		jsonErr := json.Unmarshal(resp.Body(), &Err)
 		if jsonErr != nil {
-			return nil, &errors.Error{Message: "unable to unmarshal JSON"}
+			e := &core_errors.Error{Message: "unable to unmarshal JSON"}
+			e.StackTrace = string(debug.Stack())
+			return nil, e
 		}
+		Err.StackTrace = string(debug.Stack())
 		return nil, &Err
 	}
 

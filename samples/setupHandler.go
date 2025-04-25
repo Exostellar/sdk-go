@@ -6,6 +6,7 @@ import (
 
 	"gitlab.com/l3178/sdk-go/core/auth"
 	"gitlab.com/l3178/sdk-go/license_client/license_handler"
+	"gitlab.com/l3178/sdk-go/logger"
 )
 
 // Example: Configuring LicenseManager with optional modules.
@@ -54,6 +55,7 @@ func SetupLicenseHandler(useOAuth bool, productCode string) (*license_handler.Li
 		ProductCode: productCode,
 		AuthData:    auth.FromKey(productAuth.LicenseKey),
 		OAuth:       useOAuth,
+		Verbose:     logger.VERBOSE,
 	}
 
 	lh, err := license_handler.NewLicenseHandler(c)

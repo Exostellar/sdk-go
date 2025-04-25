@@ -11,10 +11,12 @@ package types
 
 import (
 	"math"
+	"runtime/debug"
 	"time"
 
 	"gitlab.com/l3178/sdk-go/core/auth"
-	errors "gitlab.com/l3178/sdk-go/core/errors"
+	"gitlab.com/l3178/sdk-go/core/errors"
+	core_errors "gitlab.com/l3178/sdk-go/core/errors"
 )
 
 const (
@@ -231,7 +233,7 @@ func (ld *LicenseData) MaxPossibleConsumption() int {
 // Ensures the license type supports consumption and validates the resulting value.
 func (ld *LicenseData) UpdateConsumption(value int) error {
 	if ld.LicenseType != LicenseTypeConsumption {
-		return &errors.Error{Message: "operation valid only for Consumption license type"}
+		return core_errors.LicenseNotConsumption(ld.ProductCode, string(debug.Stack()))
 	}
 
 	local := ld.LocalConsumptions
@@ -246,7 +248,7 @@ func (ld *LicenseData) UpdateConsumption(value int) error {
 	}
 
 	if local < 0 && !ld.AllowNegativeConsumptions {
-		return &errors.Error{Message: "negative consumption is not allowed"}
+		return core_errors.NegativeConsumptionsNotAllowed(ld.ProductCode, string(debug.Stack()))
 	}
 
 	if ld.AllowUnlimitedConsumptions {
@@ -254,7 +256,7 @@ func (ld *LicenseData) UpdateConsumption(value int) error {
 	} else {
 		total := ld.TotalConsumptions + local
 		if total > ld.MaxPossibleConsumption() {
-			return &errors.Error{Message: "not enough consumption left"}
+			return core_errors.ConsumptionLimitExceeded(ld.ProductCode, string(debug.Stack()))
 		}
 		ld.LocalConsumptions = local
 	}

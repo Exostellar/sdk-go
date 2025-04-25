@@ -1,10 +1,11 @@
 package types
 
 import (
-	"errors"
-	"fmt"
 	"math"
+	"runtime/debug"
 	"time"
+
+	core_errors "gitlab.com/l3178/sdk-go/core/errors"
 )
 
 type FeatureManager struct {
@@ -14,11 +15,11 @@ type FeatureManager struct {
 func (fm *FeatureManager) UpdateFeatureConsumption(featureCode string, value int) error {
 	feature, err := fm.GetFeature(featureCode)
 	if err != nil {
-		return fmt.Errorf("failed to update feature consumption: %w", err)
+		return err
 	}
 
 	if feature.FeatureType != FeatureTypeConsumption {
-		return errors.New("license feature is not of type consumption")
+		return core_errors.LicenseFeatureNotConsumption(featureCode, string(debug.Stack()))
 	}
 
 	local := feature.LocalConsumptions
@@ -33,7 +34,7 @@ func (fm *FeatureManager) UpdateFeatureConsumption(featureCode string, value int
 	}
 
 	if local < 0 && !feature.AllowNegativeConsumptions {
-		return errors.New("negative consumption is not allowed")
+		return core_errors.FeatureNegativeConsumptionsNotAllowed(featureCode, string(debug.Stack()))
 	}
 
 	if feature.AllowUnlimitedConsumptions {
@@ -41,7 +42,7 @@ func (fm *FeatureManager) UpdateFeatureConsumption(featureCode string, value int
 	} else {
 		total := feature.TotalConsumptions + local
 		if total > feature.MaxPossibleConsumption() {
-			return errors.New("not enough consumption left")
+			return core_errors.FeatureConsumptionLimitExceeded(featureCode, string(debug.Stack()))
 		}
 		feature.LocalConsumptions = local
 	}
@@ -53,7 +54,7 @@ func (fm *FeatureManager) UpdateFeatureConsumption(featureCode string, value int
 func (fm *FeatureManager) RegisterFloatingFeature(featureCode string, floating_in_use_count int) error {
 	feature, err := fm.GetFeature(featureCode)
 	if err != nil {
-		return fmt.Errorf("failed to retrieve license feature: %w", err)
+		return err
 	}
 	feature.FloatingInUseCount = floating_in_use_count
 	time_now := time.Now().UTC()
@@ -66,7 +67,7 @@ func (fm *FeatureManager) RegisterFloatingFeature(featureCode string, floating_i
 func (fm *FeatureManager) ReleaseFloatingFeature(featureCode string) error {
 	feature, err := fm.GetFeature(featureCode)
 	if err != nil {
-		return fmt.Errorf("failed to update feature consumption: %w", err)
+		return err
 	}
 	floating_in_use_count := feature.FloatingInUseCount
 	feature.FloatingInUseCount = int(math.Max(float64(floating_in_use_count-1), float64(0)))
@@ -82,5 +83,5 @@ func (fm *FeatureManager) GetFeature(featureCode string) (*LicenseFeature, error
 			return f, nil
 		}
 	}
-	return nil, fmt.Errorf("license feature with code %s not found", featureCode)
+	return nil, core_errors.LicenseFeatureNotFound(featureCode, string(debug.Stack()))
 }

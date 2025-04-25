@@ -1,12 +1,13 @@
 package license_manager
 
 import (
-	"fmt"
 	"io/ioutil"
 	"os"
 	"path/filepath"
 	"runtime"
+	"runtime/debug"
 
+	core_errors "gitlab.com/l3178/sdk-go/core/errors"
 	"gitlab.com/l3178/sdk-go/core/models/types"
 )
 
@@ -21,7 +22,7 @@ func (dh *LicenseManager) SaveOfflineRequest(requestData types.OfflineActivation
 		}
 		data_dir, err := dh.GetDesktopFolder()
 		if err != nil {
-			return path, fmt.Errorf("failed to save offline request: %w", err)
+			return path, err
 		}
 		path = filepath.Join(data_dir, fileName)
 	}
@@ -29,81 +30,24 @@ func (dh *LicenseManager) SaveOfflineRequest(requestData types.OfflineActivation
 	data := requestData.Data
 	err := dh.StoreStringData(path, data)
 	if err != nil {
-		return path, fmt.Errorf("failed to store offline request string: %w", err)
+		return path, err
 	}
-
-	// if requestData.IsActivation {
-	// 	err = dh.SaveGuardFile(requestData.OfflineActivationGuard)
-	// 	if err != nil {
-	// 		return path, fmt.Errorf("failed to store the guard file: %w", err)
-	// 	}
-	// }
 	return path, err
 }
 
 func (dh *LicenseManager) ReadOfflineResponseFile(path string) (string, error) {
-	path = dh.DefaultOfflineResponsePath(path)
+	path, err := dh.DefaultOfflineResponsePath(path)
+	if err != nil {
+		return "", err
+	}
 	return dh.ReadStringData(path)
 }
-
-// func (dh *LicenseManager) SaveGuardFile(guard types.OfflineActivationGuard) error {
-
-// 	guard_path, err := dh.DataHandler.OfflineGuardPath()
-// 	if err != nil {
-// 		return fmt.Errorf("failed to find default directory: %v. Define custom directory", err)
-// 	}
-
-// 	crypto := dh.DataHandler.GetCryptoProvider()
-
-// 	encryptedData, err := crypto.Encrypt(guard)
-// 	if err != nil {
-// 		return fmt.Errorf("error encrypting JSON: %v", err)
-// 	}
-
-// 	err = dh.DataHandler.StoreEncryptedData(guard_path, encryptedData)
-// 	if err != nil {
-// 		return fmt.Errorf("error storing encrypted data: %v", err)
-// 	}
-
-// 	fmt.Println("Guard file successfully stored at", guard_path)
-
-// 	return nil
-// }
-
-// func (dh *LicenseManager) LoadGuardFile(password string) (types.OfflineActivationGuard, error) {
-
-// 	guard_path, err := dh.DataHandler.OfflineGuardPath()
-// 	if err != nil {
-// 		return types.OfflineActivationGuard{}, fmt.Errorf("failed to find default directory: %v. Define custom directory", err)
-// 	}
-
-// 	var encryptedData crypto_provider.EncryptedData
-// 	err = dh.DataHandler.LoadEncryptedData(guard_path, &encryptedData)
-// 	if err != nil {
-// 		return types.OfflineActivationGuard{}, fmt.Errorf("failed to load encrypted data: %v", err)
-// 	}
-
-// 	crypto := dh.DataHandler.GetCryptoProvider()
-
-// 	decryptedData, err := crypto.Decrypt(encryptedData)
-// 	if err != nil {
-// 		return types.OfflineActivationGuard{}, fmt.Errorf("failed to decrypt data: %v", err)
-// 	}
-
-// 	var guardData types.OfflineActivationGuard
-// 	err = json.Unmarshal([]byte(decryptedData.(string)), &guardData)
-// 	if err != nil {
-// 		return guardData, fmt.Errorf("failed to unmarshal decrypted data: %v", err)
-// 	}
-
-// 	return guardData, nil
-// }
 
 func (dh *LicenseManager) LoadOfflineResponse(data types.OfflineActivationData, filePath string, enabledGuardFile bool, password string) (types.OfflineActivationData, error) {
 
 	dataStr, err := dh.ReadOfflineResponseFile(filePath)
 	if err != nil {
-		return types.OfflineActivationData{}, fmt.Errorf("failed to read offline response file at address %s: %w", filePath, err)
+		return types.OfflineActivationData{}, err
 	}
 
 	data.Data = dataStr
@@ -117,18 +61,13 @@ func (dh *LicenseManager) LoadOfflineLicense(filePath string) (string, error) {
 
 func (dh *LicenseManager) RemoveOfflineActivationData(responseFilePath string) error {
 
-	// guard_path, err := dh.DataHandler.OfflineGuardPath()
-	// if err != nil {
-	// 	return fmt.Errorf("failed to find default directory: %v. Define custom directory", err)
-	// }
-	// err = dh.RemoveFile(guard_path)
-	// if err != nil {
-	// 	return fmt.Errorf("failed to remove guard file at adddress %s: %v", guard_path, err)
-	// }
-	responseFilePath = dh.DefaultOfflineResponsePath(responseFilePath)
-	err := dh.RemoveFile(responseFilePath)
+	responseFilePath, err := dh.DefaultOfflineResponsePath(responseFilePath)
 	if err != nil {
-		return fmt.Errorf("failed to remove offline license response file at adddress %s: %v", responseFilePath, err)
+		return err
+	}
+	err = dh.RemoveFile(responseFilePath)
+	if err != nil {
+		return err
 	}
 	return nil
 }
@@ -136,7 +75,7 @@ func (dh *LicenseManager) RemoveOfflineActivationData(responseFilePath string) e
 func (dh *LicenseManager) RemoveFile(file_path string) error {
 	err := os.Remove(file_path)
 	if err != nil {
-		return fmt.Errorf("error removing file: %w", err)
+		return core_errors.RemoveFileFailed(file_path, err, string(debug.Stack()))
 	}
 	return nil
 }
@@ -148,14 +87,14 @@ func (dh *LicenseManager) StoreStringData(filePath string, data string) error {
 	// Open the file with write and create permissions, truncating if it exists
 	file, err := os.OpenFile(filePath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
 	if err != nil {
-		return fmt.Errorf("failed to open file %s: %w", filePath, err)
+		return core_errors.OpenFileFailed(filePath, err, string(debug.Stack()))
 	}
 	defer file.Close()
 
 	// Write the data to the file
 	_, err = file.WriteString(data)
 	if err != nil {
-		return fmt.Errorf("failed to write string to file: %w", err)
+		return core_errors.WriteStringToFileFailed(err, string(debug.Stack()))
 	}
 
 	return nil
@@ -166,7 +105,7 @@ func (dh *LicenseManager) ReadStringData(filePath string) (string, error) {
 	// Read the entire file content
 	data, err := ioutil.ReadFile(filePath)
 	if err != nil {
-		return "", fmt.Errorf("failed to read string from file %s: %w", filePath, err)
+		return "", core_errors.ReadStringFromFileFailed(filePath, err, string(debug.Stack()))
 	}
 	return string(data), nil
 }
@@ -177,29 +116,29 @@ func (dh *LicenseManager) GetDesktopFolder() (string, error) {
 	case "windows":
 		home, err := os.UserHomeDir()
 		if err != nil {
-			return "", fmt.Errorf("failed to get user home directory: %v", err)
+			return "", core_errors.GetDesktopFolderFailed(err.Error(), string(debug.Stack()))
 		}
 		return filepath.Join(home, "Desktop"), nil
 
 	case "linux", "darwin": // Linux & macOS
 		home, exists := os.LookupEnv("HOME")
 		if !exists {
-			return "", fmt.Errorf("HOME environment variable not found")
+			return "", core_errors.GetDesktopFolderFailed("HOME environment variable not found", string(debug.Stack()))
 		}
 		return filepath.Join(home, "Desktop"), nil
 
 	default:
-		return "", fmt.Errorf("unsupported operating system: %s", runtime.GOOS)
+		return "", core_errors.UnsupportedOS(runtime.GOOS, string(debug.Stack()))
 	}
 }
 
-func (dh *LicenseManager) DefaultOfflineResponsePath(path string) string {
+func (dh *LicenseManager) DefaultOfflineResponsePath(path string) (string, error) {
 	if path == "" {
 		data_dir, err := dh.GetDesktopFolder()
 		if err != nil {
-			return ""
+			return "", err
 		}
 		path = filepath.Join(data_dir, "ls_activation.lic")
 	}
-	return path
+	return path, nil
 }

@@ -2,14 +2,15 @@ package data_handler
 
 import (
 	"encoding/json"
-	"fmt"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"time"
 
 	"gitlab.com/l3178/sdk-go/crypto_provider"
+	"gitlab.com/l3178/sdk-go/logger"
 
-	core_response "gitlab.com/l3178/sdk-go/core/models/response"
+	core_errors "gitlab.com/l3178/sdk-go/core/errors"
 	"gitlab.com/l3178/sdk-go/core/models/types"
 	"gitlab.com/l3178/sdk-go/core/models/types/license_file"
 )
@@ -27,15 +28,7 @@ func (dh DefaultFileStorage) SaveLicense(license interface{}) error {
 	var lcs_file interface{}
 	var productCode string
 
-	//I have kept both license data and license response, for backward compatibility
-	if license_response, ok := license.(core_response.LicenseResponse); ok {
-		lcs_file = license_file.LicenseFileOld{
-			LicenseResponse: license_response,
-			LastUpdatedTime: time.Now().UTC(),
-			LicenseEnabled:  true,
-		}
-		productCode = license_response.ProductDetails.ShortCode
-	} else if license_data, ok := license.(types.LicenseData); ok {
+	if license_data, ok := license.(types.LicenseData); ok {
 		license_data.UpdateLastUsageDate()
 		lcs_file = license_file.LicenseFile{
 			LicenseData:     &license_data,
@@ -53,12 +46,12 @@ func (dh DefaultFileStorage) SaveLicense(license interface{}) error {
 
 	data_dir, err := dh.DataDirectory()
 	if err != nil {
-		return fmt.Errorf("failed to find default directory: %v. Define custom directory", err)
+		return err
 	}
 	err = dh.CreateDirectory(data_dir)
 
 	if err != nil {
-		return fmt.Errorf("failed to find or create default directory: %v. Define custom directory", err)
+		return err
 	}
 
 	file_path := filepath.Join(data_dir, dh.LicenseFileName(productCode))
@@ -67,15 +60,15 @@ func (dh DefaultFileStorage) SaveLicense(license interface{}) error {
 
 	encryptedData, err := crypto.Encrypt(lcs_file)
 	if err != nil {
-		return fmt.Errorf("error encrypting JSON: %v", err)
+		return err
 	}
 
 	err = dh.StoreEncryptedData(file_path, encryptedData)
 	if err != nil {
-		return fmt.Errorf("error storing encrypted data: %v", err)
+		return err
 	}
 
-	fmt.Println("License successfully stored at", file_path)
+	logger.Info("save license", "License successfully stored at "+file_path)
 
 	return nil
 }
@@ -88,7 +81,7 @@ func (dh DefaultFileStorage) LoadLicense(productCode string) (license_file.Licen
 
 	data_dir, err := dh.DataDirectory()
 	if err != nil {
-		return license_file.LicenseFile{}, fmt.Errorf("failed to find default directory: %v. Define custom directory", err)
+		return license_file.LicenseFile{}, err
 	}
 	file_path := filepath.Join(data_dir, dh.LicenseFileName(productCode))
 
@@ -96,7 +89,7 @@ func (dh DefaultFileStorage) LoadLicense(productCode string) (license_file.Licen
 	var encryptedData crypto_provider.EncryptedData
 	err = dh.LoadEncryptedData(file_path, &encryptedData)
 	if err != nil {
-		return license_file.LicenseFile{}, fmt.Errorf("failed to load encrypted data: %v", err)
+		return license_file.LicenseFile{}, err
 	}
 
 	crypto := dh.GetCryptoProvider()
@@ -104,14 +97,14 @@ func (dh DefaultFileStorage) LoadLicense(productCode string) (license_file.Licen
 	// Decrypt the license data
 	decryptedData, err := crypto.Decrypt(encryptedData)
 	if err != nil {
-		return license_file.LicenseFile{}, fmt.Errorf("failed to decrypt data: %v", err)
+		return license_file.LicenseFile{}, err
 	}
 
 	// Unmarshal the decrypted data back into license_file.LicenseFile struct
 	var licenseFile license_file.LicenseFile
 	err = json.Unmarshal([]byte(decryptedData.(string)), &licenseFile)
 	if err != nil {
-		return licenseFile, fmt.Errorf("failed to unmarshal decrypted data: %v", err)
+		return licenseFile, core_errors.UnmarshalDataFailed(err, string(debug.Stack()))
 	}
 
 	return licenseFile, nil
@@ -124,53 +117,14 @@ func (dh DefaultFileStorage) ClearLocalLicenseData(productCode string) error {
 
 	data_dir, err := dh.DataDirectory()
 	if err != nil {
-		return fmt.Errorf("failed to find default directory: %v. Define custom directory", err)
+		return err
 	}
 	file_path := filepath.Join(data_dir, dh.LicenseFileName(productCode))
 	err = os.Remove(file_path)
 	if err != nil {
-		return fmt.Errorf("error removing file: %w", err)
+		return core_errors.RemoveFileFailed(file_path, err, string(debug.Stack()))
 	}
 	return nil
-}
-
-// LoadLicenseOld supports backward compatibility for older versions of the SDK,
-// which stored license data in the legacy LicenseFileOld format using a LicenseResponse.
-//
-// It reads the encrypted file, decrypts the data using CryptoProvider, and unmarshals
-// the result into a LicenseFileOld struct.
-func (dh DefaultFileStorage) LoadLicenseOld(productCode, password string) (license_file.LicenseFileOld, error) {
-
-	data_dir, err := dh.DataDirectory()
-	if err != nil {
-		return license_file.LicenseFileOld{}, fmt.Errorf("failed to find default directory: %v. Define custom directory", err)
-	}
-	file_path := filepath.Join(data_dir, dh.LicenseFileName(productCode))
-
-	// Load encrypted data from file
-	var encryptedData crypto_provider.EncryptedData
-	err = dh.LoadEncryptedData(file_path, &encryptedData)
-	if err != nil {
-		return license_file.LicenseFileOld{}, fmt.Errorf("failed to load encrypted data: %v", err)
-	}
-
-	crypto := dh.GetCryptoProvider()
-
-	// Decrypt the license data
-	decryptedData, err := crypto.Decrypt(encryptedData)
-	if err != nil {
-		return license_file.LicenseFileOld{}, fmt.Errorf("failed to decrypt data: %v", err)
-	}
-
-	// Unmarshal the decrypted data back into license_file.LicenseFile struct
-	var licenseFile license_file.LicenseFileOld
-	err = json.Unmarshal([]byte(decryptedData.(string)), &licenseFile)
-	if err != nil {
-		return licenseFile, fmt.Errorf("failed to unmarshal decrypted data: %v", err)
-	}
-
-	return licenseFile, nil
-
 }
 
 // CreateDirectory ensures that the given path exists.
@@ -181,12 +135,12 @@ func (dh DefaultFileStorage) CreateDirectory(location string) error {
 	if _, err := os.Stat(location); err == nil {
 		return nil
 	} else if !os.IsNotExist(err) {
-		return fmt.Errorf("error checking directory: %w", err)
+		return core_errors.DirectoryCheckFailed(location, err, string(debug.Stack()))
 	}
 
 	err := os.MkdirAll(location, os.ModePerm)
 	if err != nil {
-		return fmt.Errorf("failed to create directory %s: %w", location, err)
+		return core_errors.DirectoryCreationFailed(location, err, string(debug.Stack()))
 	}
 
 	return nil

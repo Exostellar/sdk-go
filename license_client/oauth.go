@@ -37,7 +37,7 @@ func (c *LicenseClientConfiguration) FetchOAuthToken(ctx context.Context) (strin
 		LoginType string `json:"login_type"`
 	}{LoginType: "client_credentials"}
 
-	body, err := get(ctx, baseUrl+"/api/v4/oauth_url", loginType, c.CoreConfiguration.Verbose)
+	body, err := get(ctx, baseUrl+"/api/v4/oauth_url", loginType, c.CoreConfiguration.RestyVerbose)
 
 	if err != nil {
 		fmt.Println("error getting oauth url: %w", err)
@@ -51,7 +51,7 @@ func (c *LicenseClientConfiguration) FetchOAuthToken(ctx context.Context) (strin
 		"client_secret": c.OauthClientSecret,
 	}
 
-	body, err = postFullURL(ctx, oauth_url_response.Value.Url, requestMap, c.CoreConfiguration.Verbose)
+	body, err = postFullURL(ctx, oauth_url_response.Value.Url, requestMap, c.CoreConfiguration.RestyVerbose)
 	if err != nil {
 		fmt.Println("error posting to oauth url: %w", err)
 		return "", err

@@ -62,14 +62,13 @@ func NewLicenseHandler(cfg LicenseHandlerConfig) (*LicenseHandler, error) {
 	} else {
 		lm, err = license_manager.NewLicenseManager(
 			license_manager.LicenseManagerBasicConfiguration{
-				OAuth:             cfg.OAuth,
-				ClientId:          cfg.ClientId,
-				ClientSecret:      cfg.ClientSecret,
-				CryptoProviderKey: cfg.CryptoProviderKey,
-				ApiKey:            cfg.ApiKey,
-				SharedKey:         cfg.SharedKey,
-				ProductCode:       cfg.ProductCode,
-				AuthData:          cfg.AuthData,
+				OAuth:        cfg.OAuth,
+				ClientId:     cfg.ClientId,
+				ClientSecret: cfg.ClientSecret,
+				ApiKey:       cfg.ApiKey,
+				SharedKey:    cfg.SharedKey,
+				ProductCode:  cfg.ProductCode,
+				AuthData:     cfg.AuthData,
 			},
 		)
 		if err != nil {

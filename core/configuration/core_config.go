@@ -4,7 +4,7 @@ type CoreConfiguration struct {
 	BaseUrl   string
 	ApiPrefix string
 
-	Verbose bool
+	RestyVerbose bool
 
 	RequestConfig
 }

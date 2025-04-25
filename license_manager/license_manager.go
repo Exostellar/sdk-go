@@ -34,13 +34,12 @@ type LicenseManager struct {
 }
 
 type LicenseManagerBasicConfiguration struct {
-	OAuth             bool
-	ClientId          string
-	ClientSecret      string
-	CryptoProviderKey string
-	ApiKey            string
-	SharedKey         string
-	ProductCode       string
+	OAuth        bool
+	ClientId     string
+	ClientSecret string
+	ApiKey       string
+	SharedKey    string
+	ProductCode  string
 
 	AuthData auth.Auth
 }
@@ -118,7 +117,10 @@ func (ls *LicenseManager) UpdateConfiguration(opts ...ConfigurationOption) error
 		return err
 	}
 	for _, option := range opts {
-		option(ls)
+		err = option(ls)
+		if err != nil {
+			return err
+		}
 	}
 	ls.LicenseClient = license_client.NewLicenseClient(config)
 
@@ -170,9 +172,9 @@ func WithSyncPeriod(syncPeriod int) ConfigurationOption {
 }
 
 // WithVerbose enables or disables verbose logging for debugging purposes.
-func WithVerbose(verbose bool) ConfigurationOption {
+func WithRestyVerbose(verbose bool) ConfigurationOption {
 	return func(l *LicenseManager) error {
-		l.LicenseClient.LicenseClientConfiguration.Verbose = verbose
+		l.LicenseClient.LicenseClientConfiguration.RestyVerbose = verbose
 		return nil
 	}
 }

@@ -11,7 +11,7 @@ type LicenseClient struct {
 
 func NewLicenseClient(config *LicenseClientConfiguration) *LicenseClient {
 	license_client := LicenseClient{
-		c:                          client.NewClient(config, config.Verbose, config.RestyLogger),
+		c:                          client.NewClient(config, config.RestyVerbose, config.RestyLogger),
 		LicenseClientConfiguration: config,
 	}
 	return &license_client

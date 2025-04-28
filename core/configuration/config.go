@@ -5,7 +5,7 @@ import (
 )
 
 type Config interface {
-	AuthHeader(authMode string, date time.Time) string
+	AuthHeader(authMode string, date time.Time) (string, error)
 	IsOauthAuth() bool
 	UrlPrefix() string
 	GetRequestConfig() RequestConfig

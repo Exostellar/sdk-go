@@ -25,11 +25,16 @@ func (c *Client) Get(ctx context.Context, endpoint string, pathParams map[string
 		return nil, err
 	}
 
+	h, err := c.buildHeaders(nil)
+	if err != nil {
+		return nil, err
+	}
+
 	req := c.c.R().
 		SetContext(ctx).
 		SetPathParams(pathParams).
 		SetQueryParamsFromValues(values).
-		SetHeaders(c.buildHeaders(nil))
+		SetHeaders(h)
 
 	if len(queryParams) > 0 {
 		c.addQueryParams(req, queryParams[0])
@@ -39,37 +44,61 @@ func (c *Client) Get(ctx context.Context, endpoint string, pathParams map[string
 }
 
 func (c *Client) Post(ctx context.Context, endpoint string, pathParams map[string]string, data interface{}, headerOptions *HeaderOptions) (*resty.Response, error) {
+
+	h, err := c.buildHeaders(headerOptions)
+	if err != nil {
+		return nil, err
+	}
+
 	req := c.c.R().
 		SetContext(ctx).
 		SetPathParams(pathParams).
 		SetBody(data).
-		SetHeaders(c.buildHeaders(headerOptions))
+		SetHeaders(h)
 	return c.send(endpoint, false, resty.MethodPost, req)
 }
 
 func (c *Client) PostFullURL(ctx context.Context, url string, pathParams map[string]string, data map[string]string, headerOptions *HeaderOptions) (*resty.Response, error) {
+
+	h, err := c.buildHeaders(headerOptions)
+	if err != nil {
+		return nil, err
+	}
+
 	req := c.c.R().
 		SetContext(ctx).
 		SetPathParams(pathParams).
 		SetFormData(data).
-		SetHeaders(c.buildHeaders(headerOptions))
+		SetHeaders(h)
 	return c.send(url, true, resty.MethodPost, req)
 }
 
 func (c *Client) Patch(ctx context.Context, endpoint string, pathParams map[string]string, data interface{}) (*resty.Response, error) {
+
+	h, err := c.buildHeaders(nil)
+	if err != nil {
+		return nil, err
+	}
+
 	req := c.c.R().
 		SetContext(ctx).
 		SetPathParams(pathParams).
 		SetBody(data).
-		SetHeaders(c.buildHeaders(nil))
+		SetHeaders(h)
 	return c.send(endpoint, false, resty.MethodPatch, req)
 }
 
 func (c *Client) Delete(ctx context.Context, endpoint string, pathParams map[string]string) (*resty.Response, error) {
+
+	h, err := c.buildHeaders(nil)
+	if err != nil {
+		return nil, err
+	}
+
 	req := c.c.R().
 		SetContext(ctx).
 		SetPathParams(pathParams).
-		SetHeaders(c.buildHeaders(nil))
+		SetHeaders(h)
 	return c.send(endpoint, false, resty.MethodDelete, req)
 }
 

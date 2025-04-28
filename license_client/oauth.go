@@ -3,7 +3,7 @@ package license_client
 import (
 	"context"
 	"encoding/json"
-	"fmt"
+	"runtime/debug"
 	"time"
 
 	"github.com/go-resty/resty/v2"
@@ -40,8 +40,7 @@ func (c *LicenseClientConfiguration) FetchOAuthToken(ctx context.Context) (strin
 	body, err := get(ctx, baseUrl+"/api/v4/oauth_url", loginType, c.CoreConfiguration.RestyVerbose)
 
 	if err != nil {
-		fmt.Println("error getting oauth url: %w", err)
-		return "", err
+		return "", core_errors.OAuthURLFailed("getting oauth url failed", err, string(debug.Stack()))
 	}
 	oauth_url_response := client.NewResponse[OauthUrlResponse](body, nil)
 
@@ -53,8 +52,7 @@ func (c *LicenseClientConfiguration) FetchOAuthToken(ctx context.Context) (strin
 
 	body, err = postFullURL(ctx, oauth_url_response.Value.Url, requestMap, c.CoreConfiguration.RestyVerbose)
 	if err != nil {
-		fmt.Println("error posting to oauth url: %w", err)
-		return "", err
+		return "", core_errors.OAuthURLFailed("posting to oauth url failed", err, string(debug.Stack()))
 	}
 	oauth_token_response := client.NewResponse[OauthTokenResponse](body, nil)
 

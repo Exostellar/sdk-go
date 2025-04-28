@@ -795,3 +795,18 @@ func LoggerSetupFailed(stack ...string) *Error {
 	}
 	return e
 }
+
+// OAuth
+
+func OAuthURLFailed(message string, err error, stack ...string) *Error {
+	e := &Error{
+		Status:  http.StatusNotImplemented,
+		Code:    "oauth_error",
+		Message: message,
+		Inner:   err,
+	}
+	if len(stack) > 0 {
+		e.StackTrace = stack[0]
+	}
+	return e
+}

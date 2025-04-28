@@ -87,7 +87,6 @@ func (c *LicenseClient) AddFeatureConsumption(ctx context.Context, request Featu
 
 func (c *LicenseClient) CheckLicenseFeature(ctx context.Context, featureCode string, queryParams map[string]string) client.Response[core_response.CheckLicenseFeatureResponse] {
 	body, err := c.c.Get(ctx, "check_license_feature", nil, nil, nil, queryParams)
-	fmt.Println(string(body.Body()))
 	return client.NewResponse[core_response.CheckLicenseFeatureResponse](body, err)
 }
 

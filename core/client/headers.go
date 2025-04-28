@@ -24,7 +24,7 @@ type HeaderOptions struct {
 	ContentType string
 }
 
-func (c *Client) buildHeaders(headerOptions *HeaderOptions) map[string]string {
+func (c *Client) buildHeaders(headerOptions *HeaderOptions) (map[string]string, error) {
 	date := time.Now()
 	var headers map[string]string
 
@@ -49,8 +49,12 @@ func (c *Client) buildHeaders(headerOptions *HeaderOptions) map[string]string {
 		}
 	}
 
+	var err error
 	if authMode == APIKeyAuthMode || authMode == OauthAuthMode {
-		authHeader = c.config.AuthHeader(authMode, date)
+		authHeader, err = c.config.AuthHeader(authMode, date)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	headers = map[string]string{
@@ -58,5 +62,5 @@ func (c *Client) buildHeaders(headerOptions *HeaderOptions) map[string]string {
 		AuthHeader:     authHeader,
 		"Content-Type": contentType,
 	}
-	return headers
+	return headers, nil
 }

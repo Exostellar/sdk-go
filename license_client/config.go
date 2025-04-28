@@ -61,14 +61,14 @@ func (config LicenseClientConfiguration) IsOauthAuth() bool {
 	return config.IsOauth
 }
 
-func (config LicenseClientConfiguration) AuthHeader(authMode string, date time.Time) string {
+func (config LicenseClientConfiguration) AuthHeader(authMode string, date time.Time) (string, error) {
 
 	if authMode == client.OauthAuthMode {
 		token, err := config.FetchOAuthToken(context.Background())
 		if err != nil {
-			return ""
+			return "", err
 		} else {
-			return "Bearer " + token
+			return "Bearer " + token, nil
 		}
 	}
 
@@ -80,7 +80,7 @@ func (config LicenseClientConfiguration) AuthHeader(authMode string, date time.T
 	encodedSignature := base64.StdEncoding.EncodeToString(encoder.Sum(nil))
 
 	return fmt.Sprintf("algorithm=\"%s\",headers=\"%s\",signature=\"%s\",apikey=\"%s\"",
-		algorithm, headers, encodedSignature, config.ApiKey)
+		algorithm, headers, encodedSignature, config.ApiKey), nil
 
 }
 

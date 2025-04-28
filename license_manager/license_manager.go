@@ -203,6 +203,30 @@ func WithHardwareId(hardwareId string) ConfigurationOption {
 	}
 }
 
+// WithServerPublicKey sets the server publicKey of the client config
+func WithServerPublicKey(publicKey string) ConfigurationOption {
+	return func(l *LicenseManager) error {
+		l.LicenseClient.LicenseClientConfiguration.ServerPublicKey = publicKey
+		return nil
+	}
+}
+
+// WithAppName sets the AppName of the client config
+func WithAppName(appName string) ConfigurationOption {
+	return func(l *LicenseManager) error {
+		l.LicenseClient.LicenseClientConfiguration.AppName = appName
+		return nil
+	}
+}
+
+// WithAppVersion sets the AppVersion of the client config
+func WithAppVersion(appVersion string) ConfigurationOption {
+	return func(l *LicenseManager) error {
+		l.LicenseClient.LicenseClientConfiguration.AppVersion = appVersion
+		return nil
+	}
+}
+
 // WithHardwareId sets the hardware id of the client config
 func WithHardwareIdAlgo(algo int) ConfigurationOption {
 	return func(l *LicenseManager) error {

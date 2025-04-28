@@ -42,7 +42,6 @@ func (c *LicenseClient) DeactivateLicense(ctx context.Context, request LicenseRe
 	return err
 }
 
-// it must be floating cloud
 func (c *LicenseClient) CheckLicense(ctx context.Context, request ActivationRequest) client.Response[core_response.CheckResponse] {
 	request.Product = c.ProductCode
 	request.HardwareId = c.HardwareId

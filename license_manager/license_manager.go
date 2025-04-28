@@ -837,7 +837,6 @@ func (ls *LicenseManager) BorrowHoursAndDays(ctx context.Context, hours, days in
 // LocalCheck validates various criteria in the current license data and returns a struct
 // containing the results of each check as individual fields.
 func (ls *LicenseManager) LocalCheck(verifySignature bool) (*types.LicenseData, core_response.LocalCheckResponse) {
-	// todo: incomplete
 	config := ls.LicenseClient.LicenseClientConfiguration
 	ld := ls.LicenseData
 
@@ -855,7 +854,7 @@ func (ls *LicenseManager) LocalCheck(verifySignature bool) (*types.LicenseData, 
 	local_check_response.IsExpired = ld.IsExpired
 	local_check_response.LicenseEnabled = ld.IsEnabled
 	local_check_response.FloatingExpired = ls.IsFloatingPeriodExpired()
-	local_check_response.IsClockTampered = time.Now().UTC().After(ld.LastUsageDate)
+	local_check_response.IsClockTampered = time.Now().UTC().Before(ld.LastUsageDate)
 
 	return ls.LicenseData, local_check_response
 

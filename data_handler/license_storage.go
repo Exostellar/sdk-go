@@ -44,7 +44,7 @@ func (dh DefaultFileStorage) SaveLicense(license interface{}) error {
 		productCode = license_data.ProductCode
 	}
 
-	data_dir, err := dh.DataDirectory()
+	data_dir, err := dh.DataDirectory(productCode)
 	if err != nil {
 		return err
 	}
@@ -54,7 +54,7 @@ func (dh DefaultFileStorage) SaveLicense(license interface{}) error {
 		return err
 	}
 
-	file_path := filepath.Join(data_dir, dh.LicenseFileName(productCode))
+	file_path := filepath.Join(data_dir, dh.LicenseFileName())
 
 	crypto := dh.GetCryptoProvider()
 
@@ -79,11 +79,11 @@ func (dh DefaultFileStorage) SaveLicense(license interface{}) error {
 // decrypts it using CryptoProvider.Decrypt, and unmarshals it into a LicenseFile.
 func (dh DefaultFileStorage) LoadLicense(productCode string) (license_file.LicenseFile, error) {
 
-	data_dir, err := dh.DataDirectory()
+	data_dir, err := dh.DataDirectory(productCode)
 	if err != nil {
 		return license_file.LicenseFile{}, err
 	}
-	file_path := filepath.Join(data_dir, dh.LicenseFileName(productCode))
+	file_path := filepath.Join(data_dir, dh.LicenseFileName())
 
 	// Load encrypted data from file
 	var encryptedData crypto_provider.EncryptedData
@@ -115,11 +115,11 @@ func (dh DefaultFileStorage) LoadLicense(productCode string) (license_file.Licen
 // It uses DataDirectory and LicenseFileName to determine the file path, then removes it from disk.
 func (dh DefaultFileStorage) ClearLocalLicenseData(productCode string) error {
 
-	data_dir, err := dh.DataDirectory()
+	data_dir, err := dh.DataDirectory(productCode)
 	if err != nil {
 		return err
 	}
-	file_path := filepath.Join(data_dir, dh.LicenseFileName(productCode))
+	file_path := filepath.Join(data_dir, dh.LicenseFileName())
 	err = os.Remove(file_path)
 	if err != nil {
 		return core_errors.RemoveFileFailed(file_path, err, string(debug.Stack()))

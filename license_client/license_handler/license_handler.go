@@ -269,7 +269,7 @@ func (lh *LicenseHandler) ActivateLicenseOffline(offlineLicenseFilePath string) 
 		return nil, SanitizeError(err)
 	}
 
-	err = lh.removeGuardFile()
+	err = lh.removeGuardFile(lh.LicenseManager.LicenseData.ProductCode)
 	if err != nil {
 		logger.Error(err, "failed to remove guard file")
 		return nil, SanitizeError(err)
@@ -293,7 +293,7 @@ func (lh *LicenseHandler) loadGuardFile(enabledGuardFile bool, password string) 
 	data.UseGuard = enabledGuardFile
 
 	if enabledGuardFile {
-		guardData, err := lh.Storage.LoadGuardFile(password)
+		guardData, err := lh.Storage.LoadGuardFile(lh.LicenseManager.LicenseData.ProductCode, password)
 		if err != nil {
 			return types.OfflineActivationData{}, err
 		}
@@ -306,8 +306,8 @@ func (lh *LicenseHandler) loadGuardFile(enabledGuardFile bool, password string) 
 //
 // Returns:
 // - error: An error if file removal fails.
-func (lh *LicenseHandler) removeGuardFile() error {
-	guardPath, err := lh.Storage.OfflineGuardPath()
+func (lh *LicenseHandler) removeGuardFile(productCode string) error {
+	guardPath, err := lh.Storage.OfflineGuardPath(productCode)
 	if err != nil {
 		return err
 	}
@@ -357,7 +357,7 @@ func (lh *LicenseHandler) CreateOfflineActivationFile(customFilePath string) (ty
 // - error: An error if guard saving fails.
 func (lh *LicenseHandler) saveGuardFile(requestData types.OfflineActivationData, path string) (types.OfflineActivationData, string, error) {
 	if requestData.IsActivation {
-		err := lh.Storage.SaveGuardFile(requestData.OfflineActivationGuard)
+		err := lh.Storage.SaveGuardFile(lh.LicenseManager.LicenseData.ProductCode, requestData.OfflineActivationGuard)
 		if err != nil {
 			logger.Error(err, "failed to save guard file")
 			return requestData, path, SanitizeError(err)
@@ -753,7 +753,7 @@ func (lh *LicenseHandler) GetAirGapActivationCode(initializationCode, licenseKey
 		logger.Error(err, "failed to get airgap activation code")
 		return "", SanitizeError(err)
 	}
-	err = lh.Storage.SaveGuardFile(guard)
+	err = lh.Storage.SaveGuardFile(lh.LicenseManager.LicenseData.ProductCode, guard)
 	if err != nil {
 		logger.Error(err, "license storage failed")
 		return "", SanitizeError(err)
@@ -845,7 +845,7 @@ func (lh *LicenseHandler) ActivateAirGapLicense(confimationCode, policyPath, lic
 		}
 	}
 
-	err = lh.removeGuardFile()
+	err = lh.removeGuardFile(ld.ProductCode)
 	if err != nil {
 		logger.Error(err, "failed to remove guard file")
 		return nil, SanitizeError(err)

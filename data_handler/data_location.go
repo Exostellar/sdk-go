@@ -29,10 +29,10 @@ type FileStorage interface {
 	Storage
 
 	// DataDirectory returns the root directory used to store encrypted files (e.g., license and guard files).
-	DataDirectory() (string, error)
+	DataDirectory(productCode string) (string, error)
 
 	// LicenseFileName generates the license file name based on the product code.
-	LicenseFileName(string) string
+	LicenseFileName() string
 
 	// SaveLicense and LoadLicense are defined at this level (instead of the base Storage interface)
 	// to avoid requiring generic or variadic input types. File-based and database-based storage
@@ -44,7 +44,7 @@ type FileStorage interface {
 	ClearLocalLicenseData(productCode string) error
 
 	// OfflineGuardPath returns the full path of the offline guard file used for offline and air-gapped flows.
-	OfflineGuardPath() (string, error)
+	OfflineGuardPath(productCode string) (string, error)
 
 	// StoreEncryptedData stores arbitrary data securely at the given path.
 	StoreEncryptedData(path string, data interface{}) error
@@ -52,8 +52,8 @@ type FileStorage interface {
 	// LoadEncryptedData loads and decrypts arbitrary data from the given path.
 	LoadEncryptedData(path string, out interface{}) error
 
-	LoadGuardFile(password string) (types.OfflineActivationGuard, error)
-	SaveGuardFile(guard interface{}) error
+	LoadGuardFile(productCode, password string) (types.OfflineActivationGuard, error)
+	SaveGuardFile(productCode string, guard interface{}) error
 	RemoveFile(file_path string) error
 }
 
@@ -88,13 +88,15 @@ type DefaultFileStorage struct {
 	CryptoProvider crypto_provider.CryptoProvider
 }
 
-// DataDirectory returns the OS-specific directory used to store license and guard files.
-// For example:
-// - Linux:    /home/<user>/.LicenseSpring/LicenseSpring
-// - macOS:    /Users/<user>/Library/Application Support/LicenseSpring
-// - Windows:  C:\Users\<user>\AppData\Local\LicenseSpring
+// DataDirectory returns the OS-specific directory used to store license and guard files
+// for a specific product.
+// The path depends on the operating system:
+// - Linux:    /home/<user>/.LicenseSpring/LicenseSpring/<ProductCode>
+// - macOS:    /Users/<user>/Library/Application Support/LicenseSpring/<ProductCode>
+// - Windows:  C:\Users\<user>\AppData\Local\LicenseSpring\<ProductCode>
+//
 // This function is used by other methods such as GuardFilePath, SaveLicense, LoadLicense, etc.
-func (d DefaultFileStorage) DataDirectory() (string, error) {
+func (d DefaultFileStorage) DataDirectory(productCode string) (string, error) {
 	switch runtime.GOOS {
 	case "windows":
 		systemDrive := os.Getenv("SystemDrive")
@@ -105,21 +107,21 @@ func (d DefaultFileStorage) DataDirectory() (string, error) {
 		if userName == "" {
 			return "", core_errors.DefaultDirectoryNotFound(string(debug.Stack()))
 		}
-		return filepath.Join(systemDrive, "Users", userName, "AppData", "Local", "LicenseSpring"), nil
+		return filepath.Join(systemDrive, "Users", userName, "AppData", "Local", "LicenseSpring", productCode), nil
 
 	case "linux":
 		homeDir := os.Getenv("HOME")
 		if homeDir == "" {
 			return "", core_errors.DefaultDirectoryNotFound(string(debug.Stack()))
 		}
-		return filepath.Join(homeDir, ".LicenseSpring", "LicenseSpring"), nil
+		return filepath.Join(homeDir, ".LicenseSpring", "LicenseSpring", productCode), nil
 
 	case "darwin":
 		homeDir := os.Getenv("HOME")
 		if homeDir == "" {
 			return "", core_errors.DefaultDirectoryNotFound(string(debug.Stack()))
 		}
-		return filepath.Join(homeDir, "Library", "Application Support", "LicenseSpring"), nil
+		return filepath.Join(homeDir, "Library", "Application Support", "LicenseSpring", productCode), nil
 
 	default:
 		return "", core_errors.UnsupportedOS(runtime.GOOS, string(debug.Stack()))
@@ -129,15 +131,15 @@ func (d DefaultFileStorage) DataDirectory() (string, error) {
 // LicenseFileName generates the full file name for the license, based on the given product code.
 // The default format is "<productCode>.json", which is appended to the data directory path.
 // This method is used when saving and loading license data.
-func (d DefaultFileStorage) LicenseFileName(productCode string) string {
-	return productCode + ".json"
+func (d DefaultFileStorage) LicenseFileName() string {
+	return "License.key"
 }
 
 // OfflineGuardPath constructs the full file path of the offline activation guard file.
 // It combines the DataDirectory with a predefined file name. Used in SaveGuardFile, LoadGuardFile,
 // and RemoveOfflineActivationData.
-func (d DefaultFileStorage) OfflineGuardPath() (string, error) {
-	data_dir, err := d.DataDirectory()
+func (d DefaultFileStorage) OfflineGuardPath(productCode string) (string, error) {
+	data_dir, err := d.DataDirectory(productCode)
 	if err != nil {
 		return "", err
 	}
@@ -148,9 +150,9 @@ func (d DefaultFileStorage) OfflineGuardPath() (string, error) {
 
 // SaveGuardFile stores the provided guard data as an encrypted file.
 // It resolves the guard path using OfflineGuardPath() and securely writes the file using StoreEncryptedData.
-func (dh DefaultFileStorage) SaveGuardFile(guard interface{}) error {
+func (dh DefaultFileStorage) SaveGuardFile(productCode string, guard interface{}) error {
 
-	guard_path, err := dh.OfflineGuardPath()
+	guard_path, err := dh.OfflineGuardPath(productCode)
 	if err != nil {
 		return err
 	}
@@ -165,9 +167,9 @@ func (dh DefaultFileStorage) SaveGuardFile(guard interface{}) error {
 	return nil
 }
 
-func (dh DefaultFileStorage) LoadGuardFile(password string) (types.OfflineActivationGuard, error) {
+func (dh DefaultFileStorage) LoadGuardFile(productCode, password string) (types.OfflineActivationGuard, error) {
 
-	guard_path, err := dh.OfflineGuardPath()
+	guard_path, err := dh.OfflineGuardPath(productCode)
 	if err != nil {
 		return types.OfflineActivationGuard{}, err
 	}

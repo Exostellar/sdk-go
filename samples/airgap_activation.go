@@ -28,7 +28,7 @@ func ExampleAirGapActivationCodeGeneration(useOAuth bool, productCode, airgapPub
 
 	// Extract the license key used for authentication.
 	ld := lh.LicenseManager.LicenseData
-	licenseKey := ld.AuthenticationData.Key
+	licenseKey := ld.Auth.Key
 
 	// Generate an activation code using the initialization code and license key.
 	// This code must be submitted to the Air-Gap Portal to receive a confirmation code.
@@ -70,7 +70,7 @@ func ExampleAirGapActivation(useOAuth bool, productCode, airgapPublicKey, confir
 
 	// Extract the license key for use during activation.
 	ld := lh.LicenseManager.LicenseData
-	licenseKey := ld.AuthenticationData.Key
+	licenseKey := ld.Auth.Key
 
 	// Complete the activation using the confirmation code and policy file.
 	ld, err = lh.ActivateAirGapLicense(confirmationCode, policyPath, licenseKey, policyId)

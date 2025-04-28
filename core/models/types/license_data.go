@@ -33,106 +33,106 @@ type LicenseData struct {
 	// LicenseDataConfiguration
 	// AuthenticationData holds the license key or username/password required
 	// to perform any actions on this license via the LicenseSpring API.
-	AuthenticationData auth.Auth
+	auth.Auth
 
 	// ProductCode is the identifier of the product to which the license belongs.
 	// This value is set during license activation.
-	ProductCode string
+	ProductCode string `json:"product"`
 
 	// HardwareID is the hardware identifier used during license activation.
 	// This value is set during license activation.
-	HardwareID string
+	HardwareID string `json:"hardware_id"`
 
 	// Status variables indicating the license state:
-	IsLicensed       bool // True if the license is currently valid and in use.
-	IsUnlicensedCopy bool // True if this is an unlicensed copy of the product.
-	IsValid          bool // True if the license is considered valid.
+	IsLicensed       bool `json:"is_licensed"`        // True if the license is currently valid and in use.
+	IsUnlicensedCopy bool `json:"is_unlicensed_copy"` // True if this is an unlicensed copy of the product.
+	IsValid          bool `json:"is_valid"`           // True if the license is considered valid.
 
 	// LocalConsumptions tracks the number of consumptions that have occurred locally
 	// but have not yet been synchronized with the platform.
-	LocalConsumptions int
+	LocalConsumptions int `json:"local_consumptions"`
 
 	// FloatingPeriod represents the expiration time for a floating license,
 	// calculated by adding the floating timeout to the registration time.
-	FloatingPeriod *time.Time
+	FloatingPeriod *time.Time `json:"floating_vp"`
 
 	// CustomFields contains license-specific data that cannot be modified by the software.
-	CustomFields map[string]string
+	CustomFields map[string]string `json:"custom_fields"`
 
 	// UserData contains data that can be modified by the software using the SDK.
-	UserData map[string]string
+	UserData map[string]string `json:"user_data"`
 
 	// IsDirty indicates whether the license has unsynchronized changes with the platform.
-	IsDirty bool
+	IsDirty bool `json:"is_dirty"`
 
 	// LastCheckDate records the last time the license was validated or checked.
-	LastCheckDate time.Time
+	LastCheckDate time.Time `json:"last_check"`
 
-	// LastUsageData records the last time the license file was written to.
-	LastUsageData time.Time
+	// LastUsageDate records the last time the license file was written to.
+	LastUsageDate time.Time `json:"last_usage_date"`
 
 	// GracePeriodStartDate is set when the software fails to connect to the platform
 	// and starts a grace period. This value resets to zero upon reconnection.
-	GracePeriodStartDate time.Time
+	GracePeriodStartDate time.Time `json:"grace_period_start"`
 
 	// PolicyID is the license ID for air-gapped licenses.
-	PolicyID int64
+	PolicyID int64 `json:"policy_id"`
 
 	// License fields found in LicenseResponse:
-	ID        int64 // Unique identifier for the license.
-	IsActive  bool  // Indicates if the license is currently active.
-	IsEnabled bool  // Indicates if the license is enabled.
-	IsExpired bool  // Indicates if the license has expired.
+	ID        int64 `json:"id"`              // Unique identifier for the license.
+	IsActive  bool  `json:"license_active"`  // Indicates if the license is currently active.
+	IsEnabled bool  `json:"license_enabled"` // Indicates if the license is enabled.
+	IsExpired bool  `json:"is_expired"`      // Indicates if the license has expired.
 
 	// LicenseType specifies the type of license, such as "consumption", "subscription",
 	// "perpetual", or "time-limited". Other properties like floating or offline licenses
 	// are represented by separate fields.
-	LicenseType LicenseType
+	LicenseType LicenseType `json:"license_type"`
 
 	// Trial and validity details:
-	IsTrial           bool       // True if the license is a trial license.
-	TrialPeriod       int        // Number of days for the trial period.
-	ValidityPeriod    *time.Time // Expiration time for time-limited licenses.
-	MaintenancePeriod *time.Time // Time for license updates or maintenance payments.
+	IsTrial           bool       `json:"is_trial"`           // True if the license is a trial license.
+	TrialPeriod       int        `json:"trial_days"`         // Number of days for the trial period.
+	ValidityPeriod    *time.Time `json:"validity_period"`    // Expiration time for time-limited licenses.
+	MaintenancePeriod *time.Time `json:"maintenance_period"` // Time for license updates or maintenance payments.
 
 	// Consumption-related data:
-	AllowOverages              bool   // Indicates if exceeding the consumption limit is allowed.
-	MaxOverages                int    // Maximum allowed overages.
-	MaxConsumptions            int    // Maximum consumptions before resetting.
-	TotalConsumptions          int    // Total consumptions recorded.
-	AllowUnlimitedConsumptions bool   // Indicates if unlimited consumption is allowed.
-	ResetConsumption           bool   // Indicates if the consumption count resets periodically.
-	ConsumptionPeriod          string // Periodicity of consumption resets.
-	AllowNegativeConsumptions  bool   // Indicates if consumption can go below zero.
+	AllowOverages              bool   `json:"allow_overages"`               // Indicates if exceeding the consumption limit is allowed.
+	MaxOverages                int    `json:"max_overages"`                 // Maximum allowed overages.
+	MaxConsumptions            int    `json:"max_consumptions"`             // Maximum consumptions before resetting.
+	TotalConsumptions          int    `json:"total_consumptions"`           // Total consumptions recorded.
+	AllowUnlimitedConsumptions bool   `json:"allow_unlimited_consumptions"` // Indicates if unlimited consumption is allowed.
+	ResetConsumption           bool   `json:"reset_consumption"`            // Indicates if the consumption count resets periodically.
+	ConsumptionPeriod          string `json:"consumption_period"`           // Periodicity of consumption resets.
+	AllowNegativeConsumptions  bool   `json:"allow_negative_consumptions"`  // Indicates if consumption can go below zero.
 
 	// Floating license details:
-	FloatingInUseDevices int  // Number of devices currently using floating slots.
-	IsFloatingCloud      bool // True if the license supports cloud floating.
-	IsFloating           bool // True if the license supports offline floating.
-	FloatingTimeout      int  // Hours before a floating slot requires renewal.
-	MaxFloatingUsers     int  // Maximum number of concurrent floating users.
+	FloatingInUseDevices int  `json:"floating_in_use_devices"` // Number of devices currently using floating slots.
+	IsFloatingCloud      bool `json:"is_floating_cloud"`       // True if the license supports cloud floating.
+	IsFloating           bool `json:"is_floating"`             // True if the license supports offline floating.
+	FloatingTimeout      int  `json:"floating_timeout"`        // Hours before a floating slot requires renewal.
+	MaxFloatingUsers     int  `json:"floating_users"`          // Maximum number of concurrent floating users.
 
 	// Borrowing and transfer details:
-	MaxBorrowTime           int               // Maximum hours for extending the floating period (borrowing).
-	PreventVm               bool              // Indicates if VMs are restricted.
-	IsAirGapped             bool              // True if the license is air-gapped.
-	Signature               string            // Digital signature of the license.
-	StartDate               time.Time         // Start date for future-start licenses.
-	TimesActivated          int               // Number of devices that have activated this license.
-	MaxActivations          int               // Maximum number of concurrent activations allowed.
-	TransferCount           int               // Number of times the license has been transferred between devices.
-	TransferLimit           int               // Maximum allowable transfers.
-	IsBorrowed              bool              // True if the license is currently borrowed.
-	SubscriptionGracePeriod int               // Grace period for subscription renewal after expiration.
-	IsOfflineActivated      bool              // True if the license was activated offline.
-	Metadata                map[string]string // Additional metadata from the LicenseSpring API.
+	MaxBorrowTime           int               `json:"max_borrow_time"`   // Maximum hours for extending the floating period (borrowing).
+	PreventVm               bool              `json:"prevent_vm"`        // Indicates if VMs are restricted.
+	IsAirGapped             bool              `json:"is_air_gapped"`     // True if the license is air-gapped.
+	Signature               string            `json:"signature"`         // Digital signature of the license.
+	StartDate               time.Time         `json:"start_date"`        // Start date for future-start licenses.
+	TimesActivated          int               `json:"times_activated"`   // Number of devices that have activated this license.
+	MaxActivations          int               `json:"max_activations"`   // Maximum number of concurrent activations allowed.
+	TransferCount           int               `json:"transfer_count"`    // Number of times the license has been transferred between devices.
+	TransferLimit           int               `json:"max_transfers"`     // Maximum allowable transfers.
+	IsBorrowed              bool              `json:"is_borrowed"`       // True if the license is currently borrowed.
+	SubscriptionGracePeriod int               `json:"grace_period"`      // Grace period for subscription renewal after expiration.
+	IsOfflineActivated      bool              `json:"offline_activated"` // True if the license was activated offline.
+	Metadata                map[string]string `json:"metadata"`          // Additional metadata from the LicenseSpring API.
 
 	// Customer and user details:
-	Customer Customer // Customer assigned at the time of license creation.
-	User     User     // Current user of the license within this software.
+	Customer Customer `json:"customer"` // Customer assigned at the time of license creation.
+	User     User     `json:"user"`     // Current user of the license within this software.
 
-	FeatureManager
-	VariablesManager
+	FeatureManager   // Embedded struct (no JSON tag needed unless special handling)
+	VariablesManager // Embedded struct
 }
 
 type CustomField struct {
@@ -200,7 +200,7 @@ func (ld *LicenseData) UpdateStatusFromError(err *errors.Error) {
 
 // UpdateLastUsageDate updates the LastUsageDate to the current time. This function is called when the licens is written to the file.
 func (ld *LicenseData) UpdateLastUsageDate() {
-	ld.LastUsageData = time.Now().UTC()
+	ld.LastUsageDate = time.Now().UTC()
 }
 
 // SetDefaultValues initializes the status variables of LicenseData to their default values.

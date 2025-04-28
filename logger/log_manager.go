@@ -13,15 +13,6 @@ import (
 
 type VerboseLevel string
 
-// const (
-//
-//	DEBUG LogLevel = "DEBUG"
-//	INFO  LogLevel = "INFO"
-//	WARN  LogLevel = "WARN"
-//	ERROR LogLevel = "ERROR"
-//	FATAL LogLevel = "FATAL"
-//
-// )
 const (
 	SILENT  VerboseLevel = "SILENT"
 	VERBOSE VerboseLevel = "VERBOSE"

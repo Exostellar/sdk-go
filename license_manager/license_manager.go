@@ -63,7 +63,7 @@ type LicenseManagerBasicConfiguration struct {
 func NewLicenseManager(license_manager_config LicenseManagerBasicConfiguration, opts ...ConfigurationOption) (*LicenseManager, error) {
 	ls := LicenseManager{}
 	license_data := &types.LicenseData{
-		AuthenticationData: license_manager_config.AuthData,
+		Auth: license_manager_config.AuthData,
 	}
 	ls.LicenseData = license_data
 
@@ -271,7 +271,7 @@ func (ls *LicenseManager) ActivateLicense(ctx context.Context) (*types.LicenseDa
 	}
 
 	config := ls.LicenseClient.LicenseClientConfiguration
-	authData := ls.LicenseData.AuthenticationData
+	authData := ls.LicenseData.Auth
 
 	// Create a request using the configuration
 	request := core_request.ActivationRequest{
@@ -318,7 +318,7 @@ func (ls *LicenseManager) DeactivateLicense(ctx context.Context, removeLocalData
 
 	config := ls.LicenseClient.LicenseClientConfiguration
 	ld := ls.LicenseData
-	authData := ld.AuthenticationData
+	authData := ld.Auth
 
 	// Create a request using the configuration
 	request := core_request.LicenseRequest{
@@ -362,7 +362,7 @@ func (ls *LicenseManager) CheckLicense(ctx context.Context) (*types.LicenseData,
 
 	config := ls.LicenseClient.LicenseClientConfiguration
 	ld := ls.LicenseData
-	authData := ld.AuthenticationData
+	authData := ld.Auth
 
 	// Synchronize usage consumption before checking license
 	ld, err := ls.SyncConsumption(ctx, false, 0)
@@ -648,7 +648,7 @@ func (ls *LicenseManager) SyncConsumption(ctx context.Context, requestOverage bo
 
 	config := ls.LicenseClient.LicenseClientConfiguration
 	ld := ls.LicenseData
-	authData := ld.AuthenticationData
+	authData := ld.Auth
 
 	// Create a request with consumption data
 	request := core_request.ConsumptionRequest{
@@ -727,7 +727,7 @@ func (ls *LicenseManager) ReleaseFloatingLicense(ctx context.Context) (*types.Li
 	}
 
 	config := ls.LicenseClient.LicenseClientConfiguration
-	authData := ld.AuthenticationData
+	authData := ld.Auth
 
 	request := core_request.LicenseRequest{
 		HardwareId: config.HardwareId,
@@ -774,7 +774,7 @@ func (ls *LicenseManager) Borrow(ctx context.Context, borrowed_until *time.Time)
 	}
 
 	config := ls.LicenseClient.LicenseClientConfiguration
-	authData := ld.AuthenticationData
+	authData := ld.Auth
 
 	var borrowed_until_value time.Time
 	if borrowed_until == nil {
@@ -855,7 +855,7 @@ func (ls *LicenseManager) LocalCheck(verifySignature bool) (*types.LicenseData, 
 	local_check_response.IsExpired = ld.IsExpired
 	local_check_response.LicenseEnabled = ld.IsEnabled
 	local_check_response.FloatingExpired = ls.IsFloatingPeriodExpired()
-	local_check_response.IsClockTampered = time.Now().UTC().After(ld.LastUsageData)
+	local_check_response.IsClockTampered = time.Now().UTC().After(ld.LastUsageDate)
 
 	return ls.LicenseData, local_check_response
 
@@ -915,7 +915,7 @@ func (ls *LicenseManager) GetOfflineActivateData() (types.OfflineActivationData,
 	conf := ls.LicenseClient.LicenseClientConfiguration
 	hardwareId := conf.HardwareId
 	currentDate := time.Now().UTC()
-	authData := ls.LicenseData.AuthenticationData
+	authData := ls.LicenseData.Auth
 	productCode := conf.ProductCode
 
 	// Create activation request
@@ -1135,13 +1135,13 @@ func (ls *LicenseManager) CreateLicenseFromFile(offline_license_response core_re
 	}
 
 	// Generate and verify the offline signature
-	generatedSignature := ls.LicenseClient.LicenseClientConfiguration.OfflineLicenseSignature(dateValue, ls.LicenseData.AuthenticationData)
+	generatedSignature := ls.LicenseClient.LicenseClientConfiguration.OfflineLicenseSignature(dateValue, ls.LicenseData.Auth)
 	if offline_license_response.OfflineSignature != generatedSignature {
 		return nil, core_errors.LicenseOfflineSignatureMismatch(string(debug.Stack()))
 	}
 
 	// Create local license and verify signature V1
-	ld, err := ls.CreateLicense(offline_license_response.LicenseResponse, ls.LicenseData.AuthenticationData, true)
+	ld, err := ls.CreateLicense(offline_license_response.LicenseResponse, ls.LicenseData.Auth, true)
 	if err != nil {
 		return nil, err
 	}
@@ -1242,7 +1242,7 @@ func (ls *LicenseManager) GetOfflineDeactivateData(localConsumptions int, custom
 	conf := ls.LicenseClient.LicenseClientConfiguration
 	hardwareId := conf.HardwareId
 	currentDate := time.Now().UTC()
-	authData := ls.LicenseData.AuthenticationData
+	authData := ls.LicenseData.Auth
 	productCode := conf.ProductCode
 
 	// Create deactivation request
@@ -1412,7 +1412,7 @@ func (ls *LicenseManager) OfflineUpdate(path string, resetConsumption bool) (*ty
 		return nil, core_errors.LicenseDateExtractionFailed(err, string(debug.Stack()))
 	}
 
-	generatedSignature := conf.OfflineLicenseSignature(dateValue, ld.AuthenticationData)
+	generatedSignature := conf.OfflineLicenseSignature(dateValue, ld.Auth)
 	if check_response.OfflineSignature != generatedSignature {
 		return nil, core_errors.LicenseOfflineSignatureMismatch(string(debug.Stack()))
 	}
@@ -1467,7 +1467,7 @@ func (ls *LicenseManager) syncFeatureConsumption(ctx context.Context, featureCod
 
 		config := ls.LicenseClient.LicenseClientConfiguration
 		ld := ls.LicenseData
-		authData := ld.AuthenticationData
+		authData := ld.Auth
 
 		request := core_request.FeatureConsumptionRequest{
 			LicenseRequest: core_request.LicenseRequest{
@@ -1542,7 +1542,7 @@ func (ls *LicenseManager) CheckLicenseFeature(ctx context.Context, featureCode s
 		"feature":     featureCode,
 	}
 
-	authData := ls.LicenseData.AuthenticationData
+	authData := ls.LicenseData.Auth
 	if authData.Key != "" {
 		queryParams["license_key"] = authData.Key
 	} else {
@@ -1565,7 +1565,7 @@ func (ls *LicenseManager) ReleaseFloatingLicenseFeature(ctx context.Context, fea
 
 	config := ls.LicenseClient.LicenseClientConfiguration
 	ld := ls.LicenseData
-	authData := ld.AuthenticationData
+	authData := ld.Auth
 
 	request := core_request.FloatingFeatureRequest{
 		LicenseRequest: core_request.LicenseRequest{
@@ -1640,7 +1640,7 @@ func (ls *LicenseManager) ActivateAirGapLicense(confimationCode, policyPath, lic
 	}
 
 	// Create license object from activation file
-	licenseData, err := ls.CreateLicense(licenseResponse.LicenseResponse, ls.LicenseData.AuthenticationData, true)
+	licenseData, err := ls.CreateLicense(licenseResponse.LicenseResponse, ls.LicenseData.Auth, true)
 	if err != nil {
 		return nil, err
 	}
@@ -1675,7 +1675,7 @@ func (ls *LicenseManager) GetDeviceVariables(ctx context.Context, getFromBackend
 	}
 
 	config := ls.LicenseClient.LicenseClientConfiguration
-	authData := ls.LicenseData.AuthenticationData
+	authData := ls.LicenseData.Auth
 
 	// Create a request using the configuration
 	request := core_request.LicenseRequest{
@@ -1703,7 +1703,7 @@ func (ls *LicenseManager) SendDeviceVariables(ctx context.Context) (*types.Licen
 	}
 	ls.CheckLicenseStatus()
 
-	authData := ls.LicenseData.AuthenticationData
+	authData := ls.LicenseData.Auth
 	config := ls.LicenseClient.LicenseClientConfiguration
 	request := core_request.DeviceVariablesRequest{
 		LicenseRequest: core_request.LicenseRequest{
@@ -1750,7 +1750,7 @@ func (ls *LicenseManager) GetProductDetails(ctx context.Context, includeLatestVe
 }
 
 func (ls *LicenseManager) GetInstallationFile(ctx context.Context, version string, filter core_request.InstallationFileFilter) (*core_response.InstallationFileResponse, error) {
-	authData := ls.LicenseData.AuthenticationData
+	authData := ls.LicenseData.Auth
 	config := ls.LicenseClient.LicenseClientConfiguration
 	request := core_request.LicenseRequest{
 		HardwareId: config.HardwareId,
@@ -1840,7 +1840,7 @@ func (ls *LicenseManager) GetTrialKey(customer types.Customer, licensePolicy str
 // the new customer creted with email.
 func (ls *LicenseManager) GetTrialKeyByEmail(email string, licensePolicy string) (*auth.Auth, error) {
 
-	authData := ls.LicenseData.AuthenticationData
+	authData := ls.LicenseData.Auth
 	config := ls.LicenseClient.LicenseClientConfiguration
 	request := core_request.TrialLicenseRequest{
 		LicenseRequest: core_request.LicenseRequest{
@@ -1873,7 +1873,7 @@ func (ls *LicenseManager) GetTrialKeyByEmail(email string, licensePolicy string)
 // used here must have been activated. the product must have a file with versions.
 func (ls *LicenseManager) GetVersionList(ctx context.Context, filter core_request.InstallationFileFilter) (*[]core_response.Version, error) {
 
-	authData := ls.LicenseData.AuthenticationData
+	authData := ls.LicenseData.Auth
 	config := ls.LicenseClient.LicenseClientConfiguration
 
 	request := core_request.Version{
@@ -1897,7 +1897,7 @@ func (ls *LicenseManager) GetVersionList(ctx context.Context, filter core_reques
 
 func (ls *LicenseManager) ChangePassword(ctx context.Context, newPassword string) error {
 
-	authData := ls.LicenseData.AuthenticationData
+	authData := ls.LicenseData.Auth
 
 	request := license_client.ChangePasswordRequest{
 		BasicAuth:   authData.BasicAuth,

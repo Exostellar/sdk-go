@@ -66,11 +66,11 @@ func WithCustomCryptoProvider(cp crypto_provider.CryptoProvider) FileStorageOpti
 	}
 }
 
-func (d DefaultFileStorage) SetCryptoProvider(cp crypto_provider.CryptoProvider) {
+func (d *DefaultFileStorage) SetCryptoProvider(cp crypto_provider.CryptoProvider) {
 	d.CryptoProvider = cp
 }
 
-func (d DefaultFileStorage) GetCryptoProvider() crypto_provider.CryptoProvider {
+func (d *DefaultFileStorage) GetCryptoProvider() crypto_provider.CryptoProvider {
 	return d.CryptoProvider
 }
 

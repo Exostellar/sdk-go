@@ -53,6 +53,7 @@ type LicenseHandler struct {
 // - error: If logger setup or LicenseManager creation fails.
 func NewLicenseHandler(cfg LicenseHandlerConfig) (*LicenseHandler, error) {
 	var lm *license_manager.LicenseManager
+	var fs data_handler.FileStorage
 	var err error
 
 	var logVerbosity logger.VerboseLevel
@@ -89,24 +90,23 @@ func NewLicenseHandler(cfg LicenseHandlerConfig) (*LicenseHandler, error) {
 
 	// Create or reuse Storage
 	if cfg.Storage != nil {
-		return &LicenseHandler{
-			LicenseManager: lm,
-			Storage:        cfg.Storage,
-		}, nil
-	}
-
-	cryptoProvider := crypto_provider.DefaultCryptoProvider{}
-	if cfg.OAuth {
-		cryptoProvider.SetKey(cfg.CryptoProviderKey)
+		fs = cfg.Storage
 	} else {
-		cryptoProvider.SetKey(cfg.SharedKey)
+		cryptoProvider := crypto_provider.DefaultCryptoProvider{}
+		if cfg.OAuth {
+			cryptoProvider.SetKey(cfg.CryptoProviderKey)
+		} else {
+			cryptoProvider.SetKey(cfg.SharedKey)
+		}
+
+		fs = &data_handler.DefaultFileStorage{
+			CryptoProvider: &cryptoProvider,
+		}
 	}
 
 	return &LicenseHandler{
 		LicenseManager: lm,
-		Storage: data_handler.DefaultFileStorage{
-			CryptoProvider: &cryptoProvider,
-		},
+		Storage:        fs,
 	}, nil
 }
 

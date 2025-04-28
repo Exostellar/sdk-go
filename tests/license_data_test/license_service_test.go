@@ -103,7 +103,7 @@ func TestActivateLicense(t *testing.T) {
 // go test ./tests/license_data_test/license_manager_test.go -count=1 -v
 func TestLicenseConsumption(t *testing.T) {
 
-	ls, _, err := SetupHandler(false, "testConsumption")
+	ls, _, err := SetupHandler(false, "test")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err) // Logs the error and stops the test if err is not nil
 	}
@@ -122,7 +122,7 @@ func TestLicenseConsumption(t *testing.T) {
 
 	t.Run("test consumption", func(t *testing.T) {
 		dh := ls.Storage
-		licenseFile, _ := dh.LoadLicense("testConsumption")
+		licenseFile, _ := dh.LoadLicense("test")
 		initial_consumption := licenseFile.LicenseData.TotalConsumptions
 
 		ls.UpdateConsumption(1)
@@ -132,7 +132,7 @@ func TestLicenseConsumption(t *testing.T) {
 		current_consumption := ls.LicenseManager.LicenseData.TotalConsumptions
 		assert.Equal(t, initial_consumption+1, current_consumption)
 
-		licenseFile2, _ := dh.LoadLicense("testConsumption")
+		licenseFile2, _ := dh.LoadLicense("test")
 		stored_consumption := licenseFile2.LicenseData.TotalConsumptions
 
 		assert.Equal(t, stored_consumption, current_consumption)
@@ -141,8 +141,8 @@ func TestLicenseConsumption(t *testing.T) {
 
 func TestLicenseFeatureConsumption(t *testing.T) {
 
-	featureCode := "cf"
-	productCode := "toff"
+	featureCode := "testFeature"
+	productCode := "test"
 
 	ls, _, err := SetupHandler(false, productCode)
 	if err != nil {
@@ -207,7 +207,7 @@ func TestActivateDisabledLicense(t *testing.T) {
 func TestExpiredLicenseCheck(t *testing.T) {
 
 	// use a license that has been activated and then expired after that.
-	ls, _, err := SetupHandler(false, "test")
+	ls, _, err := SetupHandler(false, "testExpired")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -279,7 +279,7 @@ func TestLicenseCheckAndRelease(t *testing.T) {
 
 func TestLicenseFeatureCheckAndRelease(t *testing.T) {
 
-	productCode := "toff"
+	productCode := "test"
 
 	lh, ld, err := SetupHandler(false, productCode)
 
@@ -292,7 +292,7 @@ func TestLicenseFeatureCheckAndRelease(t *testing.T) {
 	ctx := context.Background()
 	t.Run("test license online check and floating release", func(t *testing.T) {
 
-		featureCode := "cf"
+		featureCode := "testFreature"
 		ld, err = lh.ActivateLicense(ctx)
 		assert.Nil(t, err)
 		assert.NotNil(t, ld)
@@ -346,7 +346,7 @@ func TestLicenseFeatureCheckAndRelease(t *testing.T) {
 
 func TestLicenseFloatingBorrow(t *testing.T) {
 
-	ls, _, err := SetupHandler(true, "testBorrow")
+	ls, _, err := SetupHandler(true, "test")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}

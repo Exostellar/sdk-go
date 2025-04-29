@@ -400,12 +400,10 @@ func (ld *LicenseData) IsFloatingorFloatingCloud() bool {
 
 // --- feature manager --- //
 
-func (ld *LicenseData) GetFeature(featureCode string) *LicenseFeature {
-	return nil
+func (ld *LicenseData) GetFeature(featureCode string) (*LicenseFeature, error) {
+	return ld.FeatureManager.GetFeature(featureCode)
 }
-func (ld *LicenseData) GetFeatures(featureCode string) []*LicenseFeature {
-	return nil
-}
+
 func (ld *LicenseData) FeatureCount() int {
 	if ld.FeatureManager.LicenseFeatures == nil {
 		return 0

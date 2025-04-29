@@ -42,7 +42,12 @@ func ExampleOnlineFloatingFeature(useOAuth bool, productCode, featureCode string
 		fmt.Println("feature check error: %w", err)
 		return err
 	}
-	feature := ld.GetFeature(featureCode)
+	feature, err := ld.GetFeature(featureCode)
+	if err != nil {
+		fmt.Println("get feature error: %w", err)
+		return err
+	}
+
 	fmt.Printf("Floating slots in use after feature check: %d\n", feature.FloatingInUseCount)
 	fmt.Println("License Data after Feature Check:", PrintlnModule(ld))
 
@@ -53,7 +58,11 @@ func ExampleOnlineFloatingFeature(useOAuth bool, productCode, featureCode string
 		fmt.Println("error releasing floating feature: %w", err)
 		return err
 	}
-	feature = ld.GetFeature(featureCode)
+	feature, err = ld.GetFeature(featureCode)
+	if err != nil {
+		fmt.Println("get feature error: %w", err)
+		return err
+	}
 	fmt.Printf("Floating slots in use after feature release: %d\n", feature.FloatingInUseCount)
 	fmt.Println("License Data after Feature Release:", PrintlnModule(ld))
 

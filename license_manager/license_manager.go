@@ -511,7 +511,7 @@ func containsAny(s string, substrings []string) bool {
 // Returns:
 // - *types.LicenseData: The updated license data.
 // - error: An error if the update fails.
-func (ls LicenseManager) UpdateData(licenseResponse core_response.LicenseResponse, isEnabled, isExpired, resetConsumption bool) (*types.LicenseData, error) {
+func (ls LicenseManager) UpdateData(licenseResponse core_response.LicenseResponse, isEnabled, isExpired, resetConsumption, activation bool) (*types.LicenseData, error) {
 	ld := ls.LicenseData
 	ld.ID = licenseResponse.Id
 	ld.IsActive = licenseResponse.Active
@@ -554,14 +554,17 @@ func (ls LicenseManager) UpdateData(licenseResponse core_response.LicenseRespons
 		ld.FeatureManager.LicenseFeatures = licenseResponse.ProductFeatures
 	} else {
 		new_features := licenseResponse.ProductFeatures
-		if len(new_features) > 0 {
-			for _, new_feature := range new_features {
-				old_feature, err := ld.FeatureManager.GetFeature(new_feature.Code)
-				if err != nil {
-					logger.Error(fmt.Errorf("failed to update license data for a feature: %w", err), "")
-					continue
+
+		if !activation {
+			if len(new_features) > 0 {
+				for _, new_feature := range new_features {
+					old_feature, err := ld.FeatureManager.GetFeature(new_feature.Code)
+					if err != nil {
+						logger.Error(fmt.Errorf("failed to update license data for a feature: %w", err), "")
+						continue
+					}
+					new_feature.LocalConsumptions = old_feature.LocalConsumptions
 				}
-				new_feature.LocalConsumptions = old_feature.LocalConsumptions
 			}
 		}
 		ld.FeatureManager.LicenseFeatures = new_features
@@ -605,7 +608,7 @@ func (ls LicenseManager) UpdateData(licenseResponse core_response.LicenseRespons
 // - *types.LicenseData: The updated license data.
 // - error: An error if the update fails.
 func (ls LicenseManager) UpdateDataFromLicenseResponse(licenseResponse core_response.LicenseResponse) (*types.LicenseData, error) {
-	ld, err := ls.UpdateData(licenseResponse, true, false, false)
+	ld, err := ls.UpdateData(licenseResponse, true, false, false, true)
 	if err != nil {
 		return ld, err
 	}
@@ -631,7 +634,7 @@ func (ls LicenseManager) UpdateDataFromLicenseResponse(licenseResponse core_resp
 // - *types.LicenseData: The updated license data.
 // - error: An error if the update fails.
 func (ls LicenseManager) UpdateDataFromCheckResponse(checkResp core_response.CheckResponse) (*types.LicenseData, error) {
-	ld, err := ls.UpdateData(checkResp.LicenseResponse, checkResp.LicenseEnabled, checkResp.IsExpired, false)
+	ld, err := ls.UpdateData(checkResp.LicenseResponse, checkResp.LicenseEnabled, checkResp.IsExpired, false, false)
 	if err != nil {
 		return ld, err
 	}
@@ -1444,7 +1447,7 @@ func (ls *LicenseManager) OfflineUpdate(path string, resetConsumption bool) (*ty
 	// Handle consumption-based licenses
 	if !resetConsumption && ld.LicenseType == check_response.LicenseType.Consumption() {
 		local_consumption := ld.LocalConsumptions
-		ld, err = ls.UpdateData(check_response.LicenseResponse, check_response.LicenseEnabled, check_response.IsExpired, resetConsumption)
+		ld, err = ls.UpdateData(check_response.LicenseResponse, check_response.LicenseEnabled, check_response.IsExpired, resetConsumption, false)
 		if err != nil {
 			return nil, err
 		}
@@ -1453,7 +1456,7 @@ func (ls *LicenseManager) OfflineUpdate(path string, resetConsumption bool) (*ty
 			return nil, err
 		}
 	} else {
-		ld, err = ls.UpdateData(check_response.LicenseResponse, check_response.LicenseEnabled, check_response.IsExpired, resetConsumption)
+		ld, err = ls.UpdateData(check_response.LicenseResponse, check_response.LicenseEnabled, check_response.IsExpired, resetConsumption, false)
 		if err != nil {
 			return nil, err
 		}

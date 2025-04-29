@@ -41,7 +41,11 @@ func ExampleOnlineConsumptionFeature(useOAuth bool, productCode, featureCode str
 		return err
 	}
 
-	feature := ld.GetFeature(featureCode)
+	feature, err := ld.GetFeature(featureCode)
+	if err != nil {
+		fmt.Println("get feature error: %w", err)
+		return err
+	}
 	t := feature.TotalConsumptions
 	l := feature.LocalConsumptions
 	fmt.Printf("Before Sync:\n  Total Consumptions: %d\n  Local Consumptions: %d\n", t, l)
@@ -55,7 +59,11 @@ func ExampleOnlineConsumptionFeature(useOAuth bool, productCode, featureCode str
 	if err != nil {
 		return err
 	}
-	feature = ld.GetFeature(featureCode)
+	feature, err = ld.GetFeature(featureCode)
+	if err != nil {
+		fmt.Println("get feature error: %w", err)
+		return err
+	}
 	t = feature.TotalConsumptions
 	l = feature.LocalConsumptions
 	fmt.Printf("After Sync:\n  Total Consumptions: %d\n  Local Consumptions: %d\n", t, l)
@@ -66,7 +74,11 @@ func ExampleOnlineConsumptionFeature(useOAuth bool, productCode, featureCode str
 		return err
 	}
 
-	feature = ld.GetFeature(featureCode)
+	feature, err = ld.GetFeature(featureCode)
+	if err != nil {
+		fmt.Println("get feature error: %w", err)
+		return err
+	}
 	t = feature.TotalConsumptions
 	l = feature.LocalConsumptions
 	fmt.Printf("Before Final Sync (After Rollback Attempt):\n  Total Consumptions: %d\n  Local Consumptions: %d\n", t, l)
@@ -76,7 +88,11 @@ func ExampleOnlineConsumptionFeature(useOAuth bool, productCode, featureCode str
 	if err != nil {
 		return err
 	}
-	feature = ld.GetFeature(featureCode)
+	feature, err = ld.GetFeature(featureCode)
+	if err != nil {
+		fmt.Println("get feature error: %w", err)
+		return err
+	}
 	t = feature.TotalConsumptions
 	l = feature.LocalConsumptions
 	fmt.Printf("After Final Sync:\n  Total Consumptions: %d\n  Local Consumptions: %d\n", t, l)

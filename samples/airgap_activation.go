@@ -34,15 +34,17 @@ func ExampleAirGapActivationCodeGeneration(useOAuth bool, productCode, airgapPub
 	// This code must be submitted to the Air-Gap Portal to receive a confirmation code.
 	activationCode, err := lh.GetAirGapActivationCode(initializationCode, licenseKey)
 	if err != nil {
-		fmt.Printf("failed to generate air-gap activation code: %w", err)
+		fmt.Printf("failed to generate air-gap activation code: %v", err)
 		return err
 	}
 	fmt.Printf("Activation Code: %s\n", activationCode)
 
+	fmt.Printf("Hardware ID: %s\n", lh.LicenseManager.LicenseClient.HardwareId)
+
 	// Show the current license data loaded into memory (before activation).
 	ld, err = lh.GetCurrentLicense()
 	if err != nil {
-		fmt.Printf("failed to get current license: %w", err)
+		fmt.Printf("failed to get current license: %v", err)
 		return err
 	}
 	fmt.Println("License Data currently in memory:")
@@ -85,7 +87,7 @@ func ExampleAirGapActivation(useOAuth bool, productCode, airgapPublicKey, confir
 	// Load the updated license data from storage for verification.
 	ld, err = lh.GetCurrentLicense()
 	if err != nil {
-		fmt.Printf("failed to get current license: %w", err)
+		fmt.Printf("failed to get current license: %v", err)
 		return err
 	}
 	fmt.Println("License Data stored locally:")

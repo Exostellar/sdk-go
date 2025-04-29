@@ -3,6 +3,8 @@ package data_handler
 import (
 	"encoding/json"
 	"io/ioutil"
+	"os"
+	"path/filepath"
 	"runtime/debug"
 
 	core_errors "gitlab.com/l3178/sdk-go/core/errors"
@@ -22,6 +24,13 @@ import (
 //
 // The resulting JSON is saved to the specified file path with 0600 permissions for security.
 func (s DefaultFileStorage) StoreEncryptedData(filePath string, data interface{}) error {
+
+	dir := filepath.Dir(filePath)
+	err := os.MkdirAll(dir, 0700) // 0700 = user rwx only
+	if err != nil {
+		return core_errors.DirectoryCreationFailed(dir, err, string(debug.Stack()))
+	}
+
 	// Convert the data to JSON
 	jsonData, err := json.Marshal(data)
 	if err != nil {

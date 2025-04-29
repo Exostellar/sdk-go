@@ -36,3 +36,48 @@ Open the `samples/config.yaml` file and provide the following information:
 #### Run the Samples:
 Once the config file is ready, **call the sample from `main.go`** by passing the **product name as an argument**:
 
+## Building
+
+You can build your application using either of the following methods:
+
+### Standard Go Build
+
+```bash
+go build -o your-program
+```
+
+### Go Build with [Garble](https://github.com/burrowers/garble) (Recommended)
+
+Install Garble:
+
+```bash
+go install mvdan.cc/garble@latest
+```
+
+Build with Garble:
+
+```bash
+garble build -o your-program
+```
+
+For stronger obfuscation, use:
+
+```bash
+garble -literals -tiny build -o your-program
+```
+
+### Why Use Garble
+
+- **Obfuscation**: Makes your binaries harder to reverse-engineer by renaming symbols and stripping debug information.
+- **Security**: Protects sensitive logic and proprietary algorithms.
+- **Intellectual Property Protection**: Reduces the risk of code theft or analysis.
+- **Simple Integration**: Works directly with your existing Go toolchain.
+
+> **Note:** For development builds, use `go build` for faster iteration and easier debugging.
+
+### Build Method Comparison
+
+| Build Method  | Pros                                | Cons                       |
+|---------------|-------------------------------------|-----------------------------|
+| `go build`    | Fast, easy, better for debugging     | No obfuscation              |
+| `garble build`| Obfuscates binary, protects IP       | Slower, harder to debug     |

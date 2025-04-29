@@ -50,12 +50,15 @@ func SetupLicenseHandler(useOAuth bool, productCode string) (*license_handler.Li
 	}
 
 	c := license_handler.LicenseHandlerConfig{
-		ApiKey:      config_file.ApiKey,
-		SharedKey:   config_file.SharedKey,
-		ProductCode: productCode,
-		AuthData:    auth.FromKey(productAuth.LicenseKey),
-		OAuth:       useOAuth,
-		Verbose:     logger.VERBOSE,
+		ApiKey:            config_file.ApiKey,
+		SharedKey:         config_file.SharedKey,
+		ClientId:          config_file.ClientId,
+		ClientSecret:      config_file.ClientSecret,
+		CryptoProviderKey: config_file.CryptoProviderKey,
+		ProductCode:       productCode,
+		AuthData:          auth.FromKey(productAuth.LicenseKey),
+		OAuth:             useOAuth,
+		Verbose:           logger.VERBOSE,
 	}
 
 	lh, err := license_handler.NewLicenseHandler(c)

@@ -13,7 +13,7 @@ func ExampleOnlineActivation(useOAuth bool, productCode string) error {
 	// In this example, the configuration is loaded from a file, but you can adjust
 	// it based on your own setup or environment.
 	// lh, err := SetupLicenseHandler(useOAuth, productCode)
-	lh, err := SetupLicenseHandlerWithStorage(useOAuth, productCode)
+	lh, err := SetupLicenseHandler(useOAuth, productCode)
 	if err != nil {
 		fmt.Println("license handler setup error:  \n", err)
 		return err

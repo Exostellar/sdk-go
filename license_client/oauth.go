@@ -3,6 +3,7 @@ package license_client
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"runtime/debug"
 	"time"
 
@@ -76,7 +77,7 @@ func get(ctx context.Context, url string, data interface{}, verbose bool) (*rest
 		SetQueryParamsFromValues(values).
 		SetHeaders(map[string]string{"content-type": "application/json"})
 
-	return send(url, resty.MethodGet, req)
+	return sendOAuth(url, resty.MethodGet, req)
 }
 
 func postFullURL(ctx context.Context, url string, data map[string]string, verbose bool) (*resty.Response, error) {
@@ -86,22 +87,44 @@ func postFullURL(ctx context.Context, url string, data map[string]string, verbos
 		SetContext(ctx).
 		SetFormData(data).
 		SetHeaders(map[string]string{"content-type": "application/x-www-form-urlencoded"})
-	return send(url, resty.MethodPost, req)
+	return sendOAuth(url, resty.MethodPost, req)
 }
 
-func send(url string, method string, req *resty.Request) (*resty.Response, error) {
+func sendOAuth(url string, method string, req *resty.Request) (*resty.Response, error) {
+
 	req.URL = url
 	req.Method = method
 	resp, err := req.Send()
 	if err != nil {
-		return nil, err
+		var core_error *core_errors.Error
+		if errors.As(err, &core_error) {
+			wrapped_err := core_errors.Wrap(err, core_error.Status, core_error.Code, core_error.Message)
+			wrapped_err.StackTrace = string(debug.Stack())
+			return nil, wrapped_err
+		} else {
+			wrapped_err := core_errors.Wrap(err, 0, "", err.Error())
+
+			wrapped_err.StackTrace = string(debug.Stack())
+			return nil, wrapped_err
+		}
+
 	}
 
 	if resp.StatusCode() > 299 {
 		var Err core_errors.Error
-		jsonErr := json.Unmarshal(resp.Body(), &Err)
+		var oauthError map[string]string
+		jsonErr := json.Unmarshal(resp.Body(), &oauthError)
 		if jsonErr != nil {
-			return nil, &core_errors.Error{Message: "unable to unmarshal JSON"}
+			e := &core_errors.Error{Message: "unable to unmarshal JSON"}
+			e.StackTrace = string(debug.Stack())
+			return nil, e
+		}
+		Err.StackTrace = string(debug.Stack())
+		if v, ok := oauthError["error"]; ok {
+			Err.Code = v
+		}
+		if v, ok := oauthError["error_description"]; ok {
+			Err.Message = v
 		}
 		return nil, &Err
 	}

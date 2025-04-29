@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"gitlab.com/l3178/sdk-go/core/auth"
-	"gitlab.com/l3178/sdk-go/license_client/license_handler"
+	"gitlab.com/l3178/sdk-go/license_handler"
 	"gitlab.com/l3178/sdk-go/logger"
 )
 

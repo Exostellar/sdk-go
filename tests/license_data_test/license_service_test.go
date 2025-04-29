@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"gitlab.com/l3178/sdk-go/core/auth"
 	"gitlab.com/l3178/sdk-go/core/models/types"
-	"gitlab.com/l3178/sdk-go/license_client/license_handler"
+	"gitlab.com/l3178/sdk-go/license_handler"
 )
 
 func SetupHandler(useOAuth bool, productCode string) (*license_handler.LicenseHandler, *types.LicenseData, error) {

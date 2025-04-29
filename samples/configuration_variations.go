@@ -6,7 +6,7 @@ import (
 	"gitlab.com/l3178/sdk-go/core/auth"
 	"gitlab.com/l3178/sdk-go/crypto_provider"
 	"gitlab.com/l3178/sdk-go/data_handler"
-	"gitlab.com/l3178/sdk-go/license_client/license_handler"
+	"gitlab.com/l3178/sdk-go/license_handler"
 	"gitlab.com/l3178/sdk-go/logger"
 )
 
@@ -16,6 +16,7 @@ import (
 // and DefaultCryptoProvider), the same pattern applies when using custom implementations.
 //
 // Depending on the useOAuth flag, it selects the appropriate key (OAuth CryptoProviderKey key or shared key) for encryption.
+
 func SetupLicenseHandlerWithStorage(useOAuth bool, productCode string) (*license_handler.LicenseHandler, error) {
 
 	config_file, err := ReadConfig()

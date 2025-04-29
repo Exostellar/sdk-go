@@ -57,6 +57,7 @@ func ExampleOnlineConsumptionFeature(useOAuth bool, productCode, featureCode str
 	// Otherwise, you can input as many string as needed.
 	ld, err = lh.SyncFeatureConsumption(ctx, featureCode)
 	if err != nil {
+		fmt.Println("feature sync error: %w", err)
 		return err
 	}
 	feature, err = ld.GetFeature(featureCode)
@@ -71,6 +72,7 @@ func ExampleOnlineConsumptionFeature(useOAuth bool, productCode, featureCode str
 	// Step 5: Reverse the consumption by applying a negative value locally.
 	ld, err = lh.UpdateFeatureConsumption(featureCode, -1, true)
 	if err != nil {
+		fmt.Println("update feature error: %w", err)
 		return err
 	}
 
@@ -86,11 +88,12 @@ func ExampleOnlineConsumptionFeature(useOAuth bool, productCode, featureCode str
 	// Step 6: Sync again to apply the rollback to the cloud.
 	ld, err = lh.SyncFeatureConsumption(ctx, featureCode)
 	if err != nil {
+		fmt.Println("feature sync error: %v", err)
 		return err
 	}
 	feature, err = ld.GetFeature(featureCode)
 	if err != nil {
-		fmt.Println("get feature error: %w", err)
+		fmt.Println("get feature error: %v", err)
 		return err
 	}
 	t = feature.TotalConsumptions

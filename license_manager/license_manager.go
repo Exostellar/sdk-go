@@ -63,7 +63,8 @@ type LicenseManagerBasicConfiguration struct {
 func NewLicenseManager(license_manager_config LicenseManagerBasicConfiguration, opts ...ConfigurationOption) (*LicenseManager, error) {
 	ls := LicenseManager{}
 	license_data := &types.LicenseData{
-		Auth: license_manager_config.AuthData,
+		Auth:        license_manager_config.AuthData,
+		ProductCode: license_manager_config.ProductCode,
 	}
 	ls.LicenseData = license_data
 

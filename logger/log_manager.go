@@ -78,7 +78,11 @@ func Error(err error, tag string) {
 
 	var msg = err.Error()
 	if e, ok := err.(*core_errors.Error); ok {
-		msg = fmt.Sprintf("%s (code: %s, status: %d)", e.Message, e.Code, e.Status)
+		if e.Inner != nil {
+			fmt.Sprintf(fmt.Sprintf("%s (code: %s, status: %d, inner error: %s)", e.Message, e.Code, e.Status, e.Inner.Error()))
+		} else {
+			msg = fmt.Sprintf("%s (code: %s, status: %d)", e.Message, e.Code, e.Status)
+		}
 	}
 
 	logf("ERROR", tag, msg)

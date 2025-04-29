@@ -47,7 +47,7 @@ func ExampleActivateOfflineWithFile(useOAuth bool, productCode, path string) err
 	// The SDK verifies the file (signature, hardware ID, etc.) and stores the license locally.
 	ld, err := lh.ActivateLicenseOffline(path)
 	if err != nil {
-		fmt.Printf("offline license activation failed: %w", err)
+		fmt.Printf("offline license activation failed: %v", err)
 		return err
 	}
 
@@ -67,7 +67,7 @@ func ExampleRefreshOfflineWithFile(useOAuth bool, productCode, path string) erro
 	// The boolean flag determines whether local consumptions should be reset.
 	ld, err := lh.OfflineUpdate(path, true)
 	if err != nil {
-		fmt.Printf("offline refresh failed: %w", err)
+		fmt.Printf("offline refresh failed: %v", err)
 		return err
 	}
 
@@ -88,7 +88,7 @@ func ExampleOfflineDeactivation(useOAuth bool, productCode string) error {
 	// The file can then be uploaded to the portal to complete the deactivation.
 	ld, deactivationReq, path, err := lh.DeactivateOffline("")
 	if err != nil {
-		fmt.Printf("offline deactivation failed: %w", err)
+		fmt.Printf("offline deactivation failed: %v", err)
 		return err
 	}
 

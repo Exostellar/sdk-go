@@ -336,7 +336,7 @@ func (lh *LicenseHandler) CreateOfflineActivationFile(customFilePath string) (ty
 		return data, path, SanitizeError(err)
 	}
 
-	data, path, err = lh.saveGuardFile(data, path)
+	data, err = lh.saveGuardFile(data)
 	if err != nil {
 		logger.Error(err, "failed to save guard file")
 		return data, path, SanitizeError(err)
@@ -355,15 +355,16 @@ func (lh *LicenseHandler) CreateOfflineActivationFile(customFilePath string) (ty
 // - types.OfflineActivationData: Possibly updated activation request.
 // - string: Path where activation file is stored.
 // - error: An error if guard saving fails.
-func (lh *LicenseHandler) saveGuardFile(requestData types.OfflineActivationData, path string) (types.OfflineActivationData, string, error) {
+func (lh *LicenseHandler) saveGuardFile(requestData types.OfflineActivationData) (types.OfflineActivationData, error) {
+
 	if requestData.IsActivation {
 		err := lh.Storage.SaveGuardFile(lh.LicenseManager.LicenseData.ProductCode, requestData.OfflineActivationGuard)
 		if err != nil {
 			logger.Error(err, "failed to save guard file")
-			return requestData, path, SanitizeError(err)
+			return requestData, SanitizeError(err)
 		}
 	}
-	return requestData, path, nil
+	return requestData, nil
 }
 
 // SyncConsumption synchronizes license usage consumption with the LicenseSpring server.

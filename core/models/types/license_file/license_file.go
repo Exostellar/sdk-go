@@ -3,8 +3,8 @@ package license_file
 import (
 	"time"
 
-	core_response "gitlab.com/l3178/sdk-go/core/models/response"
-	"gitlab.com/l3178/sdk-go/core/models/types"
+	core_response "gitlab.com/l3178/sdk-go/v2/core/models/response"
+	"gitlab.com/l3178/sdk-go/v2/core/models/types"
 )
 
 type LicenseFile struct {

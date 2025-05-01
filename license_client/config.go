@@ -9,8 +9,8 @@ import (
 	"time"
 
 	"github.com/go-resty/resty/v2"
-	"gitlab.com/l3178/sdk-go/core/client"
-	"gitlab.com/l3178/sdk-go/core/configuration"
+	"gitlab.com/l3178/sdk-go/v2/core/client"
+	"gitlab.com/l3178/sdk-go/v2/core/configuration"
 )
 
 const (

@@ -1,7 +1,7 @@
 package license_client
 
 import (
-	"gitlab.com/l3178/sdk-go/core/client"
+	"gitlab.com/l3178/sdk-go/v2/core/client"
 )
 
 type LicenseClient struct {

@@ -11,7 +11,7 @@ import (
 	"math/big"
 	"runtime/debug"
 
-	core_errors "gitlab.com/l3178/sdk-go/core/errors"
+	core_errors "gitlab.com/l3178/sdk-go/v2/core/errors"
 )
 
 var curve = elliptic.P256()

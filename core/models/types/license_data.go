@@ -14,9 +14,9 @@ import (
 	"runtime/debug"
 	"time"
 
-	"gitlab.com/l3178/sdk-go/core/auth"
-	"gitlab.com/l3178/sdk-go/core/errors"
-	core_errors "gitlab.com/l3178/sdk-go/core/errors"
+	"gitlab.com/l3178/sdk-go/v2/core/auth"
+	"gitlab.com/l3178/sdk-go/v2/core/errors"
+	core_errors "gitlab.com/l3178/sdk-go/v2/core/errors"
 )
 
 const (

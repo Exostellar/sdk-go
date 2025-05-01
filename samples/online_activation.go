@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"gitlab.com/l3178/sdk-go/core/models/types"
+	"gitlab.com/l3178/sdk-go/v2/core/models/types"
 )
 
 func ExampleOnlineActivation(useOAuth bool, productCode string) error {

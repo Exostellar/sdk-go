@@ -8,16 +8,16 @@ import (
 	"runtime/debug"
 	"time"
 
-	"gitlab.com/l3178/sdk-go/core/auth"
-	core_errors "gitlab.com/l3178/sdk-go/core/errors"
-	core_request "gitlab.com/l3178/sdk-go/core/models/request"
-	core_response "gitlab.com/l3178/sdk-go/core/models/response"
-	"gitlab.com/l3178/sdk-go/core/models/types"
-	"gitlab.com/l3178/sdk-go/crypto_provider"
-	"gitlab.com/l3178/sdk-go/data_handler"
-	"gitlab.com/l3178/sdk-go/license_client"
-	"gitlab.com/l3178/sdk-go/license_manager"
-	"gitlab.com/l3178/sdk-go/logger"
+	"gitlab.com/l3178/sdk-go/v2/core/auth"
+	core_errors "gitlab.com/l3178/sdk-go/v2/core/errors"
+	core_request "gitlab.com/l3178/sdk-go/v2/core/models/request"
+	core_response "gitlab.com/l3178/sdk-go/v2/core/models/response"
+	"gitlab.com/l3178/sdk-go/v2/core/models/types"
+	"gitlab.com/l3178/sdk-go/v2/crypto_provider"
+	"gitlab.com/l3178/sdk-go/v2/data_handler"
+	"gitlab.com/l3178/sdk-go/v2/license_client"
+	"gitlab.com/l3178/sdk-go/v2/license_manager"
+	"gitlab.com/l3178/sdk-go/v2/logger"
 )
 
 // LicenseHandlerConfig holds the configuration required to create a new LicenseHandler instance.

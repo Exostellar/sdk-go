@@ -3,7 +3,7 @@ package samples
 import (
 	"context"
 
-	core_request "gitlab.com/l3178/sdk-go/core/models/request"
+	core_request "gitlab.com/l3178/sdk-go/v2/core/models/request"
 
 	"fmt"
 )

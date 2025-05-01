@@ -7,8 +7,8 @@ import (
 	"runtime"
 	"runtime/debug"
 
-	core_errors "gitlab.com/l3178/sdk-go/core/errors"
-	"gitlab.com/l3178/sdk-go/core/models/types"
+	core_errors "gitlab.com/l3178/sdk-go/v2/core/errors"
+	"gitlab.com/l3178/sdk-go/v2/core/models/types"
 )
 
 func (dh *LicenseManager) SaveOfflineRequest(requestData types.OfflineActivationData, path string, isActivation bool, password string) (string, error) {

@@ -4,9 +4,9 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"gitlab.com/l3178/sdk-go/core/auth"
-	"gitlab.com/l3178/sdk-go/license_handler"
-	"gitlab.com/l3178/sdk-go/logger"
+	"gitlab.com/l3178/sdk-go/v2/core/auth"
+	"gitlab.com/l3178/sdk-go/v2/license_handler"
+	"gitlab.com/l3178/sdk-go/v2/logger"
 )
 
 // Example: Configuring LicenseManager with optional modules.

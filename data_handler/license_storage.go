@@ -7,12 +7,12 @@ import (
 	"runtime/debug"
 	"time"
 
-	"gitlab.com/l3178/sdk-go/crypto_provider"
-	"gitlab.com/l3178/sdk-go/logger"
+	"gitlab.com/l3178/sdk-go/v2/crypto_provider"
+	"gitlab.com/l3178/sdk-go/v2/logger"
 
-	core_errors "gitlab.com/l3178/sdk-go/core/errors"
-	"gitlab.com/l3178/sdk-go/core/models/types"
-	"gitlab.com/l3178/sdk-go/core/models/types/license_file"
+	core_errors "gitlab.com/l3178/sdk-go/v2/core/errors"
+	"gitlab.com/l3178/sdk-go/v2/core/models/types"
+	"gitlab.com/l3178/sdk-go/v2/core/models/types/license_file"
 )
 
 // SaveLicense stores the provided license data on disk.

@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"runtime/debug"
 
-	core_errors "gitlab.com/l3178/sdk-go/core/errors"
+	core_errors "gitlab.com/l3178/sdk-go/v2/core/errors"
 )
 
 // StoreEncryptedData serializes and writes the given data to a file in JSON format.

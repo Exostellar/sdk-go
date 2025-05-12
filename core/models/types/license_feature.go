@@ -26,8 +26,8 @@ type LicenseFeature struct {
 	ResetConsumption           bool   `json:"reset_consumption"`
 	ConsumptionPeriod          string `json:"consumption_period"`
 
-	IsFloating            bool `json:"is_floating,omitempty"`
-	IsOfflineFloating     bool `json:"is_offline_floating,omitempty"`
+	IsFloating            bool `json:"is_floating_cloud,omitempty"`
+	IsOfflineFloating     bool `json:"is_floating,omitempty"`
 	FloatingTimeout       int  `json:"floating_timeout,omitempty"`
 	FloatingUsers         int  `json:"floating_users,omitempty"`
 	FloatingInUseCount    int  `json:"floating_in_use_devices,omitempty"`

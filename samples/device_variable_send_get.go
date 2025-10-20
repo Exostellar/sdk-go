@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	core_request "gitlab.com/l3178/sdk-go/v2/core/models/request"
-	"gitlab.com/l3178/sdk-go/v2/core/models/types"
+	core_request "github.com/exostellar/sdk-go/v2/core/models/request"
+	"github.com/exostellar/sdk-go/v2/core/models/types"
 )
 
 func ExampleDeviceVarSendGet(useOAuth bool, productCode string) error {

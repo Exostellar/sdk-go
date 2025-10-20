@@ -8,7 +8,7 @@ import (
 	"runtime"
 	"strings"
 
-	core_errors "gitlab.com/l3178/sdk-go/v2/core/errors"
+	core_errors "github.com/exostellar/sdk-go/v2/core/errors"
 )
 
 type VerboseLevel string

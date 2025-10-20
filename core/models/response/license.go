@@ -3,7 +3,7 @@ package core_response
 import (
 	"time"
 
-	"gitlab.com/l3178/sdk-go/v2/core/models/types"
+	"github.com/exostellar/sdk-go/v2/core/models/types"
 )
 
 type LicenseResponse struct {

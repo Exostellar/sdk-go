@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	core_request "gitlab.com/l3178/sdk-go/v2/core/models/request"
+	core_request "github.com/exostellar/sdk-go/v2/core/models/request"
 )
 
 // To be used WITHOUT OAuth.

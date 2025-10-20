@@ -8,16 +8,16 @@ import (
 	"runtime/debug"
 	"time"
 
-	"gitlab.com/l3178/sdk-go/v2/core/auth"
-	core_errors "gitlab.com/l3178/sdk-go/v2/core/errors"
-	core_request "gitlab.com/l3178/sdk-go/v2/core/models/request"
-	core_response "gitlab.com/l3178/sdk-go/v2/core/models/response"
-	"gitlab.com/l3178/sdk-go/v2/core/models/types"
-	"gitlab.com/l3178/sdk-go/v2/crypto_provider"
-	"gitlab.com/l3178/sdk-go/v2/data_handler"
-	"gitlab.com/l3178/sdk-go/v2/license_client"
-	"gitlab.com/l3178/sdk-go/v2/license_manager"
-	"gitlab.com/l3178/sdk-go/v2/logger"
+	"github.com/exostellar/sdk-go/v2/core/auth"
+	core_errors "github.com/exostellar/sdk-go/v2/core/errors"
+	core_request "github.com/exostellar/sdk-go/v2/core/models/request"
+	core_response "github.com/exostellar/sdk-go/v2/core/models/response"
+	"github.com/exostellar/sdk-go/v2/core/models/types"
+	"github.com/exostellar/sdk-go/v2/crypto_provider"
+	"github.com/exostellar/sdk-go/v2/data_handler"
+	"github.com/exostellar/sdk-go/v2/license_client"
+	"github.com/exostellar/sdk-go/v2/license_manager"
+	"github.com/exostellar/sdk-go/v2/logger"
 )
 
 // LicenseHandlerConfig holds the configuration required to create a new LicenseHandler instance.

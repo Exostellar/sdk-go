@@ -1,4 +1,4 @@
-module gitlab.com/l3178/sdk-go/v2
+module github.com/exostellar/sdk-go/v2
 
 go 1.23.0
 

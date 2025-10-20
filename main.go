@@ -1,6 +1,6 @@
 package main
 
-import "gitlab.com/l3178/sdk-go/samples"
+import "github.com/exostellar/sdk-go/v2/samples"
 
 func main() {
 

@@ -4,8 +4,8 @@ import (
 	"runtime/debug"
 
 	"github.com/denisbrodbeck/machineid"
-	"gitlab.com/l3178/sdk-go/v2/core/configuration"
-	core_errors "gitlab.com/l3178/sdk-go/v2/core/errors"
+	"github.com/exostellar/sdk-go/v2/core/configuration"
+	core_errors "github.com/exostellar/sdk-go/v2/core/errors"
 )
 
 func MachineId() (string, error) {

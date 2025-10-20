@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"gitlab.com/l3178/sdk-go/v2/core/models/types"
+	"github.com/exostellar/sdk-go/v2/core/models/types"
 )
 
 // ExampleOnlineConsumptionFeature demonstrates how to use consumption-based features.

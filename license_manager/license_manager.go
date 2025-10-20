@@ -14,16 +14,16 @@ import (
 
 	"github.com/go-resty/resty/v2"
 	"github.com/google/uuid"
-	"gitlab.com/l3178/sdk-go/v2/core/auth"
-	core_client "gitlab.com/l3178/sdk-go/v2/core/client"
-	"gitlab.com/l3178/sdk-go/v2/core/configuration"
-	core_errors "gitlab.com/l3178/sdk-go/v2/core/errors"
-	core_request "gitlab.com/l3178/sdk-go/v2/core/models/request"
-	core_response "gitlab.com/l3178/sdk-go/v2/core/models/response"
-	"gitlab.com/l3178/sdk-go/v2/core/models/types"
-	"gitlab.com/l3178/sdk-go/v2/hardware_id"
-	"gitlab.com/l3178/sdk-go/v2/license_client"
-	"gitlab.com/l3178/sdk-go/v2/logger"
+	"github.com/exostellar/sdk-go/v2/core/auth"
+	core_client "github.com/exostellar/sdk-go/v2/core/client"
+	"github.com/exostellar/sdk-go/v2/core/configuration"
+	core_errors "github.com/exostellar/sdk-go/v2/core/errors"
+	core_request "github.com/exostellar/sdk-go/v2/core/models/request"
+	core_response "github.com/exostellar/sdk-go/v2/core/models/response"
+	"github.com/exostellar/sdk-go/v2/core/models/types"
+	"github.com/exostellar/sdk-go/v2/hardware_id"
+	"github.com/exostellar/sdk-go/v2/license_client"
+	"github.com/exostellar/sdk-go/v2/logger"
 )
 
 // LicenseManager provides various methods to manage licenses and interact with LicenseSpring.

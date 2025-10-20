@@ -6,10 +6,10 @@ import (
 	"fmt"
 
 	"github.com/go-resty/resty/v2"
-	"gitlab.com/l3178/sdk-go/v2/core/auth"
-	"gitlab.com/l3178/sdk-go/v2/core/client"
-	core_response "gitlab.com/l3178/sdk-go/v2/core/models/response"
-	"gitlab.com/l3178/sdk-go/v2/core/models/types"
+	"github.com/exostellar/sdk-go/v2/core/auth"
+	"github.com/exostellar/sdk-go/v2/core/client"
+	core_response "github.com/exostellar/sdk-go/v2/core/models/response"
+	"github.com/exostellar/sdk-go/v2/core/models/types"
 )
 
 const (

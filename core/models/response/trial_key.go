@@ -1,6 +1,6 @@
 package core_response
 
-import "gitlab.com/l3178/sdk-go/v2/core/models/types"
+import "github.com/exostellar/sdk-go/v2/core/models/types"
 
 type TrialKeyResponse struct {
 	LicenseType     types.LicenseType `json:"license_type,omitempty"`

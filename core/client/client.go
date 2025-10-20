@@ -7,11 +7,11 @@ import (
 	"runtime/debug"
 	"time"
 
-	core_errors "gitlab.com/l3178/sdk-go/v2/core/errors"
+	core_errors "github.com/exostellar/sdk-go/v2/core/errors"
 
 	"github.com/go-resty/resty/v2"
-	"gitlab.com/l3178/sdk-go/v2/core/configuration"
-	"gitlab.com/l3178/sdk-go/v2/core/helpers"
+	"github.com/exostellar/sdk-go/v2/core/configuration"
+	"github.com/exostellar/sdk-go/v2/core/helpers"
 )
 
 type Client struct {

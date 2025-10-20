@@ -5,11 +5,11 @@ import (
 	"encoding/json"
 	"time"
 
-	"gitlab.com/l3178/sdk-go/v2/core/auth"
-	core_request "gitlab.com/l3178/sdk-go/v2/core/models/request"
-	core_response "gitlab.com/l3178/sdk-go/v2/core/models/response"
+	"github.com/exostellar/sdk-go/v2/core/auth"
+	core_request "github.com/exostellar/sdk-go/v2/core/models/request"
+	core_response "github.com/exostellar/sdk-go/v2/core/models/response"
 
-	core_types "gitlab.com/l3178/sdk-go/v2/core/models/types"
+	core_types "github.com/exostellar/sdk-go/v2/core/models/types"
 )
 
 type ActivationRequest = core_request.ActivationRequest

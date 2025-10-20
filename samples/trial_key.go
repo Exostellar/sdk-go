@@ -3,7 +3,7 @@ package samples
 import (
 	"fmt"
 
-	"gitlab.com/l3178/sdk-go/v2/core/models/types"
+	"github.com/exostellar/sdk-go/v2/core/models/types"
 )
 
 // To be used WITHOUT OAuth.

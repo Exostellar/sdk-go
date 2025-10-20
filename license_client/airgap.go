@@ -11,10 +11,10 @@ import (
 	"math/big"
 	"runtime/debug"
 
-	core_errors "gitlab.com/l3178/sdk-go/v2/core/errors"
-	core_models "gitlab.com/l3178/sdk-go/v2/core/models/response"
-	"gitlab.com/l3178/sdk-go/v2/license_client/airgap"
-	"gitlab.com/l3178/sdk-go/v2/logger"
+	core_errors "github.com/exostellar/sdk-go/v2/core/errors"
+	core_models "github.com/exostellar/sdk-go/v2/core/models/response"
+	"github.com/exostellar/sdk-go/v2/license_client/airgap"
+	"github.com/exostellar/sdk-go/v2/logger"
 )
 
 func (c *LicenseClient) AirgapInitialization(signingKey, licenseKey string) (string, error) {

@@ -9,9 +9,9 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"gitlab.com/l3178/sdk-go/v2/core/auth"
-	"gitlab.com/l3178/sdk-go/v2/core/models/types"
-	"gitlab.com/l3178/sdk-go/v2/license_handler"
+	"github.com/exostellar/sdk-go/v2/core/auth"
+	"github.com/exostellar/sdk-go/v2/core/models/types"
+	"github.com/exostellar/sdk-go/v2/license_handler"
 )
 
 func SetupHandler(useOAuth bool, productCode string) (*license_handler.LicenseHandler, *types.LicenseData, error) {

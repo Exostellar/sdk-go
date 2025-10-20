@@ -3,11 +3,11 @@ package samples
 import (
 	"fmt"
 
-	"gitlab.com/l3178/sdk-go/v2/core/auth"
-	"gitlab.com/l3178/sdk-go/v2/crypto_provider"
-	"gitlab.com/l3178/sdk-go/v2/data_handler"
-	"gitlab.com/l3178/sdk-go/v2/license_handler"
-	"gitlab.com/l3178/sdk-go/v2/logger"
+	"github.com/exostellar/sdk-go/v2/core/auth"
+	"github.com/exostellar/sdk-go/v2/crypto_provider"
+	"github.com/exostellar/sdk-go/v2/data_handler"
+	"github.com/exostellar/sdk-go/v2/license_handler"
+	"github.com/exostellar/sdk-go/v2/logger"
 )
 
 // SetupLicenseHandlerWithStorage initializes a LicenseHandler with a configured file storage and crypto provider.

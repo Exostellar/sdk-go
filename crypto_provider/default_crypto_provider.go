@@ -12,7 +12,7 @@ import (
 	"io"
 	"runtime/debug"
 
-	core_errors "gitlab.com/l3178/sdk-go/v2/core/errors"
+	core_errors "github.com/exostellar/sdk-go/v2/core/errors"
 	"golang.org/x/crypto/pbkdf2"
 )
 

@@ -8,9 +8,9 @@ import (
 	"time"
 
 	"github.com/go-resty/resty/v2"
-	"gitlab.com/l3178/sdk-go/v2/core/client"
-	core_errors "gitlab.com/l3178/sdk-go/v2/core/errors"
-	"gitlab.com/l3178/sdk-go/v2/core/helpers"
+	"github.com/exostellar/sdk-go/v2/core/client"
+	core_errors "github.com/exostellar/sdk-go/v2/core/errors"
+	"github.com/exostellar/sdk-go/v2/core/helpers"
 )
 
 type OauthUrlResponse struct {

@@ -62,10 +62,7 @@ func NewLicenseHandler(cfg LicenseHandlerConfig) (*LicenseHandler, error) {
 	} else {
 		logVerbosity = cfg.Verbose
 	}
-	err = logger.Setup(logVerbosity)
-	if err != nil {
-		return nil, core_errors.LoggerSetupFailed(string(debug.Stack()))
-	}
+	_ = logger.Setup(logVerbosity)
 
 	// Create or reuse LicenseManager
 	if cfg.Manager != nil {

@@ -20,7 +20,7 @@ const (
 )
 
 var (
-	logger       *log.Logger
+	logger       *log.Logger = nil
 	requestID    string
 	currentLevel = NORMAL
 )
@@ -100,6 +100,9 @@ func Fatal(err error, tag string) {
 }
 
 func shouldLog(level VerboseLevel) bool {
+	if logger == nil {
+		return false
+	}
 	if level == NORMAL || level == VERBOSE {
 		return true
 	} else {
